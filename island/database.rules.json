@@ -61,6 +61,15 @@
         ".validate": "newData.child('id').isString() && newData.child('id').val().length <= 40 && newData.child('start').val() === now && newData.child('res').isString() && newData.child('res').val().matches(/^(wood|stone|sand|metal)$/) && newData.child('n').isNumber() && newData.child('n').val() >= 1 && newData.child('n').val() <= 60 && newData.child('pay').isNumber() && newData.child('pay').val() >= 1 && newData.child('pay').val() <= 1000 && newData.child('name').isString() && newData.child('name').val().length <= 20 && newData.child('byName').isString() && newData.child('byName').val().length <= 20"
       }
     },
+    "stalls": {
+      ".read": "auth != null && root.child('members/' + auth.uid).exists()",
+      "$uid": {
+        "$slot": {
+          ".write": "auth != null && root.child('members/' + auth.uid).exists() && ((!data.exists() && newData.exists() && auth.uid === $uid && !newData.child('by').exists()) || (data.exists() && !data.child('by').exists() && newData.child('id').val() === data.child('id').val() && newData.child('d').val() === data.child('d').val() && newData.child('p').val() === data.child('p').val() && newData.child('t').val() === data.child('t').val() && (newData.child('by').val() === auth.uid || (auth.uid === $uid && newData.child('by').val() === 'villager'))) || (data.child('by').exists() && !newData.exists() && auth.uid === $uid))",
+          ".validate": "$slot.matches(/^s[0-5]$/) && newData.child('id').isString() && newData.child('id').val().length <= 40 && newData.child('d').isString() && newData.child('d').val().length <= 300 && newData.child('p').isNumber() && newData.child('p').val() >= 1 && newData.child('p').val() <= 1000000 && (newData.child('t').val() === now || newData.child('t').val() === data.child('t').val()) && (!newData.child('by').exists() || (newData.child('by').isString() && newData.child('name').isString() && newData.child('name').val().length <= 20))"
+        }
+      }
+    },
     "mail": {
       "$to": {
         ".read": "auth != null && auth.uid === $to",

@@ -6,7 +6,7 @@ const { sprite, R, blob, ball, line, BARK, PLANK } = ART.tools, INK = '#2a1a1f',
 /* ---------- 牧場：every 平均多久掉一個；掉在地上 GONE 之後會消失 ---------- */
 const GONE = 10 * MIN;
 const LAY = { chicken: { k: 'egg', every: 25 * MIN }, cow: { k: 'milk', every: 40 * MIN }, sheep: { k: 'wool', every: 40 * MIN } };
-const FARMED = { egg: { name: '雞蛋', price: 8 }, milk: { name: '牛奶', price: 14 } };
+const FARMED = { egg: { name: '雞蛋', price: 8, cost: 20 }, milk: { name: '牛奶', price: 14, cost: 35 } }; // cost：食物店賣的價錢
 
 /* ---------- 魚：at 在哪些地方釣得到和機率比重（open 一般海面, reef 礁岩區, whirl 漩渦, grass 海草區, wreck 沈船, fresh 河和湖）, night 只在晚上 ---------- */
 const ZONES = { open: '一般海面', reef: '礁岩區', whirl: '漩渦', grass: '海草區', wreck: '沈船', fresh: '河和湖' };

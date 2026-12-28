@@ -181,8 +181,8 @@ function reach() { // 從廣場出發走得到的格子
 /* ---------- 海中地形：礁岩、漩渦、海草、沈船。放在走得到的岸邊或碼頭附近，竿子才搆得到 ---------- */
 const SIZE = { reef: 3, whirl: 2.8, grass: 3, wreck: 3 };
 const near = (x, y, r) => { for (let i = 0; i < 16; i++) { const a = x + Math.cos(i * Math.PI / 8) * r, b = y + Math.sin(i * Math.PI / 8) * r; if (coast(a, b) > .9 && walkable(Math.floor(a), Math.floor(b))) return true; } return false; }; // 附近有沒有可以站的岸
-const SEABED = [['whirl', -27.5, 11], ['reef', -15, 0], ['grass', -14, 24], ['wreck', -18, -14], ['reef', -20, -36], ['grass', 2, -50], ['whirl', 19, -59.6], ['reef', 36, -42], ['wreck', 52, -44], ['grass', 78, -34],
-  ['reef', 86, -14], ['whirl', 109, 13], ['grass', 101, 2], ['wreck', 94, 25], ['whirl', 80, 64.4], ['reef', 94, 55], ['grass', 72, 48], ['wreck', 55, 49], ['reef', 45, 60], ['grass', 24, 55], ['whirl', 4, 57.5], ['wreck', 12, 51], ['reef', -12, 41]].map(([k, tx, ty], seed) => {
+const SEABED = [['reef', -15, 0], ['grass', -14, 24], ['wreck', -18, -14], ['reef', -20, -36], ['grass', 2, -50], ['whirl', 19, -59.6], ['reef', 36, -42], ['wreck', 52, -44], ['grass', 78, -34],
+  ['reef', 86, -14], ['grass', 101, 2], ['wreck', 94, 25], ['reef', 94, 55], ['grass', 72, 48], ['wreck', 55, 49], ['reef', 45, 60], ['grass', 24, 55], ['wreck', 12, 51], ['reef', -12, 41]].map(([k, tx, ty], seed) => {
   let best = [tx, ty], bd = 1e9; if (k !== 'whirl') for (let y = ty - 14; y <= ty + 14; y += .5) for (let x = tx - 14; x <= tx + 14; x += .5) { // 找離岸剛好的地方，避開碼頭
     const d = Math.hypot(x - tx, y - ty), sea = d < bd ? coast(x, y) : 0; if (sea > -2.4 || sea < -4.6 || !near(x, y, SIZE[k] + 1.6) || BRIDGES.some(b => x > b[0] - 3.4 && x < b[0] + b[2] + 3.4 && y > b[1] - 2.6 && y < b[1] + b[3] + 3)) continue; bd = d; best = [x, y]; }
   return { k, x: best[0], y: best[1], r: SIZE[k], seed };

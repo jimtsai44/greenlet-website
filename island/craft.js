@@ -11,7 +11,7 @@ const RES = {
   sand:  { name: '沙', from: '海灘上的沙堆', hand: 2, tool: 5, with: 'shovel', back: 20 * MIN },
   metal: { name: '金屬', from: '有亮點的礦石，要先做十字鎬', hand: 0, tool: 3, with: 'pick', secs: 5, back: 90 * MIN },
 };
-/* ---------- 配方。place 是可以擺在島上的東西：w 寬幾格, flat 可以踩過去, light 晚上會亮 ---------- */
+/* ---------- 配方。max 每人最多幾個。place 是可以擺在島上的東西：w 寬幾格, flat 可以踩過去, light 晚上會亮 ---------- */
 const RECIPES = {
   tool: { label: '工具', items: {
     axe:    { name: '石斧', cost: { wood: 5, stone: 3 }, note: '砍樹一次拿 5 個木頭' },
@@ -24,9 +24,10 @@ const RECIPES = {
     rope: { name: '繩子', cost: { wool: 2 }, note: '做釣竿一定要有' },
   } },
   farm: { label: '農田設備', items: {
-    sprinkler: { name: '灑水器', cost: { ingot: 2, glass: 1 }, note: '裝在一塊農田上，土會一直是濕的' },
+    sprinkler: { name: '灑水器', cost: { ingot: 2, glass: 1 }, note: '裝在一塊農田上，土會一直是濕的。每人限 1 組', max: 1 },
   } },
   place: { label: '擺設', items: {
+    stall:    { name: '攤位', cost: { plank: 6, rope: 2, ingot: 1 }, w: 3, note: '擺在島上賣自己的東西，家人和村民都會來買。每人限 1 攤', max: 1 },
     path:     { name: '石板', cost: { stone: 1 }, flat: true },
     sign:     { name: '告示牌', cost: { wood: 4 }, note: '插在地上，可以寫 20 個字' },
     fence:    { name: '木柵欄', cost: { wood: 2 } },
@@ -78,6 +79,11 @@ const PICS = {
   sprinkler: sprite(18, 20, () => { R(8, 9, 2, 9, STEEL[1]); R(4, 17, 10, 2, STEEL[0]); R(4, 7, 10, 3, STEEL[2]); R(7, 5, 4, 2, STEEL[3]); for (const [x, y] of [[2, 4], [5, 2], [12, 2], [15, 4]]) R(x, y, 1, 2, '#7fd0f0'); }, INK),
   path: sprite(16, 16, () => { for (const [x, y, w, h] of [[0, 0, 9, 7], [10, 0, 6, 9], [0, 8, 6, 8], [7, 8, 2, 8], [7, 10, 9, 6]]) { R(x, y, w, h, '#a89a8c'); R(x, y, w, 1, '#cfc3b2'); R(x, y + h - 1, w, 1, '#75685f'); } }),
   sign: sprite(26, 26, () => { R(12, 14, 3, 11, BARK[1]); R(12, 14, 1, 11, BARK[3]); planks(2, 3, 22, 12, PLANK); R(2, 3, 22, 1, PLANK[3]); for (const [y, w] of [[6, 14], [9, 16], [12, 9]]) R(5, y, w, 1, '#5a2f1a'); }, INK),
+  stall: sprite(52, 46, () => {
+    for (const x of [3, 46]) { R(x, 10, 3, 33, PLANK[1]); R(x, 10, 1, 33, PLANK[3]); } R(6, 14, 40, 13, '#5a3a2a'); R(6, 14, 40, 3, '#43281e');
+    for (let i = 0; i < 8; i++) { const x = 2 + i * 6, col = i % 2 ? ['#fff6dc', '#e2cfa4'] : ['#e2583f', '#a83528']; R(x, 3, 6, 9, col[0]); R(x, 10, 6, 2, col[1]); R(x + 1, 12, 4, 2, col[1]); } R(2, 2, 48, 2, '#fffaf0');
+    R(1, 27, 50, 4, PLANK[3]); R(1, 30, 50, 1, PLANK[1]); planks(3, 31, 46, 12, PLANK); R(3, 31, 46, 1, PLANK[0]); R(20, 33, 12, 8, '#fff0c8'); ball(26, 37, 3, 3, ['#a8741c', '#f0b83a', '#ffe89a']);
+  }, INK),
   fence: ART.props.fenceH,
   planter: sprite(18, 24, () => { foliage([[9, 9, 7, 6]], GREEN, 12); for (const [x, y, col] of [[4, 6, '#ff86ab'], [9, 4, '#ffe04f'], [12, 8, '#fff'], [7, 10, '#ff86ab']]) R(x, y, 3, 3, col); planks(3, 14, 12, 8, PLANK); }, INK),
   sandcastle: sprite(24, 24, () => { R(3, 12, 18, 10, SAND[2]); R(3, 20, 18, 2, SAND[1]); for (const x of [2, 9, 16]) { R(x, 8, 6, 13, SAND[2]); R(x + 4, 8, 2, 13, SAND[1]); for (let i = 0; i < 3; i++) R(x + i * 2, 7, 1, 1, SAND[3]); R(x, 8, 6, 1, SAND[3]); } R(11, 2, 1, 6, BARK[1]); R(12, 2, 4, 3, '#e2433b'); R(10, 16, 4, 6, '#7a5426'); }, '#7a5426'),

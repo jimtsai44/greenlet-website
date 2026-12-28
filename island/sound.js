@@ -11,18 +11,31 @@ try {
   else if (raw && raw !== 'on') { const d = JSON.parse(raw); for (const k in vol) if (d && Number.isFinite(d[k])) vol[k] = Math.max(0, Math.min(100, d[k])); }
 } catch (e) { /* 無法讀取設定就用預設音量 */ }
 const silent = () => !Object.values(vol).some(Boolean);
+// iPhone 的靜音鍵會把網頁的聲音一起關掉。告訴它這是「播放」類的聲音就不會；iOS 16 以前沒有這個設定，改成循環播放一段無聲的音檔
+let hush = null;
+function session() {
+  const on = !silent();
+  try { if (navigator.audioSession) { navigator.audioSession.type = on ? 'playback' : 'auto'; return; } } catch (e) { return; }
+  if (!/iPhone|iPad|iPod/.test(navigator.userAgent) && !(navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) return;
+  if (!hush) {
+    const n = 4000, b = new Uint8Array(44 + n).fill(128), v = new DataView(b.buffer), put = (at, s) => { for (let i = 0; i < 4; i++) b[at + i] = s.charCodeAt(i); };
+    put(0, 'RIFF'); v.setUint32(4, 36 + n, true); put(8, 'WAVE'); put(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); put(36, 'data'); v.setUint32(40, n, true);
+    hush = document.createElement('audio'); hush.loop = true; hush.setAttribute('playsinline', ''); hush.src = URL.createObjectURL(new Blob([b], { type: 'audio/wav' }));
+  }
+  if (!on || document.hidden) hush.pause(); else if (hush.paused) hush.play().catch(() => { /* 下次點畫面再試 */ });
+}
 function wake() { // 瀏覽器規定要先點過畫面才能發出聲音
-  if (silent()) return; const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+  session(); if (silent()) return; const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
   if (!ctx) {
     ctx = new AC(); const out = ctx.createGain(), soft = ctx.createDynamicsCompressor(); out.gain.value = VOLUME; out.connect(soft); soft.connect(ctx.destination);
     for (const k in vol) { buses[k] = ctx.createGain(); buses[k].gain.value = vol[k] / 50; buses[k].connect(out); } bus = buses.sfx;
     noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 5, ctx.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     startSea(); wave(); startRain(); startFire(); startMusic();
   }
-  if (ctx.state !== 'running' && !document.hidden) ctx.resume();
+  if (ctx.state !== 'running' && !document.hidden) ctx.resume().catch(() => { /* 下次點畫面再試 */ });
 }
-for (const type of ['pointerdown', 'pointerup', 'keydown']) addEventListener(type, wake, true);
-document.addEventListener('visibilitychange', () => { if (ctx) { if (document.hidden) ctx.suspend(); else wake(); } }); // 切到別的畫面就安靜
+for (const type of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(type, wake, true); // iPhone 只認 touchend 和 click
+document.addEventListener('visibilitychange', () => { if (ctx) { if (document.hidden) { ctx.suspend().catch(() => { /* 沒關係 */ }); session(); } else if (ctx.state === 'interrupted') ctx.suspend().catch(() => { /* 沒關係 */ }).then(wake); else wake(); } }); // 切到別的畫面就安靜
 function startSea() { // 海浪：一段雜訊慢慢變大變小，音量由離海多遠決定
   const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), swell = ctx.createGain(), lfo = ctx.createOscillator(), depth = ctx.createGain();
   sea = ctx.createGain(); sea.gain.value = 0; s.buffer = noiseBuf; s.loop = true; f.type = 'lowpass'; f.frequency.value = 520; swell.gain.value = .55; lfo.frequency.value = .12; depth.gain.value = .4;

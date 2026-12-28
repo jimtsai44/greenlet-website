@@ -1,7 +1,8 @@
 /* 連線：帳號、雲端存檔、同島的家人、聊天和委託，都放在 Firebase（免費方案）。
    下面的 CONFIG 本來就是公開的，資料靠 database.rules.json 裡的安全規則保護。
    資料庫裡有：members 家人名單、users 每個人的存檔（只有自己讀得到）、people 名字外型和房子、
-   pos 位置、online 誰在線上、chat 聊天、jobs 委託、mail 給某個人的東西（工錢、材料、揮手、澆水）。 */
+   pos 位置、online 誰在線上、chat 聊天、jobs 委託、mail 給某個人的東西（工錢、材料、揮手、澆水）、
+   stalls 攤位上的貨（s0–s5 六格；有 by 就是已經被買走，等攤主來收錢）。 */
 const NET = (() => {
 'use strict';
 const CONFIG = {
@@ -93,6 +94,7 @@ function watch() {
   at('online').on('value', s => on.online(Object.keys(s.val() || {}).filter(k => k !== me())), bad);
   at('jobs').on('value', s => on.jobs(s.val() || {}), bad);
   at('chat').limitToLast(40).on('child_added', s => { const m = s.val() || {}; on.chat(m, m.u === me(), !(m.t > began)); }, bad);
+  at('stalls').on('value', s => on.stalls(s.val() || {}), () => on.stalls(null)); // null：資料庫還沒有攤位的規則
   each(at('mail/' + me()), s => on.mail(s.key, s.val() || {}));
   at('chat').orderByChild('t').endAt(began - WEEK).limitToFirst(50).once('value').then(s => { const old = {}; s.forEach(q => { old[q.key] = null; }); if (Object.keys(old).length) return at('chat').update(old); }).catch(bad); // 清掉一週前的聊天
 }
@@ -122,6 +124,11 @@ function send(type, d) {
 const take = id => at().update({ ['users/' + me() + '/save']: pack(on.data()), [`mail/${me()}/${id}`]: null });
 // 委託：扣錢後的存檔和委託同時寫進去
 const hire = (w, job, data) => at().update({ ['users/' + me() + '/save']: pack(data), ['jobs/' + w]: { ...job, id: at('jobs').push().key, by: me(), start: now } });
+// 攤位：上架、買走、收走。存檔和貨物同時寫進去；同一份貨兩個人搶，後到的會整個失敗，不會扣錢
+const cell = (who, slot) => `stalls/${who}/${slot}`, mySave = data => ({ ['users/' + me() + '/save']: pack(data) });
+const shelve = (slot, d, p) => at().update({ ...mySave(on.data()), [cell(me(), slot)]: { id: at('stalls').push().key, d, p, t: now } });
+const claim = (who, slot, { id, d, p, t }, by, name, data) => at().update({ ...(data ? mySave(data) : {}), [cell(who, slot)]: { id, d, p, t, by, name } });
+const clear = slot => at().update({ ...mySave(on.data()), [cell(me(), slot)]: null });
 const ended = j => j.start + JOB <= serverNow();
 function settle(w, j) { // 時間到了：工錢寄給做事的人，材料寄給委託的人
   const base = { from: j.by, name: j.byName, res: j.res, t: now };
@@ -131,6 +138,6 @@ async function comeHome() { // 自己上線：有做到一半的委託就中止�
   const j = await read('jobs/' + me()); if (!j) return;
   try { if (ended(j)) await settle(me(), j); else { await at().update({ ['jobs/' + me()]: null, [`mail/${j.by}/${j.id}`]: { k: 'refund', from: me(), name: j.name, res: j.res, n: j.pay, t: now } }); on.stopped(j); } } catch (e) { /* 對方剛好先結算了 */ }
 }
-return { start, register, login, logout, join: async (name, family) => { await join(name, family); }, save, flush, send, take, hire, settle, ended, why, cleanCode, cleanName, newCode: () => random(8), serverNow, JOB, sid,
+return { start, register, login, logout, join: async (name, family) => { await join(name, family); }, save, flush, send, take, shelve, claim, clear, hire, settle, ended, why, cleanCode, cleanName, newCode: () => random(8), serverNow, JOB, sid,
   get state() { return state; }, get gone() { return gone; }, get id() { return user && user.uid; }, get code() { return code; }, toLocal: t => t - offset };
 })();
