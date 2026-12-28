@@ -3,7 +3,7 @@ const SFX = (() => {
 'use strict';
 const VOLUME = .5, KEY = 'family-island-sound';
 const NAMES = { sfx: '動作音效', nature: '動物和大自然', music: '背景音樂' }; // 音量 0–100，50 是預設
-let ctx = null, noiseBuf = null, bus = null, level = 1, last = {}, sea = null, rain = null, nextBar = 0, bar = 0;
+let ctx = null, noiseBuf = null, bus = null, level = 1, last = {}, sea = null, rain = null, fire = null, ember = 0, nextBar = 0, bar = 0;
 const vol = { sfx: 50, nature: 50, music: 50 }, buses = {};
 try {
   const raw = localStorage.getItem(KEY);
@@ -17,7 +17,7 @@ function wake() { // 瀏覽器規定要先點過畫面才能發出聲音
     ctx = new AC(); const out = ctx.createGain(), soft = ctx.createDynamicsCompressor(); out.gain.value = VOLUME; out.connect(soft); soft.connect(ctx.destination);
     for (const k in vol) { buses[k] = ctx.createGain(); buses[k].gain.value = vol[k] / 50; buses[k].connect(out); } bus = buses.sfx;
     noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 5, ctx.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    startSea(); startRain(); startMusic();
+    startSea(); startRain(); startFire(); startMusic();
   }
   if (ctx.state !== 'running' && !document.hidden) ctx.resume();
 }
@@ -35,6 +35,20 @@ function startRain() { // 雨聲：細的是小雨，加上低沉的是大雨
   rain = [make('highpass', 1600, 6500), make('lowpass', 1100, 1100)];
 }
 function setRain(light, heavy) { if (rain) [light * .035 + heavy * .075, heavy * .11].forEach((v, i) => rain[i].setTargetAtTime(v, ctx.currentTime, 1.5)); }
+
+// 營火：低低的燃燒聲，加上木頭偶爾爆開的劈啪聲。v 是 0–1，離營火越近越大
+function startFire() {
+  const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), sway = ctx.createGain(), lfo = ctx.createOscillator(), deep = ctx.createGain(); fire = ctx.createGain(); fire.gain.value = 0;
+  s.buffer = noiseBuf; s.loop = true; f.type = 'bandpass'; f.frequency.value = 320; f.Q.value = .5; sway.gain.value = .7; lfo.frequency.value = 2.3; deep.gain.value = .25;
+  lfo.connect(deep); deep.connect(sway.gain); s.connect(f); f.connect(sway); sway.connect(fire); fire.connect(buses.nature); s.start(); lfo.start(); setInterval(pop, 130);
+}
+function setFire(v) { ember = v; if (fire) fire.gain.setTargetAtTime(v * .16, ctx.currentTime, .4); }
+function pop() { // 一下一下的劈啪，間隔不固定才像真的
+  if (ember < .03 || !ready('nature') || Math.random() > .42) return;
+  bus = buses.nature; level = ember; const big = Math.random() < .15, n = big ? 3 : 1 + Math.floor(Math.random() * 2);
+  for (let i = 0; i < n; i++) hiss(big ? .05 : .018, { freq: 1400 + Math.random() * 3600, q: 1.6, vol: big ? .5 : .28 + Math.random() * .2, at: i * (.02 + Math.random() * .05) });
+  if (big) tone(190, .07, { to: 80, vol: .16 }); bus = buses.sfx; level = 1;
+}
 
 /* ---------- 背景音樂：慢慢的搖籃曲，白天和晚上不一樣 ---------- */
 // 一段八小節。chords 是和弦，tune 是每小節的旋律 [第幾拍, 音高]，60 是中央 C
@@ -93,6 +107,7 @@ const LIST = {
   craft: () => { [0, .16, .32].forEach(at => { tone(320, .07, { to: 180, type: 'square', vol: .13, at }); hiss(.05, { freq: 2000, vol: .25, at }); }); tone(880, .25, { type: 'sine', vol: .18, at: .5 }); },
   place: () => { tone(180, .12, { to: 90, vol: .4 }); hiss(.08, { freq: 600, vol: .25 }); },
   build: () => { [0, .15, .3, .45].forEach(at => { tone(260, .08, { to: 130, type: 'square', vol: .13, at }); hiss(.05, { freq: 1600, vol: .28, at }); }); },
+  sizzle: () => { hiss(1.1, { freq: 5200, to: 3200, q: .7, vol: .22 }); for (let i = 0; i < 6; i++) hiss(.03, { freq: 3000 + Math.random() * 2000, vol: .3, at: i * .13 + Math.random() * .08 }); notes([659, 880], .1, { type: 'sine', dur: .25, vol: .14, at: 0 }); },
   sit: () => { tone(240, .1, { to: 170, vol: .16 }); tone(190, .12, { to: 150, vol: .14, at: .08 }); },
   cast: () => { hiss(.28, { freq: 900, to: 3600, vol: .22 }); hiss(.18, { freq: 1500, to: 600, vol: .3, at: .35 }); tone(500, .12, { to: 900, type: 'sine', vol: .14, at: .37 }); },
   bite: () => { hiss(.2, { freq: 1200, to: 500, vol: .4 }); notes([880, 1175], .09, { type: 'square', dur: .1, vol: .11 }); },
@@ -127,5 +142,5 @@ function setVolume(k, v) {
   vol[k] = v; try { localStorage.setItem(KEY, JSON.stringify(vol)); } catch (e) { /* 這次有效，下次再設定 */ }
   wake(); if (ctx) buses[k].gain.setTargetAtTime(v / 50, ctx.currentTime, .05);
 }
-return { play, voice, setSea, setRain, setVolume, volume: k => vol[k], silent, NAMES, LIST, state: () => ctx ? ctx.state : 'none' };
+return { play, voice, setFire, setSea, setRain, setVolume, volume: k => vol[k], silent, NAMES, LIST, state: () => ctx ? ctx.state : 'none' };
 })();

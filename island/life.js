@@ -36,7 +36,17 @@ const MEALS = {
   bento: { name: '烤魚飯', cost: 45, boost: ['fish'], mins: 10 },
   cake:  { name: '草莓蛋糕', cost: 90, boost: ['walk', 'gather', 'fish'], mins: 15 },
 };
-const ALL = { ...FARMED, ...FISH, ...MEALS };
+/* ---------- 營火料理：cost 材料（anyfish 是任何一種魚）, price 拿到食物店的賣價 ---------- */
+const DISHES = {
+  grillfish: { name: '烤魚', cost: { anyfish: 1, wood: 1 }, price: 14, boost: ['fish'], mins: 15 },
+  omelet:    { name: '蘿蔔煎蛋', cost: { egg: 2, radish: 2 }, price: 48, boost: ['walk'], mins: 15 },
+  jampie:    { name: '草莓派', cost: { strawberry: 4, egg: 1, milk: 1 }, price: 80, boost: ['walk', 'gather'], mins: 20 },
+  grillcorn: { name: '烤玉米', cost: { corn: 1, wood: 1 }, price: 105, boost: ['gather'], mins: 20 },
+  stew:      { name: '海鮮濃湯', cost: { anyfish: 2, milk: 1, carrot: 2 }, price: 85, boost: ['fish', 'gather'], mins: 20 },
+  applepie:  { name: '蘋果派', cost: { apple: 3, egg: 1, milk: 1 }, price: 155, boost: ['walk', 'fish'], mins: 25 },
+  pumpkinpie: { name: '南瓜派', cost: { pumpkin: 1, egg: 2, milk: 1 }, price: 400, boost: ['walk', 'gather', 'fish'], mins: 30 },
+};
+const EATS = { ...MEALS, ...DISHES }, ALL = { ...FARMED, ...FISH, ...EATS };
 
 /* ---------- 材料店：[買價, 賣價] ---------- */
 const TRADE = { wood: [8, 3], stone: [8, 3], sand: [8, 3], metal: [30, 12], wool: [25, 10], rope: [60, 22], plank: [30, 10], glass: [45, 15], ingot: [90, 34] };
@@ -81,6 +91,11 @@ const PICS = {
   soup: sprite(20, 16, () => { blob(10, 7, 8, 3, '#f6efe0'); blob(10, 7, 6.5, 2, '#e88a34'); R(6, 6, 2, 1, '#57b53a'); R(11, 7, 2, 1, '#ffe04f'); for (let y = 8; y < 14; y++) R(2 + (y - 8), y, 16 - (y - 8) * 2, 1, y < 10 ? '#4d86c6' : '#3568a4'); }, INK),
   bento: sprite(20, 16, () => { R(2, 4, 16, 10, '#7d2a2a'); R(3, 5, 14, 8, '#fdfbf4'); R(10, 5, 7, 8, '#c98544'); R(11, 6, 5, 2, '#8a4f24'); R(11, 9, 5, 2, '#8a4f24'); R(5, 8, 3, 3, '#e2433b'); }, INK),
   cake: sprite(18, 18, () => { R(3, 8, 12, 8, '#fff6ea'); R(3, 11, 12, 2, '#f2a0b0'); R(3, 15, 12, 1, '#d9b98a'); R(2, 7, 14, 3, '#ffffff'); ball(9, 5, 3, 3, ['#7d1626', '#bb2331', '#e63f3c', '#ff9a7a']); R(8, 1, 2, 2, '#57b53a'); }, INK),
+  grillfish: sprite(24, 18, () => { line(1, 14, 22, 4, '#8a5a2c', 2); ball(11, 9, 6, 4, ['#5a2f14', '#96581f', '#d08a34', '#f8c878']); for (let i = 0; i < 3; i++) R(16 + i, 6 - i, 1, 3 + i * 2, '#96581f'); for (const x of [8, 11, 14]) R(x, 7, 1, 4, '#4a2413'); R(7, 8, 1, 1, '#fff'); }, INK),
+  omelet: sprite(22, 16, () => { blob(11, 10, 9, 4, '#f6efe0'); blob(11, 8, 7, 3.4, '#f6cc3f'); blob(10, 7, 5, 2, '#fff08a'); R(7, 9, 2, 2, '#ffffff'); R(12, 8, 2, 2, '#e63f3c'); R(14, 10, 2, 1, '#57b53a'); }, INK),
+  grillcorn: sprite(20, 20, () => { line(3, 17, 7, 13, '#8a5a2c', 2); for (let i = 0; i < 9; i++) { R(6 + i, 11 - i, 5, 4, i % 2 ? '#f6cc3f' : '#dba02a'); if (i % 3 === 0) R(7 + i, 12 - i, 2, 2, '#7a3a08'); } }, INK),
+  stew: sprite(22, 18, () => { blob(11, 7, 9, 4, '#8a4a2c'); blob(11, 7, 7.5, 2.8, '#f8e0b0'); R(7, 6, 4, 2, '#f28d86'); R(13, 7, 2, 2, '#f08c2c'); R(10, 9, 2, 1, '#57b53a'); for (let y = 9; y < 16; y++) R(2 + (y - 9) * .8, y, 18 - (y - 9) * 1.6, 1, y < 11 ? '#b8683c' : '#8a4a2c'); }, INK),
+  ...Object.fromEntries([['jampie', '#e63f3c', '#ff9a7a'], ['applepie', '#e8b84a', '#fff0a8'], ['pumpkinpie', '#e07a24', '#ffb85a']].map(([k, a, b]) => [k, sprite(24, 16, () => { blob(12, 9, 10, 5, '#b8742c'); blob(12, 7, 10, 4.4, '#e8b064'); blob(12, 7, 8, 3.2, a); for (const x of [7, 12, 17]) R(x, 4, 1, 6, '#f8d58c'); R(5, 7, 14, 1, '#f8d58c'); R(9, 5, 2, 1, b); R(14, 8, 2, 1, b); }, INK)])),
   chair: sprite(16, 24, () => { R(3, 2, 10, 3, PLANK[2]); R(3, 2, 10, 1, PLANK[3]); R(3, 7, 10, 2, PLANK[2]); R(3, 2, 2, 20, PLANK[1]); R(11, 2, 2, 20, PLANK[0]); R(2, 12, 12, 4, PLANK[2]); R(2, 12, 12, 1, PLANK[3]); R(2, 15, 12, 1, PLANK[0]); }, INK),
   coins: sprite(16, 16, () => { ball(8, 8, 6, 6, ['#a8641a', '#dba02a', '#f8cf45', '#fff4b0']); R(7, 5, 2, 6, '#a8641a'); }, INK),
 };
@@ -96,5 +111,5 @@ const ACTS = {
   sell: sprite(20, 16, () => { R(1, 8, 18, 6, PLANK[2]); R(1, 8, 18, 1, PLANK[3]); ball(6, 6, 3, 2.4, ['#8f5524', '#c07f38', '#e0a855', '#f8d58c']); ball(13, 6, 3, 2.4, ['#7d1626', '#b92430', '#e2433b', '#ff8a6b']); }, INK),
   broom: sprite(18, 28, () => { line(14, 2, 7, 19, BARK[2], 2); for (let y = 18; y < 27; y++) R(7 - (y - 17) * .6, y, 5 + (y - 18) * .5, 1, y % 2 ? '#e0b04a' : '#c08a30'); R(5, 18, 6, 2, '#a4532f'); }, INK),
 };
-return { GONE, LAY, FARMED, FISH, catchFish, BOOST, MEALS, ALL, TRADE, WORK, JOBS, PICS, ACTS };
+return { GONE, LAY, FARMED, FISH, catchFish, BOOST, MEALS, DISHES, EATS, ALL, TRADE, WORK, JOBS, PICS, ACTS };
 })();

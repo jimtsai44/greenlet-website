@@ -34,15 +34,24 @@ const RECIPES = {
     sandcastle: { name: '沙堡', cost: { sand: 8 } },
     bench:    { name: '長椅', cost: { plank: 3 }, w: 2, seat: true },
     chair:    { name: '木椅', cost: { plank: 2 }, seat: true },
-    campfire: { name: '營火', cost: { wood: 6, stone: 4 }, light: 3.2 },
+    campfire: { name: '營火', cost: { wood: 6, stone: 4 }, light: 3.2, note: '可以做料理、調配肥料。放在田旁邊，作物可能變成烈焰' },
     lantern:  { name: '玻璃燈', cost: { glass: 1, ingot: 1 }, light: 2.8 },
     well:     { name: '水井', cost: { stone: 12, plank: 3 }, w: 2 },
     chime:    { name: '金屬風鈴架', cost: { ingot: 2, plank: 1 } },
     statue:   { name: '石像', cost: { stone: 20, ingot: 1 } },
   } },
 };
+/* ---------- 在營火旁邊調配的肥料和生長劑：一份用在一整塊田。效果在 garden.js 的 FACTORS、FAST、TONIC ---------- */
+const BREW = {
+  grow:  { name: '快長肥料', cost: { anyfish: 1, sand: 2, wood: 1 }, note: '剩下的生長時間減少 35%，也比較容易變大' },
+  dye:   { name: '彩色肥料', cost: { strawberry: 2, lettuce: 1, sand: 1 }, note: '容易變色' },
+  frost: { name: '冰霜肥料', cost: { milk: 1, glass: 1, sand: 2 }, note: '容易變成寒冰' },
+  ember: { name: '火炭肥料', cost: { wood: 4, metal: 1 }, note: '容易變成烈焰' },
+  shine: { name: '閃亮肥料', cost: { ingot: 2, glass: 1 }, note: '容易變成銀或金' },
+  tonic: { name: '突變生長劑', cost: { egg: 2, milk: 1, strawberry: 2, glass: 1 }, note: '所有突變的機率變成 3 倍，可以和肥料一起用' },
+};
 const EXTRA = { wool: { name: '羊毛', from: '綿羊牧場' } }; // 不是用採的材料
-const ALL = { ...RES, ...EXTRA }; Object.values(RECIPES).forEach(g => Object.assign(ALL, g.items));
+const ALL = { ...RES, ...EXTRA }; Object.assign(ALL, BREW); Object.values(RECIPES).forEach(g => Object.assign(ALL, g.items));
 const has = (group, k) => Object.prototype.hasOwnProperty.call(RECIPES[group].items, k);
 const isMat = k => Object.prototype.hasOwnProperty.call(RES, k) || Object.prototype.hasOwnProperty.call(EXTRA, k) || has('part', k);
 
@@ -72,6 +81,12 @@ const PICS = {
   chime: sprite(20, 32, () => { R(3, 4, 2, 26, PLANK[1]); R(15, 4, 2, 26, PLANK[1]); R(1, 3, 18, 3, PLANK[2]); for (const [x, h] of [[6, 10], [9, 13], [12, 8]]) { R(x, 7, 2, h, STEEL[2]); R(x, 7, 1, h, STEEL[3]); } }, INK),
   statue: sprite(24, 38, () => { R(3, 29, 18, 7, ROCK[1]); R(3, 29, 18, 1, ROCK[3]); ball(12, 21, 7, 8, ROCK); ball(12, 10, 6, 6, ROCK); R(6, 1, 3, 6, ROCK[2]); R(15, 1, 3, 6, ROCK[2]); R(9, 9, 2, 2, INK); R(14, 9, 2, 2, INK); R(11, 12, 3, 1, INK); }, INK),
 };
+const sack = (col, mark) => sprite(18, 20, () => { R(3, 6, 12, 12, '#d9c39a'); R(3, 6, 2, 12, '#f6e6c4'); R(13, 6, 2, 12, '#a98c5c'); R(5, 2, 8, 4, '#c4aa78'); R(4, 6, 10, 1, '#7d5a30'); R(5, 9, 8, 7, col); mark(); }, INK);
+Object.assign(PICS, {
+  grow: sack('#4f9a38', () => { R(8, 10, 2, 5, '#eaffc8'); R(7, 11, 4, 1, '#eaffc8'); }), dye: sack('#e8639a', () => { R(6, 10, 2, 2, '#ffe04f'); R(10, 10, 2, 2, '#7fc0f8'); R(8, 13, 2, 2, '#b8f07a'); }),
+  frost: sack('#4f9bd8', () => { R(8, 10, 2, 5, '#fff'); R(6, 12, 6, 1, '#fff'); }), ember: sack('#c8421f', () => { R(8, 10, 2, 5, '#ffc94a'); R(7, 12, 4, 3, '#ff9a3a'); }), shine: sack('#7a6a9a', () => { R(8, 10, 2, 5, '#fff3a0'); R(7, 11, 4, 3, '#f7c62f'); }),
+  tonic: sprite(16, 20, () => { ball(8, 13, 6, 6, ['#4a1f80', '#7d3fc0', '#b07aec', '#ecd4ff']); R(6, 3, 4, 6, '#d8f0ff'); R(5, 1, 6, 3, '#a4622f'); R(9, 12, 2, 2, '#fff'); R(6, 15, 1, 1, '#fff'); }, INK),
+});
 // 村民正在做的事，畫在他們旁邊
 const ACTS = {
   fish: sprite(26, 28, () => { line(3, 26, 20, 5, BARK[2], 2); line(20, 5, 23, 24, '#e8f4f8'); R(22, 22, 3, 3, '#e2433b'); }),
@@ -101,5 +116,5 @@ function tower(lit) { // 燈塔：還沒修好時只剩下半截
   }, INK);
 }
 const LIGHT = { off: tower(false), on: tower(true) };
-return { RES, EXTRA, RECIPES, ALL, PICS, ACTS, LIGHT, has, isMat };
+return { RES, EXTRA, BREW, RECIPES, ALL, PICS, ACTS, LIGHT, has, isMat };
 })();

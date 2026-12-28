@@ -21,7 +21,7 @@ const CROPS = {
   radish:     { name: '蘿蔔',   rare: 0, cost: 5,    grow: 15 * MIN,  n: 1, price: 9 },
   lettuce:    { name: '萵苣',   rare: 0, cost: 10,   grow: 30 * MIN,  n: 1, price: 19 },
   carrot:     { name: '胡蘿蔔', rare: 0, cost: 15,   grow: 1 * HOUR,  n: 2, price: 16 },
-  strawberry: { name: '草莓',   rare: 0, cost: 60,   grow: 2 * HOUR,  again: 90 * MIN, n: 2, price: 8 },
+  strawberry: { name: '草莓',   rare: 0, cost: 60,   grow: 2 * HOUR,  again: 90 * MIN, n: 3, price: 8 },
   corn:       { name: '玉米',   rare: 1, cost: 60,   grow: 8 * HOUR,  n: 2, price: 85 },
   blueberry:  { name: '藍莓',   rare: 1, cost: 150,  grow: 3 * HOUR,  again: 2 * HOUR, n: 3, price: 10 },
   pumpkin:    { name: '南瓜',   rare: 2, cost: 90,   grow: 12 * HOUR, n: 1, price: 280 },
@@ -30,15 +30,16 @@ const CROPS = {
   bamboo:     { name: '竹子',   rare: 3, cost: 800,  grow: 10 * HOUR, n: 2, price: 1100 },
   mushroom:   { name: '月光菇', rare: 4, cost: 2000, grow: 12 * HOUR, n: 1, price: 6000 },
   grape:      { name: '葡萄',   rare: 5, cost: 8000, grow: 8 * HOUR,  again: 4 * HOUR, n: 3, price: 250 },
-  sunflower:  { name: '向日葵', rare: 5, cost: 15000, grow: 10 * HOUR, again: 5 * HOUR, n: 2, price: 600 },
+  sunflower:  { name: '向日葵', rare: 5, cost: 15000, grow: 10 * HOUR, again: 5 * HOUR, n: 3, price: 400 },
   beanstalk:  { name: '魔豆',   rare: 6, cost: 60000, grow: 12 * HOUR, again: 6 * HOUR, n: 3, price: 1200 },
-  starflower: { name: '星光花', rare: 7, cost: 250000, grow: 12 * HOUR, again: 6 * HOUR, n: 1, price: 12000 },
+  starflower: { name: '星光花', rare: 7, cost: 250000, grow: 12 * HOUR, again: 6 * HOUR, n: 3, price: 4000 },
 };
 const TREES = {
   apple:  { name: '蘋果', rare: 1, cost: 120, grow: 4 * HOUR,  again: 2 * HOUR, n: 3, price: 30 },
   orange: { name: '橘子', rare: 2, cost: 200, grow: 8 * HOUR,  again: 4 * HOUR, n: 3, price: 45 },
   peach:  { name: '桃子', rare: 3, cost: 320, grow: 12 * HOUR, again: 6 * HOUR, n: 3, price: 70 },
 };
+const ALL = { ...CROPS, ...TREES };
 const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 const block = () => Math.floor(Date.now() / RESTOCK);
 function stock(k, { odds, lo, hi }) { // 用時間算出來的，所以家人同一時間看到的進貨一樣
@@ -46,70 +47,162 @@ function stock(k, { odds, lo, hi }) { // 用時間算出來的，所以家人同
   const b = block(); return ART.hash(b, s, 501) < odds ? lo + Math.floor(ART.hash(b, s, 502) * (hi - lo + 1)) : 0;
 }
 
-/* ---------- 突變：編號寫成「作物|大小|顏色|形狀」 ---------- */
-const DROP = .05, INHERIT = .3; // 收成一株普通作物掉突變種子的機率；收成突變作物時再掉一顆的機率
+/* ---------- 突變：編號寫成「作物|大小|顏色|形狀|金屬.寒冰.烈焰.聖光」，沒有的留空 ---------- */
+const DROP = .1, INHERIT = .1; // 收成一株普通作物，掉隨機突變種子的機率；收成突變作物，掉同一種突變種子的機率
 const SIZE = { // w 重量是一般的幾倍, scale 畫多大
   mini:  { name: '迷你', odds: 40, w: [.35, .6], scale: .62 },
   giant: { name: '巨大', odds: 46, w: [1.6, 2.2], scale: 1.7 },
   titan: { name: '超巨大', odds: 14, w: [2.6, 3.4], scale: 2.5 },
 };
 const COLOR = { // x 價錢倍率
-  frost:   { name: '冰霜', odds: 42, x: 3, pal: ['#23508c', '#4f9bd8', '#a6e0f7', '#f2fdff'] },
-  shadow:  { name: '暗夜', odds: 32, x: 5, pal: ['#1d1030', '#4a2a78', '#8a55c4', '#dcb4ff'] },
-  gold:    { name: '金色', odds: 20, x: 10, pal: ['#7a4a08', '#c98a12', '#f7c62f', '#fff3a0'] },
-  rainbow: { name: '彩虹', odds: 6, x: 25 },
+  jade:   { name: '翡翠', x: 2, pal: ['#0f5a48', '#1f9a76', '#5fd8a8', '#d0ffe6'] },
+  azure:  { name: '天藍', x: 2, pal: ['#1f4f9a', '#3f86d8', '#7fc0f8', '#d8f0ff'] },
+  violet: { name: '紫晶', x: 3, pal: ['#4a1f80', '#7d3fc0', '#b07aec', '#ecd4ff'] },
+  rose:   { name: '玫瑰', x: 2, pal: ['#8a1f52', '#cf3f80', '#f57aac', '#ffd0e4'] },
+  coral:  { name: '珊瑚', x: 2, pal: ['#a03a30', '#e0644c', '#ff9478', '#ffd8c4'] },
+  lemon:  { name: '檸檬', x: 2, pal: ['#8a8010', '#c8c020', '#eeec4a', '#fdffc0'] },
+  snow:   { name: '雪白', x: 3, pal: ['#8f93a8', '#c4c8d6', '#eceef4', '#ffffff'] },
+  mint:   { name: '薄荷', x: 2, pal: ['#3f8f80', '#6fc8b4', '#a8ecd8', '#ecfff8'] },
+  choco:  { name: '巧克力', x: 2, pal: ['#3a1c10', '#6a3a22', '#96603c', '#d0a078'] },
+  ink:    { name: '墨黑', x: 3, pal: ['#23232c', '#3c3c4a', '#5c5c70', '#a8a8c0'] },
+  peachy: { name: '蜜桃', x: 2, pal: ['#b0604a', '#e89a78', '#ffc4a4', '#fff0e0'] },
+  ruby:   { name: '赤紅', x: 2, pal: ['#6a0f1c', '#b01c2c', '#ec3c44', '#ff9c94'] },
+  teal:   { name: '孔雀', x: 3, pal: ['#0c4458', '#14788c', '#2cb4c0', '#a0f0ec'] },
+  lilac:  { name: '丁香', x: 2, pal: ['#6a5a9a', '#9c8ad0', '#ccbcf4', '#f4ecff'] },
+  amber:  { name: '琥珀', x: 2, pal: ['#7a3a08', '#b8641a', '#ec9a3a', '#ffdc9c'] },
+  shadow: { name: '暗夜', x: 5, pal: ['#1d1030', '#4a2a78', '#8a55c4', '#dcb4ff'] },
 };
 const SHAPE = {
   twin:   { name: '雙胞', odds: 45, x: 2 },
   square: { name: '方形', odds: 30, x: 3 },
+  round:  { name: '甜甜圈', odds: 26, x: 3 },
+  gem:    { name: '菱形', odds: 24, x: 3 },
+  cloud:  { name: '雲朵', odds: 22, x: 4 },
   heart:  { name: '愛心', odds: 18, x: 5 },
+  moon:   { name: '月牙', odds: 14, x: 6 },
+  cat:    { name: '貓耳', odds: 12, x: 6 },
   star:   { name: '星形', odds: 7, x: 9 },
 };
-const TRAITS = { ...SIZE, ...COLOR, ...SHAPE };
-const STD = { radish: .2, lettuce: .5, carrot: .25, strawberry: .03, corn: .4, blueberry: .02, pumpkin: 6, tomato: .2, watermelon: 8, bamboo: 3, mushroom: .3, grape: .6, sunflower: 1.2, beanstalk: 2, starflower: .8 }; // 一般重量（公斤）
-const known = {};
+const METAL = { silver: { name: '銀色', x: 5, pal: ['#55606e', '#8d9aa8', '#c6d2dc', '#ffffff'] }, gold: { name: '金色', x: 10, pal: ['#7a4a08', '#c98a12', '#f7c62f', '#fff3a0'] }, rainbow: { name: '彩虹', x: 25 } }; // 後面的會蓋過前面的
+const MAGIC = { ice: { name: '寒冰', x: 4 }, fire: { name: '烈焰', x: 4 }, holy: { name: '聖光', x: 14 } }; // 這三種可以同時有
+const TRAITS = { ...SIZE, ...COLOR, ...SHAPE, ...METAL, ...MAGIC };
+const TYPES = { color: '變色', shape: '變形', silver: '銀', gold: '金', rainbow: '彩虹', ice: '寒冰', fire: '烈焰', holy: '聖光' };
+// 每種作物各有 20 種突變：8 種顏色、3 種大小、3 種形狀，加上銀、金、彩虹、寒冰、烈焰、聖光
+const OWN = {
+  radish:     ['jade azure violet ruby lemon ink teal shadow', 'heart twin moon'],
+  lettuce:    ['azure violet rose coral lemon snow ruby shadow', 'cloud heart round'],
+  carrot:     ['violet ruby snow lemon jade rose ink shadow', 'twin star gem'],
+  strawberry: ['snow peachy lemon azure violet choco mint shadow', 'heart star cat'],
+  corn:       ['azure ruby violet snow jade rose ink shadow', 'twin square star'],
+  blueberry:  ['rose snow mint amber ruby lemon peachy shadow', 'round cloud moon'],
+  pumpkin:    ['snow jade azure violet ink rose teal shadow', 'square cat heart'],
+  tomato:     ['lemon choco violet jade azure peachy ink shadow', 'square heart star'],
+  watermelon: ['lemon ruby ink snow violet azure amber shadow', 'square gem heart'],
+  bamboo:     ['violet amber snow teal rose lemon ink shadow', 'twin gem moon'],
+  mushroom:   ['ruby amber jade rose teal lemon coral shadow', 'cloud cat star'],
+  grape:      ['jade ruby azure snow amber rose teal shadow', 'gem heart moon'],
+  sunflower:  ['ruby violet snow azure rose choco teal shadow', 'round heart star'],
+  beanstalk:  ['azure violet amber rose snow lemon ruby shadow', 'moon twin cloud'],
+  starflower: ['rose jade amber ruby teal lilac coral shadow', 'star moon cat'],
+  apple:      ['jade lemon violet azure snow ink teal shadow', 'heart square cat'],
+  orange:     ['ruby jade violet azure snow rose choco shadow', 'round star square'],
+  peach:      ['ruby jade violet azure snow amber mint shadow', 'heart moon cloud'],
+};
+for (const k in OWN) OWN[k] = { color: OWN[k][0].split(' '), form: OWN[k][1].split(' ') };
+const LIST = Object.fromEntries(Object.entries(OWN).map(([k, o]) => [k, [...o.color, ...Object.keys(SIZE), ...o.form, ...Object.keys(METAL), ...Object.keys(MAGIC)]]));
+const STD = { radish: .2, lettuce: .5, carrot: .25, strawberry: .03, corn: .4, blueberry: .02, pumpkin: 6, tomato: .2, watermelon: 8, bamboo: 3, mushroom: .3, grape: .6, sunflower: 1.2, beanstalk: 2, starflower: .8, apple: .25, orange: .2, peach: .25 }; // 一般重量（公斤）
+const OLD = { frost: ['', 'ice'], gold: ['gold'], rainbow: ['rainbow'] }; // 舊版的冰霜、金色、彩虹放在顏色那一格
+const known = new Map();
 function parse(id) { // 看不懂的一律回傳 null
-  if (typeof id !== 'string' || id.length > 60) return null; if (has(known, id)) return known[id];
-  const [k, s, c, f, more] = id.split('|'), ok = (o, v) => v === '' || (v !== undefined && has(o, v));
-  if (more !== undefined || !has(CROPS, k) || !ok(SIZE, s) || !ok(COLOR, c) || !ok(SHAPE, f) || !(s || c || f)) return null;
-  return known[id] = { k, s, c, f };
+  if (typeof id !== 'string' || id.length > 80) return null; if (known.has(id)) return known.get(id);
+  let [k, s, c, f, e = '', more] = id.split('|'); const ok = (o, v) => v === '' || (v !== undefined && has(o, v)), list = e ? e.split('.') : [];
+  if (c !== undefined && has(OLD, c)) { const [m, g] = OLD[c]; list.push(m || g); c = ''; }
+  if (more !== undefined || !has(ALL, k) || !ok(SIZE, s) || !ok(COLOR, c) || !ok(SHAPE, f) || !list.every(t => has(METAL, t) || has(MAGIC, t)) || !(s || c || f || list.length)) return null;
+  const o = { k, s, c, f, m: Object.keys(METAL).filter(t => list.includes(t)).pop() || '', g: Object.keys(MAGIC).filter(t => list.includes(t)) }; known.set(id, o); return o;
 }
-const join = o => [o.k, o.s, o.c, o.f].join('|');
-function draw(set) { let n = Math.random() * Object.values(set).reduce((a, d) => a + d.odds, 0); for (const k in set) if ((n -= set[k].odds) < 0) return k; return Object.keys(set)[0]; }
-function roll(k) { // 新的突變：至少一種變化，運氣好會同時有兩三種
-  const o = { k, s: '', c: '', f: '' };
-  while (!(o.s || o.c || o.f)) { if (Math.random() < .4) o.s = draw(SIZE); if (Math.random() < .3) o.c = draw(COLOR); if (Math.random() < .25) o.f = draw(SHAPE); }
+const join = o => [o.k, o.s, o.c, o.f, [o.m, ...o.g].filter(Boolean).join('.')].join('|');
+const fix = id => { const o = parse(id); return o ? join(o) : ''; }; // 舊編號換成新的寫法
+const traits = id => { const o = parse(id); return o ? [o.s, o.m, ...o.g, o.c, o.f].filter(Boolean) : []; };
+const typeOf = t => has(COLOR, t) ? 'color' : has(SIZE, t) || has(SHAPE, t) ? 'shape' : t;
+const types = id => [...new Set(traits(id).map(typeOf))];
+const one = a => a[Math.floor(Math.random() * a.length)];
+function draw(set, keys = Object.keys(set)) { let n = Math.random() * keys.reduce((a, k) => a + set[k].odds, 0); for (const k of keys) if ((n -= set[k].odds) < 0) return k; return keys[0]; }
+// 在一株作物上再疊一種突變。k 作物, id 現在的突變（沒有就空白）, type 哪一類, size 指定大小。那一格已經有了就不變
+function add(k, id, type, size) {
+  const o = id && parse(id) ? { ...parse(id) } : { k, s: '', c: '', f: '', m: '', g: [] }, rank = Object.keys(METAL);
+  if (type === 'color') { if (o.c) return id; o.c = one(OWN[k].color); }
+  else if (type === 'shape') { if (o.s && o.f) return id; if (!o.s && (o.f || size || Math.random() < .5)) o.s = size || draw(SIZE); else o.f = draw(SHAPE, OWN[k].form); }
+  else if (has(METAL, type)) { if (rank.indexOf(type) <= rank.indexOf(o.m)) return id; o.m = type; }
+  else { if (o.g.includes(type)) return id; o.g = Object.keys(MAGIC).filter(t => t === type || o.g.includes(t)); }
   return join(o);
 }
-function breed(id) { // 突變作物的下一代：多半一樣，有時再多一種或換一種變化
-  const o = { ...parse(id) }; if (Math.random() < .35) { const [p, set] = [['s', SIZE], ['c', COLOR], ['f', SHAPE]][Math.floor(Math.random() * 3)]; o[p] = draw(set); }
-  return join(o);
+const only = (k, t) => join({ k, s: has(SIZE, t) ? t : '', c: has(COLOR, t) ? t : '', f: has(SHAPE, t) ? t : '', m: has(METAL, t) ? t : '', g: has(MAGIC, t) ? [t] : [] }); // 只有一種突變的樣子，圖鑑用
+const LUCK = { color: { odds: 40 }, shape: { odds: 36 }, silver: { odds: 8 }, ice: { odds: 5 }, fire: { odds: 5 }, gold: { odds: 4 }, rainbow: { odds: 1 }, holy: { odds: 1 } };
+function roll(k) { let id = add(k, '', draw(LUCK)); while (Math.random() < .2) id = add(k, id, draw(LUCK)); return id; } // 普通作物掉的種子：隨機一種突變，運氣好會有兩三種
+
+/* ---------- 環境：作物生長時，身邊的狀況會造成突變。
+   數字是「從種下到成熟都處在這個狀況」時，出現那一類突變的機率；只遇到一半時間，機率就是一半 ---------- */
+const FACTORS = {
+  sun:   { name: '大晴天', tip: '白天沒有下雨', odds: { color: .07, gold: .012, holy: .004 } },
+  night: { name: '夜晚', tip: '晚上 7 點到早上 6 點', odds: { silver: .025, ice: .025, color: .03 } },
+  rain:  { name: '下雨', tip: '下小雨或大雨，下得越多越容易', odds: { shape: .5, color: .3, rainbow: .03, ice: .1 } },
+  storm: { name: '打雷', tip: '下大雨會打雷', odds: { silver: .6, gold: .25, holy: .2 } },
+  dry:   { name: '沒澆水', tip: '土是乾的', odds: { shape: .1, fire: .02 }, size: 'mini' },
+  fire:  { name: '旁邊有營火', tip: '離營火 3 格以內', odds: { fire: .16, color: .04 } },
+  grow:  { name: '快長肥料', odds: { shape: .1 }, size: 'giant' },
+  dye:   { name: '彩色肥料', odds: { color: .5, rainbow: .012 } },
+  frost: { name: '冰霜肥料', odds: { ice: .35 } },
+  ember: { name: '火炭肥料', odds: { fire: .35 } },
+  shine: { name: '閃亮肥料', odds: { silver: .2, gold: .06, rainbow: .008 } },
+};
+const TONIC = 3, FAST = .35, NEAR = 3, FEW = .5; // FEW：一次結好幾顆的作物，每顆各自突變，機率打對折，所以通常只有少數幾顆會變
+// 生長劑讓機率變幾倍；快長肥料讓剩下的時間少多少；營火要在幾格以內
+function nature(k, id, list, part, tonic) { // 過了一小段生長時間（part 是佔全部的幾成），看看有沒有突變。回傳 [新編號, 原因]
+  let why = '';
+  for (const n of list) for (const [type, p] of Object.entries(FACTORS[n].odds)) if (Math.random() < p * part * (tonic ? TONIC : 1)) { const next = add(k, id, type, type === 'shape' && Math.random() < .5 ? FACTORS[n].size : ''); if (next !== id) { id = next; why = n; } }
+  return [id, why];
 }
 const weigh = id => { const { s } = parse(id), [a, b] = s ? SIZE[s].w : [.85, 1.2]; return Math.round((a + Math.random() * (b - a)) * 100) / 100; };
-const name = id => { const { k, s, c, f } = parse(id); return [s, c, f].filter(Boolean).map(t => TRAITS[t].name).join('') + CROPS[k].name; };
-// 價錢 = 一株的賣價 × 重量倍率的平方 × 顏色倍率 × 形狀倍率。迷你的反過來，越輕越值錢
+const name = id => traits(id).map(t => TRAITS[t].name).join('') + ALL[parse(id).k].name;
+// 價錢 = 一株的賣價 × 重量倍率的平方 × 形狀倍率 × 其他突變加起來的倍率。迷你的反過來，越輕越值錢
 function value(id, w) {
-  const { k, s, c, f } = parse(id), d = CROPS[k], size = s === 'mini' ? 1 / w : w * w;
-  return Math.max(1, Math.round(d.price * d.n * size * (c ? COLOR[c].x : 1) * (f ? SHAPE[f].x : 1)));
+  const { k, s, c, f, m, g } = parse(id), d = ALL[k], size = s === 'mini' ? 1 / w : w * w, more = [c, m, ...g].filter(Boolean).reduce((a, t) => a + TRAITS[t].x - 1, 1);
+  return Math.max(1, Math.round(d.price * d.n * size * more * (f ? SHAPE[f].x : 1)));
 }
 const kilos = (id, w) => { const n = STD[parse(id).k] * w; return n < 1 ? `${Math.max(1, Math.round(n * 1000))} 公克` : `${n.toFixed(1)} 公斤`; };
 
 /* ---------- 突變的樣子 ---------- */
-const PAL = { radish: ['#a79aa0', '#d8cfcb', '#f6f1e6', '#ffffff'], lettuce: ['#2f7d2f', '#5dac38', '#8fd04a', '#c9ef7c'], carrot: ['#96401a', '#cf641e', '#f08c2c', '#ffc05a'], strawberry: ['#7d1626', '#bb2331', '#e63f3c', '#ff9a7a'], corn: ['#a8681a', '#dba02a', '#f6cc3f', '#fff08a'], blueberry: ['#1f2a66', '#35489c', '#5a78cf', '#a9c4f5'], pumpkin: ['#96401a', '#cf641e', '#f08c2c', '#ffc05a'], tomato: ['#7d1626', '#bb2331', '#e63f3c', '#ff9a7a'], watermelon: ['#14502a', '#2f8a3a', '#6cbf4a', '#b6e67a'], bamboo: ['#2f6b2a', '#57a03a', '#96cf55', '#d3f08c'], mushroom: ['#3f3a78', '#6a68b8', '#a9b4ee', '#eef2ff'], grape: ['#3d1a56', '#6a2f8c', '#9a55c0', '#d8a0ec'], sunflower: ['#a8641a', '#e09a1c', '#ffc928', '#fff08a'], beanstalk: ['#0f5a3c', '#1f9a5a', '#4fd880', '#c0ffb8'], starflower: ['#3a4ab0', '#7a8cf0', '#c8d4ff', '#ffffff'] };
+const PAL = { apple: ['#7d1626', '#b92430', '#e2433b', '#ff8a6b'], orange: ['#a8481a', '#dd701f', '#f7992f', '#ffcf6b'], peach: ['#b54c56', '#e87d6c', '#ffae88', '#ffdcb0'], radish: ['#a79aa0', '#d8cfcb', '#f6f1e6', '#ffffff'], lettuce: ['#2f7d2f', '#5dac38', '#8fd04a', '#c9ef7c'], carrot: ['#96401a', '#cf641e', '#f08c2c', '#ffc05a'], strawberry: ['#7d1626', '#bb2331', '#e63f3c', '#ff9a7a'], corn: ['#a8681a', '#dba02a', '#f6cc3f', '#fff08a'], blueberry: ['#1f2a66', '#35489c', '#5a78cf', '#a9c4f5'], pumpkin: ['#96401a', '#cf641e', '#f08c2c', '#ffc05a'], tomato: ['#7d1626', '#bb2331', '#e63f3c', '#ff9a7a'], watermelon: ['#14502a', '#2f8a3a', '#6cbf4a', '#b6e67a'], bamboo: ['#2f6b2a', '#57a03a', '#96cf55', '#d3f08c'], mushroom: ['#3f3a78', '#6a68b8', '#a9b4ee', '#eef2ff'], grape: ['#3d1a56', '#6a2f8c', '#9a55c0', '#d8a0ec'], sunflower: ['#a8641a', '#e09a1c', '#ffc928', '#fff08a'], beanstalk: ['#0f5a3c', '#1f9a5a', '#4fd880', '#c0ffb8'], starflower: ['#3a4ab0', '#7a8cf0', '#c8d4ff', '#ffffff'] };
 const memo = {}, keep = (key, make) => memo[key] || (memo[key] = make());
 const canvas = (w, h) => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; return cv; };
 const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 function hsl(h, l) { const f = n => { const k = (n + h * 12) % 12; return Math.round(255 * (l - .8 * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1)))); }; return [f(0), f(8), f(4)]; }
-function tint(im, color) { // 換顏色：保留明暗和黑色外框
-  if (!color) return im;
+function tint(im, c, m) { // 換顏色：保留明暗和黑色外框。顏色和金屬都有的時候，金屬變成斜斜的條紋
+  if (!c && !m) return im;
   const cv = canvas(im.width, im.height), q = cv.getContext('2d'); q.drawImage(im, 0, 0);
-  const data = q.getImageData(0, 0, cv.width, cv.height), d = data.data, pal = color !== 'rainbow' && COLOR[color].pal.map(rgb);
+  const data = q.getImageData(0, 0, cv.width, cv.height), d = data.data, base = c && COLOR[c].pal.map(rgb), shiny = m && m !== 'rainbow' && METAL[m].pal.map(rgb);
   for (let i = 0; i < d.length; i += 4) {
     if (!d[i + 3]) continue; const l = (d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11) / 255; if (l < .17) continue;
-    const x = i / 4 % cv.width, y = Math.floor(i / 4 / cv.width), v = pal ? pal[l < .36 ? 0 : l < .56 ? 1 : l < .78 ? 2 : 3] : hsl(((x + y) / 13) % 1, .32 + l * .5);
-    [d[i], d[i + 1], d[i + 2]] = v;
+    const x = i / 4 % cv.width, y = Math.floor(i / 4 / cv.width), n = l < .36 ? 0 : l < .56 ? 1 : l < .78 ? 2 : 3, metal = m && (!c || (x + y) % 7 < 4);
+    [d[i], d[i + 1], d[i + 2]] = !metal ? base[n] : shiny ? shiny[(x - y + 60) % 9 === 0 ? 3 : n] : hsl(((x + y) / 13) % 1, .32 + l * .5);
   }
   q.putImageData(data, 0, 0); return cv;
+}
+const PAD = 7;
+function magic(im, g) { // 寒冰、烈焰、聖光：畫在作物外圍，可以同時有
+  if (!g.length) return im;
+  const w = im.width + PAD * 2, h = im.height + PAD, cv = canvas(w, h), q = cv.getContext('2d'); q.drawImage(im, PAD, PAD);
+  const src = q.getImageData(0, 0, w, h).data, full = (x, y) => x >= 0 && y >= 0 && x < w && y < h && src[(y * w + x) * 4 + 3] > 0, px = (x, y, col, a = 1, b = 1) => { q.fillStyle = col; q.fillRect(x, y, a, b); };
+  const top = x => { for (let y = 0; y < h; y++) if (full(x, y)) return y; return -1; }; let first = h; for (let x = 0; x < w; x++) { const y = top(x); if (y >= 0) first = Math.min(first, y); }
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    if (full(x, y)) { if (g.includes('ice') && ART.hash(x, y, 91) < .3) px(x, y, ART.hash(x, y, 92) < .4 ? 'rgba(255,255,255,.85)' : 'rgba(150,220,255,.75)'); continue; }
+    const edge = full(x - 1, y) || full(x + 1, y) || full(x, y - 1) || full(x, y + 1); if (!edge) continue;
+    if (g.includes('fire')) px(x, y, y % 3 ? '#ff8a2a' : '#ffc94a'); else if (g.includes('ice')) px(x, y, (x + y) % 3 ? '#a8e4ff' : '#ffffff'); else px(x, y, '#fff3b0');
+  }
+  if (g.includes('ice')) for (let x = 0; x < w; x += 3) { let y = h - 1; while (y >= 0 && !full(x, y)) y--; if (y > first + 3 && y < h - 1) px(x, y + 1, '#d8f6ff', 1, 1 + x % 2); }
+  if (g.includes('fire')) for (let x = PAD; x < w - PAD; x += 3) { const y = top(x); if (y < 0) continue; const n = 2 + Math.floor(ART.hash(x, 1, 93) * 4); px(x, y - n, '#ffc94a', 1, n); px(x - 1, y - n + 2, '#ff6a1f', 1, n - 1); px(x + 1, y - n + 2, '#ff6a1f', 1, n - 1); }
+  if (g.includes('holy')) { const m = w >> 1, y = Math.max(1, first - 5), r = Math.max(4, Math.min(9, Math.round(im.width / 4))); px(m - r + 1, y - 1, '#ffe97a', r * 2 - 1); px(m - r + 1, y + 1, '#e8b830', r * 2 - 1); px(m - r, y, '#ffe97a'); px(m + r, y, '#ffe97a'); }
+  return cv;
 }
 function zoom(im, n) { if (n === 1) return im; const cv = canvas(Math.max(6, Math.round(im.width * n)), Math.max(6, Math.round(im.height * n))), q = cv.getContext('2d'); q.imageSmoothingEnabled = false; q.drawImage(im, 0, 0, cv.width, cv.height); return cv; }
 function shaped(k, f) {
@@ -118,15 +211,22 @@ function shaped(k, f) {
   const p = PAL[k], inside = {
     square: (x, y) => Math.abs(x) < .92 && Math.abs(y) < .92,
     heart: (x, y) => { const a = x * 1.18, b = -y * 1.15 + .12; return (a * a + b * b - 1) ** 3 - a * a * b ** 3 < 0; },
+    round: (x, y) => { const r = Math.hypot(x, y); return r < 1.02 && r > .36; },
+    gem: (x, y) => Math.abs(x) * .95 + Math.abs(y) * .95 < 1,
+    cloud: (x, y) => [[-.5, .25, .48], [.5, .25, .48], [0, -.25, .62], [0, .35, .5]].some(([a, b, r]) => Math.hypot(x - a, y - b) < r),
+    moon: (x, y) => Math.hypot(x, y) < 1.02 && Math.hypot(x - .52, y + .22) > .78,
+    cat: (x, y) => Math.hypot(x, (y - .18) * 1.15) < .88 || (y < 0 && y > -1.05 && Math.abs(Math.abs(x) - .56) < (y + 1.05) * .5),
     star: (x, y) => { const r = Math.hypot(x, y), a = Math.atan2(x, -y), t = Math.abs(((a / (Math.PI * .4)) % 1 + 1.5) % 1 - .5) * 2; return r < .5 + (1 - t) * .56; },
   }[f];
   return sprite(20, 21, () => {
     for (let y = 0; y < 17; y++) for (let x = 0; x < 18; x++) { const u = (x - 8.5) / 8, v = (y - 8.5) / 8; if (!inside(u, v)) continue; const l = -u * .5 - v * .6 + (k === 'watermelon' && x % 5 < 2 ? -.5 : k === 'corn' && (x + y) % 2 ? -.3 : 0); R(x + 1, y + 3, 1, 1, p[l > .45 ? 3 : l > -.15 ? 2 : l > -.6 ? 1 : 0]); }
-    R(9, 1, 2, 4, GREEN[1]); R(5, 2, 4, 2, GREEN[3]); R(11, 2, 4, 2, GREEN[2]);
+    if (f === 'cat') { R(6, 11, 2, 2, INK); R(12, 11, 2, 2, INK); R(9, 14, 2, 1, INK); }
+    if (f !== 'cat') { R(9, 1, 2, 4, GREEN[1]); R(5, 2, 4, 2, GREEN[3]); R(11, 2, 4, 2, GREEN[2]); }
   }, INK);
 }
-const pic = id => keep('p' + id, () => { const { k, s, c, f } = parse(id); return zoom(tint(shaped(k, f), c), s ? SIZE[s].scale : 1); });
-const icon = id => keep('i' + id, () => { const { k, c, f } = parse(id); return tint(shaped(k, f), c).toDataURL(); });
-const plant = (id, stage) => keep('c' + id + stage, () => { const { k, s, c } = parse(id); return zoom(tint(ART.crop(k, Math.min(3, stage)), c), stage < 2 ? 1 : s === 'mini' ? .75 : s ? 1.25 : 1); });
-return { RARITY, RESTOCK, CROPS, TREES, block, stock, DROP, INHERIT, SIZE, COLOR, SHAPE, TRAITS, parse, roll, breed, weigh, name, value, kilos, pic, icon, plant, PAL };
+const pic = id => keep('p' + id, () => { const { k, s, c, f, m, g } = parse(id); return magic(zoom(tint(shaped(k, f), c, m), s ? SIZE[s].scale : 1), g); });
+const icon = id => keep('i' + id, () => { const { k, c, f, m, g } = parse(id); return magic(tint(shaped(k, f), c, m), g).toDataURL(); });
+const plant = (id, stage) => keep('c' + id + stage, () => { const { k, s, c, m, g } = parse(id); return magic(zoom(tint(ART.crop(k, Math.min(3, stage)), c, m), stage < 2 ? 1 : s === 'mini' ? .75 : s ? 1.25 : 1), stage < 4 ? g : []); });
+const fruit = id => keep('f' + id, () => { const im = pic(id), { s } = parse(id); return zoom(im, Math.min(1, ({ mini: 10, giant: 21, titan: 25 }[s] || 16) / Math.max(im.width, im.height))); }); // 掛在樹上或植株上的突變果實
+return { fruit, FEW, RARITY, RESTOCK, CROPS, TREES, block, stock, DROP, INHERIT, FACTORS, TONIC, FAST, NEAR, SIZE, COLOR, SHAPE, METAL, MAGIC, TRAITS, TYPES, LIST, has, parse, fix, traits, types, typeOf, only, add, nature, roll, weigh, name, value, kilos, pic, icon, plant, PAL };
 })();
