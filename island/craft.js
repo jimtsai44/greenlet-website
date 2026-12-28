@@ -1,0 +1,105 @@
+/* 採集、合成和可以擺放的物品。想調整配方或採集量，改這裡就好。 */
+const CRAFT = (() => {
+'use strict';
+const { sprite, R, blob, ball, line, planks, foliage, BARK, PLANK, GREEN } = ART.tools, INK = '#2a1a1f', MIN = 60e3;
+const ROCK = ['#4f4b5e', '#77717f', '#a29ca3', '#cfcac8'], SAND = ['#b98b4a', '#dcb468', '#f3d58e', '#fff0bd'], STEEL = ['#3f5268', '#6a8199', '#9fb6c8', '#e2eef5'];
+
+/* ---------- 四種資源：secs 要花幾秒, hand 空手採到幾個, tool 有工具時採到幾個, back 多久長回來 ---------- */
+const RES = {
+  wood:  { name: '木頭', from: '樹木、樹樁和漂流木', hand: 2, tool: 5, with: 'axe', secs: 3, back: 60 * MIN },
+  stone: { name: '石頭', from: '灰色的石頭', hand: 2, tool: 5, with: 'pick', secs: 5, back: 60 * MIN },
+  sand:  { name: '沙', from: '海灘上的沙堆', hand: 2, tool: 5, with: 'shovel', back: 20 * MIN },
+  metal: { name: '金屬', from: '有亮點的礦石，要先做十字鎬', hand: 0, tool: 3, with: 'pick', secs: 5, back: 90 * MIN },
+};
+/* ---------- 配方。place 是可以擺在島上的東西：w 寬幾格, flat 可以踩過去, light 晚上會亮 ---------- */
+const RECIPES = {
+  tool: { label: '工具', items: {
+    axe:    { name: '石斧', cost: { wood: 5, stone: 3 }, note: '砍樹一次拿 5 個木頭' },
+    pick:   { name: '十字鎬', cost: { wood: 5, stone: 6 }, note: '敲石頭一次拿 5 個，還能採金屬' },
+    shovel: { name: '鏟子', cost: { wood: 4, stone: 2 }, note: '挖沙一次拿 5 個' },
+    rod:    { name: '釣竿', cost: { wood: 5, rope: 2 }, note: '點河、湖或海就能釣魚' },
+  } },
+  part: { label: '加工材料', items: {
+    plank: { name: '木板', cost: { wood: 3 } }, glass: { name: '玻璃', cost: { sand: 3, wood: 1 } }, ingot: { name: '金屬錠', cost: { metal: 2, wood: 1 } },
+    rope: { name: '繩子', cost: { wool: 2 }, note: '做釣竿一定要有' },
+  } },
+  farm: { label: '農田設備', items: {
+    sprinkler: { name: '灑水器', cost: { ingot: 2, glass: 1 }, note: '裝在一塊農田上，土會一直是濕的' },
+  } },
+  place: { label: '擺設', items: {
+    path:     { name: '石板', cost: { stone: 1 }, flat: true },
+    sign:     { name: '告示牌', cost: { wood: 4 }, note: '插在地上，可以寫 20 個字' },
+    fence:    { name: '木柵欄', cost: { wood: 2 } },
+    planter:  { name: '花盆', cost: { wood: 3, sand: 2 } },
+    sandcastle: { name: '沙堡', cost: { sand: 8 } },
+    bench:    { name: '長椅', cost: { plank: 3 }, w: 2, seat: true },
+    chair:    { name: '木椅', cost: { plank: 2 }, seat: true },
+    campfire: { name: '營火', cost: { wood: 6, stone: 4 }, light: 3.2 },
+    lantern:  { name: '玻璃燈', cost: { glass: 1, ingot: 1 }, light: 2.8 },
+    well:     { name: '水井', cost: { stone: 12, plank: 3 }, w: 2 },
+    chime:    { name: '金屬風鈴架', cost: { ingot: 2, plank: 1 } },
+    statue:   { name: '石像', cost: { stone: 20, ingot: 1 } },
+  } },
+};
+const EXTRA = { wool: { name: '羊毛', from: '綿羊牧場' } }; // 不是用採的材料
+const ALL = { ...RES, ...EXTRA }; Object.values(RECIPES).forEach(g => Object.assign(ALL, g.items));
+const has = (group, k) => Object.prototype.hasOwnProperty.call(RECIPES[group].items, k);
+const isMat = k => Object.prototype.hasOwnProperty.call(RES, k) || Object.prototype.hasOwnProperty.call(EXTRA, k) || has('part', k);
+
+/* ---------- 圖 ---------- */
+const handle = () => line(4, 13, 11, 4, BARK[2], 2);
+const PICS = {
+  wood: sprite(18, 16, () => { for (const [x, y] of [[2, 8], [5, 3]]) { R(x + 1, y, 11, 5, BARK[1]); R(x + 1, y, 11, 1, BARK[3]); R(x + 1, y + 4, 11, 1, BARK[0]); blob(x + 1, y + 2, 1.6, 2.2, '#e8b065'); } }, INK),
+  stone: sprite(18, 16, () => { ball(6, 10, 5, 4, ROCK); ball(12, 8, 4, 4, ROCK); }, INK),
+  sand: sprite(18, 16, () => { for (let y = 3; y < 14; y++) { const w = (y - 2) * .65; R(9 - w, y, w * 2, 1, SAND[y < 7 ? 3 : 2]); R(9 + w * .3, y, w * .7, 1, SAND[1]); } }, '#7a5426'),
+  metal: sprite(18, 16, () => { ball(9, 9, 7, 5, ROCK); for (const [x, y] of [[5, 7], [10, 6], [8, 10], [13, 10]]) { R(x, y, 3, 2, STEEL[2]); R(x, y, 1, 1, '#fff'); } }, INK),
+  plank: sprite(18, 16, () => { planks(2, 2, 14, 12, PLANK); }, INK),
+  glass: sprite(16, 16, () => { R(2, 2, 12, 12, '#8fd6ea'); R(2, 2, 12, 2, '#e4fbff'); line(4, 10, 10, 4, '#e4fbff', 2); R(12, 4, 2, 10, '#5aa9c8'); }, '#2b5a78'),
+  ingot: sprite(18, 14, () => { R(3, 4, 12, 8, STEEL[1]); R(4, 3, 10, 3, STEEL[3]); R(3, 10, 12, 2, STEEL[0]); }, INK),
+  axe: sprite(16, 16, () => { handle(); R(8, 2, 5, 6, ROCK[2]); R(12, 3, 2, 4, ROCK[3]); }, INK),
+  pick: sprite(16, 16, () => { handle(); line(5, 3, 13, 9, ROCK[2], 2); R(4, 4, 2, 2, ROCK[3]); R(13, 10, 1, 2, ROCK[3]); }, INK),
+  shovel: sprite(16, 16, () => { line(11, 3, 7, 8, BARK[2], 2); R(3, 8, 6, 5, ROCK[2]); R(3, 8, 2, 5, ROCK[3]); }, INK),
+  sprinkler: sprite(18, 20, () => { R(8, 9, 2, 9, STEEL[1]); R(4, 17, 10, 2, STEEL[0]); R(4, 7, 10, 3, STEEL[2]); R(7, 5, 4, 2, STEEL[3]); for (const [x, y] of [[2, 4], [5, 2], [12, 2], [15, 4]]) R(x, y, 1, 2, '#7fd0f0'); }, INK),
+  path: sprite(16, 16, () => { for (const [x, y, w, h] of [[0, 0, 9, 7], [10, 0, 6, 9], [0, 8, 6, 8], [7, 8, 2, 8], [7, 10, 9, 6]]) { R(x, y, w, h, '#a89a8c'); R(x, y, w, 1, '#cfc3b2'); R(x, y + h - 1, w, 1, '#75685f'); } }),
+  sign: sprite(26, 26, () => { R(12, 14, 3, 11, BARK[1]); R(12, 14, 1, 11, BARK[3]); planks(2, 3, 22, 12, PLANK); R(2, 3, 22, 1, PLANK[3]); for (const [y, w] of [[6, 14], [9, 16], [12, 9]]) R(5, y, w, 1, '#5a2f1a'); }, INK),
+  fence: ART.props.fenceH,
+  planter: sprite(18, 24, () => { foliage([[9, 9, 7, 6]], GREEN, 12); for (const [x, y, col] of [[4, 6, '#ff86ab'], [9, 4, '#ffe04f'], [12, 8, '#fff'], [7, 10, '#ff86ab']]) R(x, y, 3, 3, col); planks(3, 14, 12, 8, PLANK); }, INK),
+  sandcastle: sprite(24, 24, () => { R(3, 12, 18, 10, SAND[2]); R(3, 20, 18, 2, SAND[1]); for (const x of [2, 9, 16]) { R(x, 8, 6, 13, SAND[2]); R(x + 4, 8, 2, 13, SAND[1]); for (let i = 0; i < 3; i++) R(x + i * 2, 7, 1, 1, SAND[3]); R(x, 8, 6, 1, SAND[3]); } R(11, 2, 1, 6, BARK[1]); R(12, 2, 4, 3, '#e2433b'); R(10, 16, 4, 6, '#7a5426'); }, '#7a5426'),
+  bench: sprite(34, 22, () => { R(2, 4, 30, 4, PLANK[2]); R(2, 4, 30, 1, PLANK[3]); R(2, 12, 30, 4, PLANK[2]); R(2, 15, 30, 1, PLANK[0]); for (const x of [4, 27]) R(x, 3, 3, 18, PLANK[0]); }, INK),
+  campfire: sprite(20, 24, () => { for (const x of [2, 6, 11, 15]) ball(x + 1, 20, 2, 2, ROCK); line(4, 18, 15, 14, BARK[1], 2); line(4, 14, 15, 18, BARK[2], 2); blob(10, 11, 4, 6, '#e8602c'); blob(10, 12, 3, 4, '#ffa83a'); blob(10, 14, 1.6, 2.4, '#fff0a0'); R(9, 3, 2, 3, '#e8602c'); }, INK),
+  lantern: sprite(14, 32, () => { R(6, 14, 2, 15, STEEL[0]); R(3, 28, 8, 2, STEEL[0]); R(3, 5, 8, 9, '#ffe89a'); R(4, 6, 2, 6, '#fffbd6'); R(2, 3, 10, 2, STEEL[1]); R(5, 1, 4, 2, STEEL[0]); R(2, 13, 10, 2, STEEL[1]); }, INK),
+  well: sprite(34, 38, () => { for (let y = 3; y < 13; y++) R(17 - y - 2, y, y * 2 + 4, 1, y % 4 === 0 ? '#7d2a2a' : '#b8402f'); R(4, 12, 3, 14, BARK[1]); R(27, 12, 3, 14, BARK[1]); blob(17, 25, 14, 4, ROCK[1]); blob(17, 25, 10, 2.5, '#2a6fa8'); R(3, 26, 28, 10, ROCK[2]); for (let y = 26; y < 36; y += 4) for (let x = 3 + y % 3 * 3; x < 31; x += 8) R(x, y, 1, 4, ROCK[0]); R(3, 29, 28, 1, ROCK[1]); R(3, 33, 28, 1, ROCK[1]); R(17, 12, 1, 8, '#d8c39a'); }, INK),
+  chime: sprite(20, 32, () => { R(3, 4, 2, 26, PLANK[1]); R(15, 4, 2, 26, PLANK[1]); R(1, 3, 18, 3, PLANK[2]); for (const [x, h] of [[6, 10], [9, 13], [12, 8]]) { R(x, 7, 2, h, STEEL[2]); R(x, 7, 1, h, STEEL[3]); } }, INK),
+  statue: sprite(24, 38, () => { R(3, 29, 18, 7, ROCK[1]); R(3, 29, 18, 1, ROCK[3]); ball(12, 21, 7, 8, ROCK); ball(12, 10, 6, 6, ROCK); R(6, 1, 3, 6, ROCK[2]); R(15, 1, 3, 6, ROCK[2]); R(9, 9, 2, 2, INK); R(14, 9, 2, 2, INK); R(11, 12, 3, 1, INK); }, INK),
+};
+// 村民正在做的事，畫在他們旁邊
+const ACTS = {
+  fish: sprite(26, 28, () => { line(3, 26, 20, 5, BARK[2], 2); line(20, 5, 23, 24, '#e8f4f8'); R(22, 22, 3, 3, '#e2433b'); }),
+  read: sprite(14, 12, () => { R(1, 2, 6, 8, '#fff6dc'); R(7, 2, 6, 8, '#f0dcb0'); R(2, 4, 4, 1, '#a0805a'); R(2, 6, 4, 1, '#a0805a'); R(8, 4, 4, 1, '#a0805a'); R(8, 6, 4, 1, '#a0805a'); }, '#7d2f3a'),
+  paint: sprite(22, 30, () => { line(4, 28, 10, 3, BARK[2], 2); line(17, 28, 11, 3, BARK[2], 2); R(3, 7, 16, 12, '#fff8e6'); R(3, 13, 16, 6, '#5a9fd8'); R(3, 11, 16, 2, '#8fd0ea'); R(12, 8, 3, 3, '#f4bd3f'); R(6, 9, 2, 6, '#e2433b'); }, INK),
+  chop: sprite(24, 22, () => { R(5, 11, 14, 9, BARK[1]); blob(12, 11, 7, 3, '#e8b065'); line(12, 10, 19, 2, PLANK[2], 2); R(9, 6, 5, 5, ROCK[2]); }, INK),
+  star: sprite(24, 26, () => { line(12, 14, 5, 25, BARK[2], 2); line(12, 14, 19, 25, BARK[2], 2); line(5, 14, 18, 5, '#c08420', 4); R(17, 2, 4, 5, '#ffe07a'); }, INK),
+  mail: sprite(16, 14, () => { R(2, 3, 12, 9, '#fff6dc'); line(2, 3, 8, 8, '#c9a06a'); line(13, 3, 8, 8, '#c9a06a'); R(7, 6, 2, 3, '#e2433b'); }, INK),
+  fix: sprite(16, 18, () => { line(4, 16, 9, 6, BARK[2], 2); R(5, 3, 9, 4, STEEL[1]); R(5, 3, 9, 1, STEEL[3]); }, INK),
+  basket: sprite(18, 16, () => { R(2, 7, 14, 7, '#c98544'); for (let x = 2; x < 16; x += 3) R(x, 7, 1, 7, '#8a4f24'); ball(6, 6, 2.5, 2.5, ['#7d1626', '#b92430', '#e2433b', '#ff8a6b']); ball(11, 6, 2.5, 2.5, ['#6d3a10', '#a4622f', '#c98544', '#ffd067']); }, INK),
+};
+function tower(lit) { // 燈塔：還沒修好時只剩下半截
+  return sprite(56, 118, () => {
+    const top = lit ? 32 : 66;
+    for (let y = top; y < 110; y++) {
+      const half = 13 + (y - 32) * .11, band = Math.floor((y - 32) / 13) % 2, jag = lit ? 0 : Math.round(ART.hash(y, 3, 7) * 2);
+      for (let x = Math.ceil(28 - half); x <= 28 + half; x++) {
+        if (!lit && y < 66 + ART.hash(x >> 2, 1, 9) * 14) continue;
+        const u = (x - 28) / half, k = u < -.55 ? 1 : u < .15 ? 0 : u < .65 ? 1 : 2, col = lit ? (band ? ['#ef5a4a', '#c93f38', '#8f2a30'] : ['#fffaf0', '#e6dccb', '#b5a699']) : (band ? ['#b98078', '#99625f', '#6f4650'] : ['#cfc6bd', '#aaa09c', '#7d7580']);
+        R(x, y, 1, 1, col[Math.min(2, k + (jag > 1 && x % 5 === 0 ? 1 : 0))]);
+      }
+    }
+    R(23, 92, 11, 18, '#5a2f1a'); R(24, 94, 9, 16, lit ? '#3c7fc4' : '#3b2a2a'); for (const y of lit ? [48, 72] : [84]) { R(25, y, 6, 8, INK); R(26, y + 1, 4, 6, lit ? '#ffe28a' : '#4a4456'); }
+    R(8, 109, 40, 5, ROCK[1]); R(8, 109, 40, 1, ROCK[3]);
+    if (lit) { R(12, 29, 32, 4, STEEL[0]); R(12, 28, 32, 1, STEEL[2]); R(18, 13, 20, 15, '#ffe89a'); R(20, 15, 5, 11, '#fffde0'); for (const x of [18, 27, 37]) R(x, 13, 1, 15, STEEL[0]); for (let y = 3; y < 13; y++) R(28 - y - 1, y, y * 2 + 2, 1, y > 10 ? '#8f2a30' : '#d9483e'); R(27, 0, 2, 4, STEEL[0]); }
+    else for (const [x, y] of [[6, 111], [45, 108], [50, 113], [13, 114]]) ball(x, y, 4, 3, ROCK);
+  }, INK);
+}
+const LIGHT = { off: tower(false), on: tower(true) };
+return { RES, EXTRA, RECIPES, ALL, PICS, ACTS, LIGHT, has, isMat };
+})();

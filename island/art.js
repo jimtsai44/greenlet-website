@@ -1,0 +1,507 @@
+/* 望月島的像素圖：全部用程式畫出來，沒有外部圖檔。1 格 = 16 像素。 */
+const ART = (() => {
+'use strict';
+let g; // 目前畫的畫布
+
+/* ---------- 基本工具 ---------- */
+function hash(x, y, s = 0) {
+  let h = Math.imul(x | 0, 374761393) ^ Math.imul(y | 0, 668265263) ^ Math.imul(s + 7, 1274126177);
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+function noise(x, y, s) {
+  const ix = Math.floor(x), iy = Math.floor(y), f = v => v * v * (3 - 2 * v), fx = f(x - ix), fy = f(y - iy);
+  const a = hash(ix, iy, s), b = hash(ix + 1, iy, s), c = hash(ix, iy + 1, s), d = hash(ix + 1, iy + 1, s);
+  return (a + (b - a) * fx) * (1 - fy) + (c + (d - c) * fx) * fy;
+}
+const rgb = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+const tone = (h, f) => '#' + rgb(h).map(v => Math.max(0, Math.min(255, Math.round(v * f))).toString(16).padStart(2, '0')).join('');
+function R(x, y, w, h, col) { g.fillStyle = col; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); }
+function blob(cx, cy, rx, ry, col) {
+  g.fillStyle = col;
+  for (let y = Math.ceil(cy - ry); y <= cy + ry; y++) {
+    const w = rx * Math.sqrt(Math.max(0, 1 - ((y - cy) / ry) ** 2)), a = Math.round(cx - w), b = Math.round(cx + w);
+    g.fillRect(a, y, b - a + 1, 1);
+  }
+}
+function ball(cx, cy, rx, ry, pal) { // 有明暗的圓，pal 由暗到亮
+  for (let y = Math.ceil(cy - ry); y <= cy + ry; y++) for (let x = Math.ceil(cx - rx); x <= cx + rx; x++) {
+    const nx = (x - cx) / (rx + .3), ny = (y - cy) / (ry + .3), d = nx * nx + ny * ny;
+    if (d > 1) continue;
+    const l = -nx * .5 - ny * .65 + Math.sqrt(1 - d) * .6;
+    R(x, y, 1, 1, pal[Math.max(0, Math.min(pal.length - 1, Math.floor((l + .3) / 1.25 * pal.length)))]);
+  }
+}
+function line(x0, y0, x1, y1, col, w = 1) {
+  const n = Math.max(1, Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0))));
+  for (let i = 0; i <= n; i++) R(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, w, w, col);
+}
+function sprite(w, h, draw, edge) {
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+  const old = g; g = cv.getContext('2d', { willReadFrequently: true }); draw();
+  if (edge) { // 自動描邊
+    const im = g.getImageData(0, 0, w, h), d = im.data, solid = (x, y) => x >= 0 && y >= 0 && x < w && y < h && d[(y * w + x) * 4 + 3] > 0, add = [];
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (!solid(x, y) && (solid(x - 1, y) || solid(x + 1, y) || solid(x, y - 1) || solid(x, y + 1))) add.push([x, y]);
+    add.forEach(([x, y]) => R(x, y, 1, 1, edge));
+  }
+  g = old; return cv;
+}
+const flip = im => sprite(im.width, im.height, () => { g.translate(im.width, 0); g.scale(-1, 1); g.drawImage(im, 0, 0); });
+const cache = {};
+const memo = (key, make) => cache[key] || (cache[key] = make());
+
+/* ---------- 樹木 ---------- */
+const GREEN = ['#0f4a32', '#1c6b35', '#2f8f35', '#57b53a', '#93d94c'];
+const DEEP = ['#0b3b34', '#14573a', '#1f7640', '#3a9848', '#6dbd54'];
+const LIME = ['#1d5a2c', '#2f7d2f', '#4da536', '#80c942', '#bbe85e'];
+const AMBER = ['#6b2a1c', '#a0411f', '#d06a25', '#ee9a35', '#ffd067'];
+const PINK = ['#6d2f76', '#a14a9e', '#cf6fc0', '#eb9ad8', '#ffcbee'];
+const INK = '#2a1a1f', BARK = ['#4a2a1c', '#75452a', '#9c6338', '#c18a4f'];
+function foliage(lobes, pal, s) { // 一片片疊起來的葉叢
+  lobes.forEach(([x, y, rx, ry]) => blob(x, y, rx, ry, pal[0]));
+  const x0 = Math.min(...lobes.map(l => l[0] - l[2])), x1 = Math.max(...lobes.map(l => l[0] + l[2]));
+  const y0 = Math.min(...lobes.map(l => l[1] - l[3])), y1 = Math.max(...lobes.map(l => l[1] + l[3]));
+  let row = 0;
+  for (let y = y0 + 2; y < y1; y += 3, row++) for (let x = x0 + (row % 2) * 2.5; x <= x1; x += 5) {
+    const px = Math.round(x + hash(x, y, s) * 2 - 1), py = Math.round(y + hash(x, y, s + 1) * 2 - 1);
+    let best = 2, lit = 0;
+    for (const [lx, ly, rx, ry] of lobes) { const nx = (px - lx) / rx, ny = (py - ly) / ry, d = nx * nx + ny * ny; if (d < best) { best = d; lit = -nx * .45 - ny * .7; } }
+    if (best > .92) continue;
+    const t = Math.max(1, Math.min(4, Math.round(2.3 + lit * 1.9 + hash(px, py, s + 2) * .9 - .45)));
+    blob(px, py + 1, 3, 2, pal[Math.max(0, t - 2)]); blob(px, py, 2.4, 1.6, pal[t - 1]);
+    R(px - 2, py - 1, 3, 1, pal[t]); R(px - 1, py, 2, 1, pal[t]);
+  }
+}
+function trunk(cx, y, h, w) {
+  R(cx - w / 2, y, w, h, BARK[1]); R(cx - w / 2, y, 2, h, BARK[2]); R(cx + w / 2 - 2, y, 2, h, BARK[0]);
+  R(cx - w / 2 - 2, y + h - 3, w + 4, 3, BARK[1]); R(cx - w / 2 - 2, y + h - 3, 3, 1, BARK[2]);
+  for (let i = 2; i < h - 2; i += 4) R(cx - 1 + (i % 3), y + i, 1, 3, BARK[0]);
+}
+const shade = (cx, cy, rx, ry) => blob(cx, cy, rx, ry, 'rgba(20,40,40,.28)');
+const tree = (kind, v) => memo(`tree${kind}${v}`, () => {
+  const s = v * 31 + 5;
+  if (kind === 'pine') return sprite(36, 60, () => {
+    trunk(18, 48, 10, 6);
+    for (let k = 3; k >= 0; k--) {
+      const top = 2 + k * 11, h = 20, max = 7 + k * 3;
+      for (let i = 0; i < h; i++) {
+        const w = Math.round(max * i / h + 1), y = top + i;
+        for (let x = -w; x <= w; x++) {
+          const jag = Math.floor(hash(x + 40, k, s) * 4); if (i > h - 1 - jag) continue;
+          const q = i > h - 4 - jag ? 0 : x < -w * .35 ? 3 : x < w * .35 ? 2 : 1, n = hash(x + 40, y >> 1, s) > .72 ? 1 : 0;
+          R(18 + x, y, 1, 1, DEEP[Math.min(4, q + (q ? n : 0))]);
+        }
+      }
+    }
+  }, '#082a2a');
+  const pal = { oak: GREEN, deep: DEEP, lime: LIME, pink: PINK, amber: AMBER }[kind];
+  return sprite(48, 60, () => { trunk(24, 38, 20, 8); foliage([[13, 27, 11, 10], [35, 27, 11, 10], [24, 16, 15, 13], [24, 28, 15, 10]], pal, s); }, kind === 'pink' ? '#421a4e' : kind === 'amber' ? '#47190f' : '#0a2f2a');
+});
+const palm = v => memo('palm' + v, () => { const im = sprite(56, 60, () => {
+  for (let i = 0; i < 38; i++) { const x = 24 + Math.sin(i / 38 * 1.5) * 8, w = 6 - i / 14; R(x, 57 - i, w, 1, BARK[i % 4 === 0 ? 0 : 2]); R(x, 57 - i, 1, 1, BARK[3]); R(x + w - 1, 57 - i, 1, 1, BARK[1]); }
+  for (const [a, len] of [[-2.9, 20], [-.25, 20], [-2.4, 21], [-.75, 21], [-1.9, 17], [-1.2, 17], [2.75, 15], [.4, 15]]) for (let i = 0; i < len; i++) {
+    const x = 33 + Math.cos(a) * i, y = 19 + Math.sin(a) * i * .75 + i * i / 26, w = 5 * Math.sin(Math.PI * (i + 3) / (len + 4));
+    R(x, y - 1, 2, 2, LIME[4]); R(x, y + 1, 1, w, LIME[i % 3 ? 2 : 0]); R(x + 1, y + 1, 1, w * .7, LIME[3]);
+  }
+  ball(31, 21, 2.4, 2.4, BARK); ball(36, 22, 2.4, 2.4, BARK);
+}, '#0a2f2a'); return v ? flip(im) : im; });
+// 果樹：size 0–3 是成長階段，fruit 是成熟的果實
+const fruitTree = (size, fruit) => memo(`ft${size}${fruit || ''}`, () => sprite(44, 52, () => {
+  const r = [4, 8, 12, 15][size], h = [8, 12, 15, 17][size], y = 50 - h;
+  if (size) trunk(22, y, h, size + 3); else R(21, y, 2, h, BARK[1]);
+  foliage(size < 2 ? [[22, y - r * .4, r, r]] : [[22 - r * .6, y - r * .3, r * .75, r * .7], [22 + r * .6, y - r * .3, r * .75, r * .7], [22, y - r * .95, r, r * .9]], LIME, 60 + size);
+  if (fruit) for (const [x, dy] of [[11, -2], [32, -3], [22, -20], [21, -5], [14, -13], [30, -14]]) { blob(x, y + dy + 1, 3, 3, '#1d5a2c'); ball(x, y + dy, 2.4, 2.4, FRUIT[fruit]); }
+}, '#0a2f2a'));
+const FRUIT = { apple: ['#7d1626', '#b92430', '#e2433b', '#ff8a6b'], orange: ['#a8481a', '#dd701f', '#f7992f', '#ffcf6b'], peach: ['#b54c56', '#e87d6c', '#ffae88', '#ffdcb0'] };
+
+/* ---------- 作物 ---------- */
+const RED = ['#7d1626', '#bb2331', '#e63f3c', '#ff9a7a'], ORANGE = ['#96401a', '#cf641e', '#f08c2c', '#ffc05a'], WHITE = ['#a79aa0', '#d8cfcb', '#f6f1e6', '#ffffff'], YELLOW = ['#a8681a', '#dba02a', '#f6cc3f', '#fff08a'], HEAD = ['#2f7d2f', '#5dac38', '#8fd04a', '#c9ef7c'];
+function fan(cx, by, n, len, pal = GREEN) {
+  for (let i = 0; i < n; i++) {
+    const a = (i / (n - 1) - .5) * 2.3, x = cx + Math.sin(a) * len * .75, y = by - Math.cos(a) * len;
+    line(cx, by, x, y, pal[1], 2); line((cx + x) / 2, (by + y) / 2, x, y, pal[i % 2 ? 3 : 2], 2); R(x, y, 1, 1, pal[4]);
+  }
+}
+const BLUE = ['#1f2a66', '#35489c', '#5a78cf', '#a9c4f5'], CANE = ['#2f6b2a', '#57a03a', '#96cf55', '#d3f08c'], GLOW = ['#3f3a78', '#6a68b8', '#a9b4ee', '#eef2ff'], VINE = ['#3d1a56', '#6a2f8c', '#9a55c0', '#d8a0ec'], SUN = ['#a8641a', '#e09a1c', '#ffc928', '#fff08a'], BEAN = ['#0f5a3c', '#1f9a5a', '#4fd880', '#c0ffb8'];
+function bloom(cx, cy, r, pal, n = 9) { for (let y = -8; y <= 8; y++) for (let x = -8; x <= 8; x++) { const d = Math.hypot(x, y), a = Math.atan2(x, -y), q = Math.cos(a * n); if (d > r * (.72 + .28 * q)) continue; R(cx + x, cy + y, 1, 1, pal[q > .45 ? (x + y < 0 ? 3 : 2) : q > -.3 ? 2 : 1]); } } // 花瓣
+const produce = kind => memo('p' + kind, () => sprite(16, 16, () => {
+  const top = y => fan(8, y, 4, 4);
+  ({
+    radish() { top(6); ball(8, 9, 3.6, 3.6, WHITE); R(8, 13, 1, 2, WHITE[1]); },
+    lettuce() { ball(8, 9, 6, 5, HEAD); line(8, 6, 8, 13, '#d9f79a'); line(5, 7, 7, 10, HEAD[1]); line(11, 7, 9, 10, HEAD[1]); },
+    carrot() { top(5); for (let i = 0; i < 9; i++) { const w = 3 - i / 3.4; R(8 - w, 6 + i, w * 2 + 1, 1, ORANGE[2]); R(8 - w, 6 + i, 1, 1, ORANGE[3]); R(8 + w, 6 + i, 1, 1, ORANGE[1]); } R(7, 8, 2, 1, ORANGE[1]); R(8, 11, 1, 1, ORANGE[0]); },
+    strawberry() { for (let i = 0; i < 9; i++) { const w = i < 3 ? 4 : 4 - (i - 2) * .6; R(8 - w, 5 + i, w * 2 + 1, 1, RED[2]); R(8 + w, 5 + i, 1, 1, RED[1]); } R(5, 6, 2, 1, RED[3]); for (const [x, y] of [[6, 8], [9, 7], [8, 10], [11, 9]]) R(x, y, 1, 1, '#ffe07a'); R(5, 4, 7, 1, GREEN[2]); R(7, 2, 2, 3, GREEN[3]); },
+    tomato() { ball(8, 9, 5.4, 4.8, RED); R(5, 4, 7, 1, GREEN[2]); R(8, 2, 1, 3, GREEN[1]); },
+    corn() { for (let y = 2; y < 13; y++) for (let x = 6; x < 11; x++) if (y > 2 || (x > 6 && x < 10)) R(x, y, 1, 1, YELLOW[(x + y) % 2 ? 2 : x < 8 ? 3 : 1]); line(4, 8, 7, 14, GREEN[3], 2); line(12, 8, 9, 14, GREEN[2], 2); },
+    pumpkin() { ball(8, 9, 6.4, 4.8, ORANGE); for (const x of [5, 8, 11]) line(x, 6, x, 12, ORANGE[1]); R(8, 2, 2, 3, GREEN[1]); },
+    blueberry() { for (const [x, y] of [[5, 10], [11, 10], [8, 7], [8, 12]]) { ball(x, y, 2.8, 2.8, BLUE); R(x, y - 1, 1, 1, '#1f2a66'); } R(8, 2, 1, 3, GREEN[1]); R(9, 3, 3, 1, GREEN[3]); },
+    watermelon() { ball(8, 9, 6.6, 5.6, ['#14502a', '#2f8a3a', '#6cbf4a', '#b6e67a']); for (const x of [4, 8, 12]) { line(x, 5, x + (x - 8) * .2, 13, '#14502a'); } R(8, 1, 1, 3, GREEN[1]); },
+    bamboo() { for (const [x, t] of [[3, 4], [7, 1], [11, 5]]) { R(x, t, 3, 14 - t, CANE[2]); R(x, t, 1, 14 - t, CANE[3]); for (let y = t + 3; y < 13; y += 4) R(x, y, 3, 1, CANE[0]); } line(10, 4, 14, 2, GREEN[3], 2); },
+    mushroom() { R(6, 8, 4, 6, '#e6e4f2'); R(9, 8, 1, 6, '#b4b0d0'); ball(8, 6, 6.4, 4.6, GLOW); R(1, 8, 14, 1, GLOW[0]); for (const [x, y] of [[5, 5], [9, 3], [11, 6]]) R(x, y, 2, 1, '#fff'); },
+    grape() { for (const [x, y] of [[4, 6], [8, 6], [12, 6], [6, 9], [10, 9], [8, 12]]) ball(x, y, 2.3, 2.3, VINE); R(8, 1, 1, 4, BARK[1]); R(9, 2, 4, 2, GREEN[3]); },
+    sunflower() { bloom(8, 8, 6.6, SUN); ball(8, 8, 3, 3, ['#3f2414', '#6a3d1c', '#8f5a2c']); },
+    beanstalk() { for (let i = 0; i < 13; i++) R(6 + Math.sin(i / 2.2) * 3, 1 + i, 3, 1, BEAN[i % 3 ? 1 : 2]); for (const [x, y] of [[3, 5], [12, 8], [5, 12]]) { ball(x, y, 2.4, 1.8, BEAN); R(x, y - 1, 1, 1, '#fff'); } },
+    starflower() { bloom(8, 8, 6.8, ['#3a4ab0', '#7a8cf0', '#c8d4ff', '#ffffff'], 5); ball(8, 8, 2, 2, ['#e8a830', '#ffe07a', '#fff8d0']); },
+    apple() { ball(8, 9, 5, 5, FRUIT.apple); R(8, 2, 1, 4, BARK[1]); R(9, 3, 3, 1, GREEN[3]); },
+    orange() { ball(8, 9, 5, 5, FRUIT.orange); R(8, 3, 1, 2, GREEN[1]); R(9, 3, 3, 1, GREEN[3]); },
+    peach() { ball(8, 9, 5, 5, FRUIT.peach); line(8, 5, 7, 10, FRUIT.peach[1]); R(8, 2, 1, 3, BARK[1]); R(9, 3, 3, 1, GREEN[3]); },
+  })[kind]();
+}, INK));
+// 16×28，底部對齊格子底部；stage 0–4，4 是可收成
+const crop = (kind, stage) => memo(`c${kind}${stage}`, () => sprite(16, 28, () => {
+  if (stage === 0) { for (const [x, y] of [[4, 19], [10, 18], [7, 23], [12, 23]]) { R(x, y, 2, 1, '#f3e3ad'); R(x, y + 1, 2, 1, '#4b2a1c'); } return; }
+  if (stage === 1) { fan(8, 23, 2, 5, LIME); R(8, 20, 1, 4, LIME[2]); return; }
+  const big = stage > 2, ripe = stage === 4;
+  if (kind === 'radish' || kind === 'carrot') {
+    if (ripe) ball(8, 22, 3.4, 3, kind === 'radish' ? WHITE : ORANGE);
+    fan(8, ripe ? 20 : 23, big ? 7 : 5, big ? 11 : 7, kind === 'radish' ? GREEN : LIME);
+  } else if (kind === 'lettuce') {
+    ball(8, 21, big ? 6 : 4, big ? 4.5 : 3, HEAD); if (ripe) { ball(8, 19, 5, 4, HEAD); line(8, 17, 8, 23, '#d9f79a'); line(4, 19, 6, 22, HEAD[0]); line(12, 19, 10, 22, HEAD[0]); }
+  } else if (kind === 'strawberry') {
+    foliage([[8, 20, big ? 7 : 4, big ? 5 : 3]], GREEN, 3); if (ripe) for (const [x, y] of [[3, 21], [8, 18], [12, 22], [7, 23]]) { ball(x, y, 1.6, 1.8, RED); R(x, y - 2, 1, 1, '#fff'); }
+  } else if (kind === 'tomato') {
+    R(8, big ? 4 : 11, 1, 21, BARK[3]); foliage([[8, big ? 15 : 19, big ? 6 : 4, big ? 9 : 5]], GREEN, 4); if (ripe) for (const [x, y] of [[4, 13], [11, 11], [7, 18], [12, 20]]) ball(x, y, 2, 2, RED);
+  } else if (kind === 'corn') {
+    const t = big ? 3 : 12; R(7, t, 2, 24 - t, LIME[1]); for (let y = t + 3, i = 0; y < 22; y += 4, i++) { const d = i % 2 ? 1 : -1; line(8, y + 3, 8 + d * 5, y, LIME[3], 2); R(8 + d * 6, y + 1, 1, 2, LIME[2]); }
+    if (big) R(6, 1, 4, 2, YELLOW[1]); if (ripe) for (const [x, y] of [[3, 9], [10, 13]]) { R(x, y, 3, 6, YELLOW[2]); R(x, y, 1, 6, YELLOW[3]); R(x + 2, y + 1, 1, 5, YELLOW[1]); R(x, y + 5, 3, 2, LIME[2]); }
+  } else if (kind === 'blueberry') {
+    foliage([[8, big ? 17 : 20, big ? 7 : 4, big ? 7 : 4]], DEEP, 9); if (ripe) for (const [x, y] of [[4, 15], [10, 12], [7, 19], [12, 19], [4, 21]]) { ball(x, y, 1.8, 1.8, BLUE); R(x - 1, y - 1, 1, 1, '#d8e6ff'); }
+  } else if (kind === 'watermelon') {
+    foliage([[8, 21, big ? 7 : 5, big ? 4 : 3]], GREEN, 11); if (ripe) { ball(8, 18, 7, 6, ['#14502a', '#2f8a3a', '#6cbf4a', '#b6e67a']); for (const x of [3, 6, 10, 13]) line(x, 14, x + (x - 8) * .2, 22, '#14502a'); }
+  } else if (kind === 'bamboo') {
+    for (const [x, t] of big ? [[2, 8], [7, 2], [11, 6]] : [[4, 15], [9, 12]]) { R(x, t, 3, 24 - t, CANE[ripe ? 2 : 1]); R(x, t, 1, 24 - t, CANE[3]); for (let y = t + 4; y < 23; y += 5) R(x, y, 3, 1, CANE[0]); line(x + 2, t + 3, x + 5, t + 1, GREEN[3]); }
+  } else if (kind === 'mushroom') {
+    for (const [x, y, r] of big ? [[8, 12, 6], [4, 19, 3], [13, 20, 3]] : [[8, 19, 3]]) { R(x - 1, y, 3, 24 - y, '#e6e4f2'); ball(x, y, r, r * .72, GLOW); if (ripe) R(x - 1, y - 2, 2, 1, '#fff'); }
+  } else if (kind === 'grape') {
+    R(2, 6, 1, 18, BARK[2]); R(13, 6, 1, 18, BARK[2]); R(1, 7, 14, 1, BARK[3]); foliage([[8, big ? 10 : 16, big ? 7 : 4, 5]], GREEN, 13); if (ripe) for (const [x, y] of [[4, 13], [6, 13], [5, 15], [5, 17], [10, 14], [12, 14], [11, 16], [11, 18]]) ball(x, y, 1.4, 1.4, VINE);
+  } else if (kind === 'sunflower') {
+    R(7, big ? 9 : 14, 2, big ? 15 : 10, GREEN[2]); line(8, 19, 13, 16, GREEN[3], 2); line(8, 21, 3, 18, GREEN[3], 2); if (ripe) { bloom(8, 8, 7, SUN); ball(8, 8, 3, 3, ['#3f2414', '#6a3d1c', '#8f5a2c']); } else if (big) ball(8, 8, 3.4, 3.4, LIME);
+  } else if (kind === 'beanstalk') {
+    for (let i = 0; i < (big ? 22 : 11); i++) { R(7 + Math.sin(i / 2.4) * 3, 23 - i, 2, 1, BEAN[1]); R(7 - Math.sin(i / 2.4) * 3, 23 - i, 2, 1, BEAN[2]); if (i % 5 === 3) R(i % 2 ? 1 : 12, 22 - i, 3, 2, BEAN[2]); } if (ripe) for (const [x, y] of [[3, 7], [12, 11], [4, 17]]) { ball(x, y, 2.4, 2, ['#c08a1a', '#ffd23a', '#fff6b0']); R(x, y - 1, 1, 1, '#fff'); }
+  } else if (kind === 'starflower') {
+    R(8, big ? 9 : 15, 1, big ? 15 : 9, '#3d8f8a'); line(8, 19, 13, 17, '#5fc4b4', 2); line(8, 21, 3, 19, '#5fc4b4', 2); if (ripe) { bloom(8, 8, 7.4, ['#3a4ab0', '#7a8cf0', '#c8d4ff', '#ffffff'], 5); ball(8, 8, 2, 2, ['#e8a830', '#ffe07a', '#fff8d0']); } else if (big) ball(8, 8, 2.6, 3.4, ['#3a4ab0', '#7a8cf0', '#c8d4ff']);
+  } else {
+    foliage([[8, 21, big ? 7 : 5, big ? 4 : 3]], LIME, 6); if (ripe) { ball(8, 19, 6, 5, ORANGE); for (const x of [5, 8, 11]) line(x, 16, x, 22, ORANGE[1]); R(8, 12, 2, 3, GREEN[1]); }
+  }
+}, stage ? '#0d3326' : null));
+const soil = wet => memo('soil' + wet, () => sprite(16, 16, () => {
+  const p = wet ? ['#4a2a22', '#5f3829', '#724631'] : ['#7d4a28', '#9c6033', '#b87a42'];
+  R(0, 0, 16, 16, p[1]); for (let y = 1; y < 16; y += 4) { R(0, y, 16, 1, p[2]); R(0, y + 2, 16, 1, p[0]); }
+  for (let i = 0; i < 14; i++) R(hash(i, 1) * 16, hash(i, 2) * 16, 1, 1, p[i % 2 * 2]);
+}));
+
+// 農田外圍的泥土，比田地每邊多 6 像素
+const plotBase = (w, h) => memo(`base${w}x${h}`, () => sprite(w * 16 + 16, h * 16 + 16, () => {
+  const W = w * 16 + 16, H = h * 16 + 16;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const e = Math.min(x, y, W - 1 - x, H - 1 - y) - noise(x / 4, y / 4, 33) * 5; if (e < 0) continue; const n = hash(x, y, 7); R(x, y, 1, 1, e < 1 ? '#b97a34' : n > .95 ? '#b97a34' : n < .03 ? '#fbe29a' : '#dfa84e'); }
+}));
+
+/* ---------- 建築 ---------- */
+const TILE = ['#5f1a24', '#8c2a2a', '#b8402f', '#dc6a3e'], VIOLET = ['#2b1d4a', '#453070', '#624795', '#8a6cc0'], PLANK = ['#6b3a1e', '#a4622f', '#c98544', '#e8b065'];
+function shingle(x, y, y0, pal) {
+  const v = y - y0, row = Math.floor(v / 5), lx = (x + (row % 2) * 4) % 8, ly = v % 5;
+  return pal[ly === 4 || lx === 0 ? 0 : ly === 0 ? 3 : hash(Math.floor((x + (row % 2) * 4) / 8), row, 9) > .6 ? 1 : 2];
+}
+function roof(x0, x1, y0, y1, inset, pal) {
+  for (let y = y0; y <= y1; y++) {
+    const k = inset * (1 - (y - y0) / (y1 - y0)), a = Math.round(x0 + k), b = Math.round(x1 - k);
+    for (let x = a; x <= b; x++) R(x, y, 1, 1, x < a + 2 ? pal[3] : x > b - 2 ? pal[0] : shingle(x, y, y0, pal));
+  }
+  R(x0 + inset, y0, x1 - x0 - inset * 2, 2, pal[3]); R(x0, y1 - 1, x1 - x0 + 1, 2, pal[0]);
+}
+function planks(x, y, w, h, pal, upright) {
+  R(x, y, w, h, pal[2]);
+  const n = upright ? w : h;
+  for (let i = 0; i < n; i += 5) if (upright) { R(x + i, y, 1, h, pal[0]); R(x + i + 1, y, 1, h, pal[3]); } else { R(x, y + i, w, 1, pal[3]); R(x, y + i + 4, w, 1, pal[0]); }
+  for (let i = 0; i < w * h / 45; i++) { const a = x + Math.floor(hash(i, x, 3) * (w - 4)), b = y + Math.floor(hash(i, y, 4) * (h - 3)); R(a, b, upright ? 1 : 4, upright ? 3 : 1, pal[1]); }
+}
+function pane(x, y, w, h) { R(x - 2, y - 2, w + 4, h + 4, '#6b3a1e'); R(x - 1, y - 1, w + 2, h + 2, '#f3d391'); R(x, y, w, h, '#4a8fc4'); line(x + 1, y + h - 3, x + h - 3, y + 1, '#bdeaf5', 2); R(x + w / 2, y, 1, h, '#f3d391'); R(x, y + h / 2, w, 1, '#f3d391'); }
+const barn = memo('barn', () => sprite(92, 94, () => {
+  const wall = ['#5a1620', '#8c2430', '#b2353a', '#d3564c'], half = y => y < 22 ? 8 + (y - 4) * 1.35 : Math.min(42, 32 + (y - 22) * .45);
+  for (let y = 4; y < 90; y++) {
+    const w = Math.round(y < 46 ? half(y) : 38);
+    for (let x = 46 - w; x <= 46 + w; x++) {
+      const e = w - Math.abs(x - 46), band = y < 46 && (e < 7 || y < 11);
+      R(x, y, 1, 1, band ? shingle(x, y, 4, VIOLET) : e < 9 && y < 46 ? '#f2e3c4' : wall[(x + 200) % 6 === 0 ? 0 : (x + 200) % 6 === 1 ? 3 : hash(x, y >> 2, 8) > .85 ? 1 : 2]);
+    }
+  }
+  R(38, 22, 17, 17, '#f2e3c4'); R(40, 24, 13, 13, '#4b2620'); R(40, 32, 13, 5, '#dba63a'); R(42, 30, 9, 2, '#f3cf62');
+  R(22, 52, 49, 38, '#f2e3c4');
+  for (const x of [25, 48]) { R(x, 55, 20, 35, wall[1]); line(x, 55, x + 18, 88, '#f2e3c4', 2); line(x + 18, 55, x, 88, '#f2e3c4', 2); }
+  R(8, 86, 76, 4, '#85808c'); for (let x = 8; x < 84; x += 7) R(x, 86, 1, 4, '#56525f'); R(24, 86, 45, 4, wall[0]);
+}, INK));
+const greenhouse = memo('greenhouse', () => sprite(76, 88, () => {
+  const roofY = x => 28 - (36 - Math.abs(x - 38)) * .68;
+  for (let x = 2; x < 75; x++) for (let y = Math.round(roofY(x)); y < 80; y++) R(x, y, 1, 1, (x + y) % 23 < 5 ? '#c9f1f2' : (x + y) % 23 < 7 ? '#a7e0e8' : y < 30 ? '#7cc4dc' : '#5caac8');
+  for (let i = 0; i < 6; i++) foliage([[9 + i * 11.5, 66 - (i % 3) * 5, 6, 9]], i % 2 ? GREEN : LIME, i);
+  for (const [x, y] of [[9, 60], [32, 58], [44, 66], [66, 54]]) ball(x, y, 2, 2, i2(x));
+  const f = ['#8f5a34', '#e6b777', '#fff0c8'];
+  for (let x = 2; x < 76; x += 12) { const t = roofY(x); R(x, t, 2, 80 - t, f[1]); R(x, t, 1, 80 - t, f[2]); }
+  for (const y of [28, 46, 64]) { R(2, y, 73, 2, f[1]); R(2, y, 73, 1, f[2]); }
+  for (let x = 1; x < 75; x++) { const y = roofY(x); R(x, y - 2, 1, 3, f[1]); R(x, y - 2, 1, 1, f[2]); }
+  R(29, 50, 19, 32, f[0]); R(31, 52, 15, 30, '#8fd6e0'); R(38, 52, 1, 30, f[1]); line(32, 62, 37, 55, '#e6fbfb', 1); line(40, 66, 45, 59, '#e6fbfb', 1); R(36, 68, 1, 3, '#ffd75e');
+  R(1, 78, 28, 7, '#8d8791'); R(48, 78, 27, 7, '#8d8791'); for (let x = 1; x < 74; x += 6) if (x < 28 || x > 47) { R(x, 78, 1, 7, '#5d5868'); R(x, 78, 5, 1, '#bdb7bf'); }
+  R(49, 46, 26, 24, f[0]); R(51, 48, 22, 19, '#2f4a3a'); R(48, 66, 28, 4, f[1]); R(48, 66, 28, 1, f[2]); // 交易所的窗口
+}, INK));
+function i2(x) { return x % 2 ? RED : YELLOW; }
+const silo = memo('silo', () => sprite(30, 84, () => {
+  const p = ['#7b2430', '#a93c36', '#cb5b41', '#e98a59'];
+  for (let y = 22; y < 80; y++) for (let x = 3; x < 27; x++) { const q = x < 7 ? 2 : x < 13 ? 3 : x < 21 ? 2 : 1, b = y % 5 === 0 || (x + (Math.floor(y / 5) % 2) * 3) % 6 === 0; R(x, y, 1, 1, p[b ? Math.max(0, q - 1) : q]); }
+  ball(15, 21, 13, 15, ['#5d5868', '#8d8791', '#bdb7bf', '#eeeae6']); R(3, 22, 24, 3, '#5d5868'); R(14, 3, 3, 4, '#8d8791');
+  for (const y of [40, 58, 76]) { R(3, y, 24, 2, '#5d5868'); R(6, y, 8, 1, '#bdb7bf'); }
+}, INK));
+const stall = memo('stall', () => sprite(76, 66, () => {
+  for (const x of [5, 67]) { R(x, 14, 4, 46, PLANK[1]); R(x, 14, 1, 46, PLANK[3]); }
+  planks(9, 20, 58, 20, ['#4a2a1c', '#5d3621', '#6f4329', '#7f5033']);
+  planks(3, 42, 70, 20, PLANK); R(1, 38, 74, 5, PLANK[3]); R(1, 42, 74, 1, PLANK[0]);
+  ['radish', 'tomato', 'carrot', 'orange', 'lettuce'].forEach((k, i) => { if (i === 2) return; R(5 + i * 13.5, 34, 13, 6, PLANK[1]); R(5 + i * 13.5, 34, 13, 1, PLANK[3]); g.drawImage(produce(k), Math.round(4 + i * 13.5), 22); });
+  for (let i = 0; i < 8; i++) { const x = 2 + i * 9, a = i % 2 ? '#fff3d6' : '#d6483b', b = i % 2 ? '#dcc6a4' : '#9c2b32'; R(x, 4, 9, 16, a); R(x, 4, 9, 2, i % 2 ? '#fff' : '#f07a5c'); R(x + 1, 20, 7, 2, a); R(x, 16, 9, 1, b); R(x + 8, 4, 1, 16, b); }
+}, INK));
+
+const tent = memo('tent', () => sprite(52, 44, () => {
+  for (let y = 4; y < 40; y++) { const w = (y - 2) * .62; for (let x = -w; x <= w; x++) { const s = Math.floor((x + 40) / 6) % 2; R(26 + x, y, 1, 1, x > w * .35 ? (s ? '#b98a4a' : '#c96a3a') : (s ? '#f0d49a' : '#ef9358')); } }
+  for (let y = 16; y < 40; y++) { const w = (y - 14) * .32; R(24 - w, y, w * 2, 1, '#3b2a2a'); } R(23, 2, 2, 6, BARK[1]); line(4, 39, 1, 42, BARK[2], 2); line(47, 39, 50, 42, BARK[2], 2);
+  R(34, 22, 6, 6, '#7a9cc8'); R(34, 22, 6, 1, '#e8dcc0'); R(16, 38, 14, 3, '#8fb0d8');
+}, INK));
+const fire = memo('fire', () => sprite(20, 24, () => { for (const x of [2, 6, 11, 15]) ball(x + 1, 20, 2, 2, ['#4f4b5e', '#77717f', '#a29ca3', '#cfcac8']); line(4, 18, 15, 14, BARK[1], 2); line(4, 14, 15, 18, BARK[2], 2); blob(10, 11, 4, 6, '#e8602c'); blob(10, 12, 3, 4, '#ffa83a'); blob(10, 14, 1.6, 2.4, '#fff0a0'); }, INK));
+// 站在櫥窗裡的店員：只畫上半身
+const bust = (kind, frame) => memo(`k${kind}${frame}`, () => { const cv = document.createElement('canvas'); cv.width = 22; cv.height = 19; cv.getContext('2d').drawImage(beast(kind, false, frame), 0, -1 - frame); return cv; });
+/* ---------- 食物店、材料店、羊舍和城堡 ---------- */
+const shopFront = (a, b, wall, goods) => sprite(80, 78, () => {
+  planks(6, 20, 68, 54, wall); R(6, 70, 68, 5, '#77717f'); for (let x = 6; x < 74; x += 7) R(x, 70, 1, 5, '#4f4b5e');
+  R(11, 34, 36, 20, '#4a2a1c'); R(9, 52, 40, 4, PLANK[3]); R(9, 55, 40, 1, PLANK[0]); goods();
+  R(54, 38, 15, 33, '#5a2f1a'); R(56, 40, 11, 31, PLANK[2]); R(58, 43, 7, 9, '#ffe28a'); R(64, 57, 2, 2, '#ffd75e');
+  for (let y = 4; y < 16; y++) R(4 + (15 - y) * .5, y, 72 - (15 - y), 1, y % 4 === 0 ? tone(a[1], .7) : a[1]);
+  for (let i = 0; i < 8; i++) { const x = 4 + i * 9, q = i % 2 ? b : a; R(x, 16, 9, 12, q[0]); R(x, 16, 9, 2, tone(q[0], 1.15)); R(x + 1, 28, 7, 3, q[0]); R(x, 25, 9, 1, q[1]); R(x + 8, 16, 1, 12, q[1]); }
+}, INK);
+const foodShop = shopFront(['#ef8a3a', '#b35a22'], ['#fff3d6', '#dcc6a4'], ['#8a5a35', '#c79a62', '#e2bd84', '#f7dcaa'], () => { for (const [x, y] of [[15, 48], [15, 43]]) ball(x, y, 3.4, 2.8, ['#8f5524', '#c07f38', '#e0a855', '#f8d58c']); R(41, 41, 5, 10, '#fdfbf4'); R(41, 44, 5, 3, '#7ab6e2'); });
+const matShop = shopFront(['#4f8fc0', '#2c5c8c'], ['#e8eef2', '#a9bccb'], ['#4a3a34', '#74605a', '#94807a', '#b8a49a'], () => { for (const y of [40, 44, 48]) { R(13, y, 6, 3, BARK[2]); blob(13, y + 1, 1.6, 1.6, '#e8b065'); } ball(43, 49, 3.4, 3, ['#4f4b5e', '#77717f', '#a29ca3', '#cfcac8']); R(41, 37, 5, 7, '#8fd6ea'); R(41, 37, 5, 1, '#fff'); });
+const shedOf = (wall, tiles, hen) => sprite(66, 60, () => {
+  planks(7, 24, 52, 32, wall, true); roof(1, 65, 4, 28, 10, tiles); R(22, 34, 22, 22, '#3b2a2a'); R(20, 32, 26, 3, PLANK[3]); R(20, 32, 3, 24, PLANK[2]); R(43, 32, 3, 24, PLANK[1]);
+  for (let i = 0; i < 18; i++) R(24 + hash(i, 1, 5) * 16, 50 + hash(i, 2, 5) * 5, 4, 1, YELLOW[i % 2 * 3]);
+  if (hen) { R(28, 10, 11, 11, '#f2e3c4'); ball(33, 16, 4, 3, WHITE); R(36, 12, 3, 3, WHITE[2]); R(37, 10, 2, 2, RED[2]); R(39, 13, 2, 1, YELLOW[1]); for (const x of [29, 34]) ball(x, 49, 2, 2.4, WHITE); }
+}, INK);
+const shed = shedOf(['#5d6b3a', '#7f9450', '#a3b86a', '#c9d98e'], TILE), coop = shedOf(['#8a5a35', '#c9a060', '#e8cf90', '#fff0c0'], ['#23456b', '#33689a', '#4a90c4', '#7dc0e8'], true);
+const castle = memo('castle', () => sprite(208, 190, () => {
+  const W = ['#6d6a80', '#8f8c9e', '#b4b1bd', '#d6d3da'], B = ['#23356b', '#33509a', '#4a70c4', '#7da2e8'];
+  const wall = (x, y, w, h) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const u = i / w, row = Math.floor(j / 6), k = u < .12 ? 3 : u > .84 ? 1 : 2, m = j % 6 === 5 || (i + (row % 2) * 6) % 12 === 11; R(x + i, y + j, 1, 1, W[Math.max(0, k - (m || hash(i >> 2, row, x) > .9 ? 1 : 0))]); } };
+  const teeth = (x, y, w) => { for (let i = 0; i < w; i += 8) { R(x + i, y - 5, 5, 6, W[2]); R(x + i, y - 5, 5, 1, W[3]); } R(x - 1, y, w + 2, 3, W[1]); R(x - 1, y, w + 2, 1, W[3]); };
+  const cone = (cx, y, r, h) => { for (let j = 0; j < h; j++) { const w = r * j / h; for (let i = Math.ceil(-w); i <= w; i++) R(cx + i, y + j, 1, 1, B[Math.max(0, (i < -w * .4 ? 3 : i < w * .3 ? 2 : 1) - (j % 6 === 5 ? 1 : 0))]); } R(cx - r, y + h, r * 2 + 1, 2, B[0]); };
+  const win = (x, y, w = 6, h = 11) => { blob(x + w / 2 - .5, y, w / 2 + 1, 4, INK); R(x - 1, y, w + 2, h + 1, INK); blob(x + w / 2 - .5, y + 1, w / 2 - .5, 3, '#ffe28a'); R(x, y + 1, w, h - 1, '#ffd268'); R(x + w / 2 - .5, y - 1, 1, h, '#a8641a'); };
+  wall(66, 58, 76, 90); teeth(66, 58, 76); wall(86, 38, 36, 24); teeth(86, 38, 36); cone(104, 6, 21, 27); // 主堡
+  for (const x of [42, 142]) { wall(x, 66, 24, 90); cone(x + 12, 34, 16, 31); win(x + 9, 82); win(x + 9, 112); }
+  wall(24, 122, 160, 64); teeth(24, 122, 160);
+  for (const x of [4, 176]) { wall(x, 100, 28, 86); teeth(x, 100, 28); cone(x + 14, 64, 18, 31); win(x + 11, 116); win(x + 11, 146); } // 前面的塔樓
+  for (const x of [76, 101, 126]) win(x, 78); win(101, 47, 6, 8);
+  blob(104, 148, 19, 17, W[0]); R(85, 148, 39, 38, W[0]); blob(104, 149, 16, 14, INK); R(88, 149, 33, 37, INK); // 大門
+  blob(104, 150, 14, 12, PLANK[1]); R(90, 150, 29, 36, PLANK[1]); for (let x = 90; x < 119; x += 5) R(x, 142, 1, 44, PLANK[0]); R(104, 139, 1, 47, INK); for (const y of [156, 174]) R(90, y, 29, 2, '#4b4556'); R(100, 166, 3, 3, '#ffd75e'); R(106, 166, 3, 3, '#ffd75e');
+  for (const x of [54, 142]) { R(x, 134, 13, 32, '#bb2331'); R(x, 134, 13, 2, '#ffd75e'); R(x, 134, 2, 32, '#e63f3c'); for (let i = 0; i < 6; i++) R(x + i, 166 + i, 13 - i * 2, 1, '#bb2331'); ball(x + 6, 147, 3.5, 3.5, YELLOW); }
+  R(2, 184, 204, 5, W[0]);
+}, INK));
+
+/* ---------- 小物 ---------- */
+const props = {
+  lamp: sprite(12, 34, () => { R(5, 12, 2, 20, '#4b4556'); R(3, 30, 6, 3, '#4b4556'); R(3, 4, 6, 8, '#ffe28a'); R(4, 5, 2, 5, '#fffbd6'); R(2, 3, 8, 2, '#6d6479'); R(4, 1, 4, 2, '#4b4556'); }, INK),
+  scarecrow: sprite(22, 34, () => { R(10, 16, 2, 16, BARK[1]); R(2, 14, 18, 3, BARK[2]); R(6, 13, 10, 10, '#c2483f'); for (let i = 6; i < 16; i += 3) R(i, 13, 1, 10, '#7f2a34'); R(1, 14, 3, 3, YELLOW[2]); R(18, 14, 3, 3, YELLOW[2]); ball(11, 9, 4, 4, ['#b98b52', '#e0b878', '#f3d79c']); R(9, 9, 1, 1, INK); R(13, 9, 1, 1, INK); R(3, 5, 16, 2, YELLOW[1]); R(7, 1, 8, 4, YELLOW[2]); R(7, 4, 8, 1, '#a4532f'); }, INK),
+  barrel: sprite(16, 20, () => { planks(2, 3, 12, 15, PLANK, true); R(1, 6, 14, 2, '#6d6479'); R(1, 13, 14, 2, '#6d6479'); blob(8, 3, 5.5, 2, PLANK[0]); }, INK),
+  hay: sprite(20, 16, () => { R(2, 3, 16, 11, YELLOW[1]); for (let i = 0; i < 26; i++) R(2 + hash(i, 1, 5) * 14, 3 + hash(i, 2, 5) * 10, 3, 1, YELLOW[i % 2 * 3]); R(6, 3, 1, 11, '#a4532f'); R(13, 3, 1, 11, '#a4532f'); }, INK),
+  rock: sprite(18, 14, () => { ball(9, 8, 7, 5, ['#4f4b5e', '#77717f', '#a29ca3', '#cfcac8']); }, INK),
+  ore: sprite(20, 16, () => { ball(10, 9, 8, 6, ['#3d3a4e', '#5e5a6c', '#85808e', '#b3aeb6']); for (const [x, y] of [[5, 7], [10, 5], [8, 11], [14, 9]]) { R(x, y, 3, 2, '#e9a24a'); R(x, y, 1, 1, '#fff2c0'); R(x + 2, y + 1, 1, 1, '#a8602a'); } }, INK),
+  sandpile: sprite(20, 13, () => { for (let y = 2; y < 11; y++) { const w = (y - 1) * .95; R(10 - w, y, w * 2, 1, y < 5 ? '#fff0bd' : '#f0cf86'); R(10 + w * .3, y, w * .7, 1, '#d6aa5e'); } R(7, 7, 1, 1, '#b98b4a'); R(11, 5, 1, 1, '#b98b4a'); }, '#a8783a'),
+  tale: sprite(16, 16, () => { R(2, 3, 6, 9, '#fff'); R(8, 3, 6, 9, '#e8d8b8'); R(3, 5, 4, 1, '#b46a8a'); R(3, 7, 4, 1, '#b46a8a'); R(9, 5, 4, 1, '#b46a8a'); R(9, 7, 3, 1, '#b46a8a'); R(7, 3, 2, 10, '#8f4a78'); }, '#5a2a50'),
+  stump: sprite(18, 16, () => { R(3, 6, 12, 8, BARK[1]); R(3, 6, 3, 8, BARK[2]); R(2, 12, 14, 2, BARK[0]); blob(8.5, 5, 6, 3, '#e8b065'); blob(8.5, 5, 3.4, 1.6, '#b9783c'); }, INK),
+  log: sprite(28, 16, () => { R(4, 5, 20, 8, BARK[1]); R(4, 5, 20, 2, BARK[3]); R(4, 11, 20, 2, BARK[0]); for (let i = 7; i < 22; i += 5) R(i, 8, 3, 1, BARK[0]); blob(4, 9, 2.4, 4, '#e8b065'); blob(4, 9, 1, 2, '#b9783c'); R(12, 3, 7, 2, GREEN[3]); }, INK),
+  shell: sprite(12, 11, () => { ball(5.5, 5, 4, 3.6, ['#c77a88', '#efa9ab', '#ffd9cd', '#fff4e6']); for (const x of [3, 5, 8]) line(x, 2, 5.5, 8, '#c77a88'); R(4, 8, 4, 1, '#c77a88'); }, '#7a4048'),
+  bench: sprite(34, 24, () => { R(2, 3, 30, 3, PLANK[3]); R(2, 5, 30, 1, PLANK[1]); R(2, 8, 30, 3, PLANK[2]); R(2, 10, 30, 1, PLANK[0]); R(1, 13, 32, 4, PLANK[2]); R(1, 13, 32, 1, PLANK[3]); R(1, 16, 32, 1, PLANK[0]); for (const x of [3, 28]) { R(x, 2, 3, 21, '#4b4556'); R(x, 2, 1, 21, '#77717f'); } }, INK),
+  starfish: sprite(14, 14, () => { for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + i * Math.PI * .4; line(6, 6, 6 + Math.cos(a) * 4.6, 6 + Math.sin(a) * 4.6, '#ee6f45', 2); } R(6, 5, 2, 2, '#ffb27a'); R(6, 2, 1, 1, '#ffb27a'); }, '#8a2f22'),
+  driftwood: sprite(24, 12, () => { line(2, 7, 20, 6, '#b59a80', 3); line(2, 7, 20, 6, '#dcc8ae', 1); line(13, 6, 18, 2, '#b59a80', 2); }, '#6b5444'),
+  bush: sprite(28, 22, () => foliage([[9, 13, 8, 7], [19, 13, 8, 7], [14, 9, 9, 8]], GREEN, 77), '#0a2f2a'),
+  fenceH: sprite(16, 20, () => { R(0, 6, 16, 3, PLANK[2]); R(0, 8, 16, 1, PLANK[0]); R(0, 12, 16, 3, PLANK[2]); R(0, 14, 16, 1, PLANK[0]); R(5, 2, 5, 17, PLANK[1]); R(5, 2, 2, 17, PLANK[3]); R(5, 2, 5, 1, '#f7d08a'); R(9, 3, 1, 16, PLANK[0]); }),
+  fenceV: sprite(16, 20, () => { R(6, 0, 3, 20, PLANK[2]); R(8, 0, 1, 20, PLANK[0]); R(5, 2, 5, 17, PLANK[1]); R(5, 2, 2, 17, PLANK[3]); R(5, 2, 5, 1, '#f7d08a'); R(9, 3, 1, 16, PLANK[0]); }),
+  sign: sprite(24, 24, () => { R(11, 12, 3, 11, BARK[1]); planks(2, 3, 20, 10, PLANK); }, INK),
+  bubble: sprite(24, 26, () => { R(3, 1, 18, 20, '#fffbea'); R(1, 3, 22, 16, '#fffbea'); R(10, 21, 4, 2, '#fffbea'); R(11, 23, 2, 1, '#fffbea'); }, '#7a4a2b'),
+  bang: sprite(16, 16, () => { R(7, 2, 3, 7, '#e8742c'); R(7, 2, 1, 7, '#ffb04f'); R(7, 11, 3, 3, '#e8742c'); }, '#7a2f14'),
+  heart: sprite(12, 11, () => { blob(3.5, 4, 2, 2, '#f0476a'); blob(8, 4, 2, 2, '#f0476a'); for (let i = 0; i < 5; i++) R(2 + i, 5 + i, 9 - i * 2, 1, '#f0476a'); R(3, 3, 1, 1, '#ffc0cf'); }, '#6e1836'),
+};
+[['flowerP', '#ff86ab'], ['flowerY', '#ffe04f'], ['flowerW', '#ffffff'], ['flowerB', '#7fa8ff']].forEach(([k, col]) => {
+  props[k] = sprite(14, 14, () => { for (const [x, y] of [[3, 6], [10, 5], [6, 10]]) { R(x, y, 1, 4, GREEN[1]); R(x - 1, y + 2, 1, 1, GREEN[3]); R(x - 1, y - 2, 3, 3, tone(col, .78)); R(x - 1, y - 2, 2, 2, col); R(x, y - 1, 1, 1, '#c4641f'); } });
+});
+
+/* ---------- 人物與動物 ---------- */
+const SHIRTS = ['#d94f43', '#3c7fc4', '#eaa62c', '#4f9a45', '#8b58b4', '#e2779f', '#2e8f8a', '#f2efe6', '#3b3b4a', '#b5d04a', '#9a5a34', '#7fc4e8'];
+const HAIRS = ['#3a2630', '#7d4526', '#d59a3a', '#b7b3bd', '#b04427', '#f0d878', '#5a7fc4', '#d772a0', '#4f9a6a', '#8a5fc0', '#f4f0ea', '#e87a34'];
+const SKINS = ['#ffd9b3', '#eeb488', '#c4834f', '#87532f', '#f8e4d0', '#5f3822'];
+const PANTS = ['#3d5a9b', '#5a4034', '#3a3a48', '#4f7a4a', '#a84a5a', '#c9b98a', '#8b58b4', '#e9e4da'];
+// 造型的選項：colors 是顏色，names 是樣式。新選項請加在最後面，舊存檔才不會變
+const LOOK = {
+  skin: { title: '膚色', colors: SKINS }, cut: { title: '髮型', names: ['短髮', '長髮', '馬尾', '雙馬尾', '丸子頭', '捲髮', '刺刺頭', '平頭'] }, hair: { title: '髮色', colors: HAIRS },
+  outfit: { title: '衣服樣式', names: ['吊帶褲', 'T 恤', '條紋衫', '洋裝', '圍巾', '背心'] }, shirt: { title: '衣服顏色', colors: SHIRTS }, pants: { title: '褲子顏色', colors: PANTS },
+  hat: { title: '帽子和頭飾', names: ['不戴', '草帽', '棒球帽', '毛帽', '貓耳朵', '兔耳朵', '花圈', '皇冠'] }, face: { title: '臉上', names: ['沒有', '眼鏡', '墨鏡', '鬍子', '雀斑'] },
+};
+const lookKey = look => Object.keys(LOOK).map(k => look[k] || 0).join('-');
+const TOP = 4; // 頭上多留 4 格像素給帽子
+const person = (look, dir, frame) => memo(`me${lookKey(look)}${dir}${frame}`, () => {
+  if (dir === 'left') return flip(person(look, 'right', frame));
+  return sprite(18, 28 + TOP, () => {
+    g.save(); g.translate(0, TOP);
+    const { cut = 0, outfit = 0, hat = 0, face = 0 } = look, right = dir === 'right', down = dir === 'down', dress = outfit === 3;
+    const h = HAIRS[look.hair || 0], s = SKINS[look.skin || 0], t = SHIRTS[look.shirt || 0], hd = tone(h, .7), hl = tone(h, 1.35), sd = tone(s, .82), td = tone(t, .72), tl = tone(t, 1.2), jean = PANTS[look.pants || 0], leg = dress ? s : jean;
+    const a = frame === 1 ? 2 : 0, b = frame === 3 ? 2 : 0, o = frame % 2; // o 是走路時的上下起伏
+    if (right) { R(6 - a / 2, 20, 3, 5 - a / 2, leg); R(9 + b / 2, 20, 3, 5 - b / 2, tone(leg, .8)); R(6 - a / 2, 24 - a / 2, 4, 2, '#5a3322'); R(9 + b / 2, 24 - b / 2, 4, 2, '#5a3322'); }
+    else { R(5, 20, 3, 5 - a, leg); R(10, 20, 3, 5 - b, leg); R(5, 24 - a, 3, 2, '#5a3322'); R(10, 24 - b, 3, 2, '#5a3322'); }
+    R(5, 13 + o, 8, 7, t); R(5, 13 + o, 2, 6, tl); R(5, 19 + o, 8, 1, td);
+    if (outfit === 2) for (const y of [14, 16, 18]) R(5, y + o, 8, 1, look.shirt === 7 ? '#3c7fc4' : '#f7f2e6');
+    if (outfit === 5 && dir !== 'up') { if (right) R(11, 13 + o, 2, 7, '#f7f2e6'); else { R(7, 13 + o, 4, 7, '#f7f2e6'); R(8, 15 + o, 1, 1, td); R(8, 17 + o, 1, 1, td); } }
+    if (dress) { R(4, 18 + o, 10, 3, t); R(3, 21 + o, 12, 1, td); R(5, 17 + o, 8, 1, '#f7f2e6'); }
+    const bare = outfit === 1 ? s : td; // T 恤是短袖
+    if (right) { const x = 7 + (a - b) / 2; R(x, 14 + o, 3, 4, td); if (outfit === 1) R(x, 16 + o, 3, 2, s); R(x, 18 + o, 3, 1, s); }
+    else {
+      R(3, 13 + o, 2, 5, td); R(13, 13 + o, 2, 5, td); R(3, 16 + o, 2, 2, bare); R(13, 16 + o, 2, 2, bare); R(3, 18 + o - a / 2, 2, 1, s); R(13, 18 + o - b / 2, 2, 1, s);
+      if (down && !outfit) { R(6, 16 + o, 6, 4, jean); R(6, 13 + o, 1, 3, jean); R(11, 13 + o, 1, 3, jean); }
+    }
+    // 頭髮
+    if (cut === 7) { R(4, 3 + o, 10, 9, s); R(4, 2 + o, 10, dir === 'up' ? 8 : 5, h); R(3, 4 + o, 12, 3, h); R(6, 2 + o, 5, 1, hl); }
+    else {
+      if (cut === 3 && !right) for (const x of [0, 15]) { R(x, 7 + o, 3, 8, h); R(x, 14 + o, 3, 1, hd); R(x ? 14 : 2, 6 + o, 2, 2, '#e2433b'); }
+      if (cut === 2 && right) { R(1, 6 + o, 3, 8, h); R(1, 13 + o, 2, 2, hd); R(2, 5 + o, 2, 2, '#e2433b'); }
+      if (cut === 5) for (const [x, y] of [[2, 3], [14, 3], [1, 6], [15, 6], [2, 9], [14, 9], [4, 1], [8, 0], [12, 1]]) R(x, y + o, 2, 3, h);
+      if (cut === 6) for (const [x, y] of [[3, 0], [6, -2], [9, -1], [12, 0]]) { R(x, y + o, 2, 4, h); R(x, y + o, 1, 2, hl); }
+      if (cut === 4) { R(6, -2 + o, 6, 4, h); R(7, -2 + o, 3, 1, hl); R(6, 1 + o, 6, 1, hd); }
+      R(4, 2 + o, 10, 11, h); R(3, 4 + o, 12, 7, h); R(4, 11 + o, 10, 1, hd); R(6, 2 + o, 5, 1, hl); R(4, 4 + o, 3, 1, hl);
+    }
+    if (down) { R(5, 6 + o, 8, 6, s); R(5, 6 + o, 8, 1, sd); R(6, 12 + o, 6, 1, sd); R(8, 5 + o, 2, 2, cut === 7 ? s : h); R(6, 8 + o, 1, 2, INK); R(11, 8 + o, 1, 2, INK); R(5, 10 + o, 1, 1, '#ee8d7a'); R(12, 10 + o, 1, 1, '#ee8d7a'); }
+    if (right) { R(8, 6 + o, 6, 6, s); R(8, 6 + o, 6, 1, sd); R(12, 8 + o, 1, 2, INK); R(11, 10 + o, 1, 1, '#ee8d7a'); R(7, 8 + o, 2, 2, sd); }
+    if (cut === 1) { if (down) for (const x of [3, 13]) { R(x, 9 + o, 2, 8, h); R(x, 17 + o, 2, 1, hd); } else { R(3, 10 + o, right ? 5 : 12, 8, h); R(3, 17 + o, right ? 5 : 12, 1, hd); } }
+    if (cut === 2 && dir === 'up') { R(7, 6 + o, 4, 2, '#e2433b'); R(7, 8 + o, 4, 9, hd); } if (cut === 2 && down) { R(14, 5 + o, 3, 6, h); R(14, 5 + o, 1, 2, '#e2433b'); }
+    if (cut === 3 && right) { R(4, 8 + o, 3, 8, h); R(4, 8 + o, 3, 1, '#e2433b'); R(4, 15 + o, 3, 1, hd); }
+    if (outfit === 4) { R(4, 12 + o, 10, 2, '#e2433b'); for (const x of [5, 8, 11]) R(x, 12 + o, 1, 2, '#f7f2e6'); if (dir === 'up') R(6, 14 + o, 2, 4, '#b82f30'); else R(10, 14 + o, 2, 4, '#b82f30'); }
+    // 臉上
+    if (face === 1) { const f = '#6a3a24'; if (down) { for (const x of [5, 10]) { R(x, 7 + o, 3, 1, f); R(x, 10 + o, 3, 1, f); R(x, 8 + o, 1, 2, f); R(x + 2, 8 + o, 1, 2, f); R(x + 1, 8 + o, 1, 2, INK); } R(8, 8 + o, 2, 1, f); } if (right) { R(11, 7 + o, 3, 1, f); R(11, 10 + o, 3, 1, f); R(11, 8 + o, 1, 2, f); R(8, 8 + o, 3, 1, f); } }
+    if (face === 2) { if (down) { R(5, 8 + o, 3, 2, '#23232f'); R(10, 8 + o, 3, 2, '#23232f'); R(8, 8 + o, 2, 1, '#23232f'); R(5, 8 + o, 1, 1, '#7a86a8'); R(10, 8 + o, 1, 1, '#7a86a8'); } if (right) { R(10, 8 + o, 4, 2, '#23232f'); R(8, 8 + o, 2, 1, '#23232f'); } }
+    if (face === 3) { if (down) { R(5, 10 + o, 8, 1, hd); R(6, 11 + o, 6, 3, hd); R(8, 11 + o, 2, 1, '#c4574a'); } if (right) { R(10, 10 + o, 4, 3, hd); R(13, 11 + o, 1, 1, '#c4574a'); } }
+    if (face === 4) { const f = tone(s, .68); if (down) for (const [x, y] of [[6, 10], [5, 11], [7, 11], [11, 10], [10, 11], [12, 11]]) R(x, y + o, 1, 1, f); if (right) for (const [x, y] of [[10, 10], [12, 10], [11, 11]]) R(x, y + o, 1, 1, f); }
+    // 頭上
+    if (hat === 1) { R(1, 4 + o, 16, 2, '#dcb050'); R(1, 4 + o, 16, 1, '#f0cf74'); R(4, 0 + o, 10, 4, '#f5da8c'); R(4, 3 + o, 10, 1, '#d94f43'); }
+    if (hat === 2) { R(4, 1 + o, 10, 4, t); R(5, 0 + o, 8, 1, tl); R(8, 0 + o, 2, 1, td); if (down) R(4, 5 + o, 10, 1, td); if (right) R(12, 4 + o, 5, 2, td); }
+    if (hat === 3) { R(4, 0 + o, 10, 4, '#3c7fc4'); R(4, 1 + o, 10, 1, '#f7f2e6'); R(3, 4 + o, 12, 2, '#f7f2e6'); R(7, -2 + o, 4, 2, '#f7f2e6'); }
+    if (hat === 4) for (const x of right ? [4, 9] : [3, 11]) { R(x, 0 + o, 4, 3, h); R(x + 1, -1 + o, 2, 1, h); R(x + 1, 1 + o, 2, 2, '#f0a8b8'); }
+    if (hat === 5) for (const x of right ? [5, 9] : [4, 11]) { R(x, -3 + o, 3, 6, '#faf4f4'); R(x + 1, -2 + o, 1, 4, '#f0a8b8'); }
+    if (hat === 6) { R(3, 3 + o, 12, 2, '#4f9a45'); [['#f2a0b8', 3], ['#ffe03a', 6], ['#ffffff', 9], ['#e2779f', 12]].forEach(([col, x]) => R(x, 2 + o, 2, 2, col)); }
+    if (hat === 7) { R(4, 1 + o, 10, 3, '#f2c23a'); for (const x of [4, 8, 12]) R(x, -1 + o, 2, 2, '#f2c23a'); R(4, 1 + o, 10, 1, '#ffe88a'); R(8, 2 + o, 2, 1, '#d9363a'); }
+    g.restore();
+  }, INK);
+});
+const sitting = look => memo(`sit${lookKey(look)}`, () => sprite(18, 26 + TOP, () => { g.save(); g.translate(0, TOP); const lap = look.outfit === 3 ? SHIRTS[look.shirt || 0] : PANTS[look.pants || 0], leg = tone(look.outfit === 3 ? SKINS[look.skin || 0] : lap, .77); g.drawImage(person(look, 'down', 0), 0, 0, 18, 20 + TOP, 0, -TOP, 18, 20 + TOP); R(4, 19, 10, 3, lap); R(4, 22, 3, 2, leg); R(11, 22, 3, 2, leg); R(4, 23, 4, 2, '#5a3322'); R(10, 23, 4, 2, '#5a3322'); g.restore(); }, INK));
+const FURRY = {
+  rabbit: [['#b9a9b4', '#ddd0d6', '#f7f0f0', '#ffffff'], '#e2779f', '#ffffff'], cat: [['#a8541c', '#d97a28', '#f5a044', '#ffc878'], '#3c7fc4', '#fff0d8'],
+  bear: [['#4a2a1c', '#6d4228', '#8d5a38', '#b27b4c'], '#eaa62c', '#e0b888'], frog: [['#2c6e45', '#46984a', '#6fc058', '#a8e07c'], '#8b58b4', '#d4f0a8'], fox: [['#7d2f1a', '#b84a22', '#e06a2c', '#ff9a50'], '#4f9a45', '#fff4e4'],
+  squirrel: [['#5a2c1a', '#8a4a26', '#b56a35', '#e09a5a'], '#5fa04a', '#ffe8c4'], panda: [['#a9a4b0', '#dcd8da', '#faf8f2', '#ffffff'], '#ef8a3a', '#ffffff'], raccoon: [['#4a4752', '#6f6c7a', '#9a97a4', '#c8c5ce'], '#4f8fc0', '#eeeae6'],
+  mole: [['#3a3240', '#574b5c', '#776a7c', '#9a8c9c'], '#4f9a45', '#e8cdb8'], dog: [['#8a5a24', '#bd8436', '#e2ab55', '#ffd48a'], '#a8323a', '#fff4e0'], otter: [['#4a3020', '#6d4a30', '#946844', '#bd9166'], '#2f7f8a', '#f0dcc0'], tiger: [['#a85a14', '#d97f1c', '#f7a634', '#ffd070'], '#3a68c8', '#fff4e0'],
+};
+const beast = (kind, left, frame) => memo(`b${kind}${left}${frame}`, () => {
+  if (left) return flip(beast(kind, false, frame));
+  const f = frame ? 1 : 0;
+  if (kind === 'duck') return sprite(20, 24, () => { R(7, 20 - f, 3, 2, '#f08a2c'); R(12, 19 + f, 3, 2, '#f08a2c'); ball(10, 15, 6, 5.4, ['#b9b3c4', '#e3deda', '#fffdf2', '#ffffff']); ball(7, 15, 3, 3, ['#b9b3c4', '#d8d2d0', '#efe9e2']); ball(11, 7, 4.6, 4.6, ['#c9c3cc', '#efeae2', '#fffdf2', '#ffffff']); R(14, 7, 4, 2, '#f7a433'); R(14, 9, 3, 1, '#c96a1f'); R(12, 5, 1, 2, INK); R(6, 11, 9, 2, '#3c7fc4'); R(6, 12, 3, 3, '#2d5f9b'); }, INK);
+  if (kind === 'hedgehog') return sprite(22, 24, () => { R(7, 20 - f, 3, 2, '#8d5a35'); R(13, 19 + f, 3, 2, '#8d5a35'); ball(10, 13, 8, 8, ['#3a2321', '#5f3a2a', '#865538', '#b27b4c']); for (let i = 0; i < 12; i++) { const a = Math.PI * (.55 + i * .1); line(10 + Math.cos(a) * 7, 13 + Math.sin(a) * 7, 10 + Math.cos(a) * 9, 13 + Math.sin(a) * 9, i % 2 ? '#5f3a2a' : '#b27b4c'); } ball(14, 14, 4.6, 5.2, ['#c99a68', '#f0cf9c', '#ffe6bd']); R(13, 11, 1, 2, INK); R(17, 11, 1, 2, INK); R(18, 14, 2, 2, INK); R(8, 3, 5, 2, GREEN[3]); R(7, 4, 3, 1, GREEN[2]); }, INK);
+  if (kind === 'owl') return sprite(22, 30, () => { const p = ['#4a3a5a', '#6d5a80', '#94809f', '#c4b0c8'], o = f; R(8, 25, 2, 2, '#f0a02c'); R(13, 25, 2, 2, '#f0a02c'); ball(11, 18 + o, 7, 7.5, p); ball(11, 19 + o, 4, 5, ['#c9b48e', '#ecdcb8', '#fff4d8']); for (const y of [17, 20]) for (const x of [9, 12]) R(x, y + o, 1, 1, p[1]); ball(11, 9 + o, 7, 6, p); for (const x of [4, 15]) { R(x, 2 + o, 3, 3, p[1]); R(x + (x < 9 ? 0 : 2), 1 + o, 1, 2, p[0]); } for (const x of [8, 14]) { blob(x, 9 + o, 3, 3, '#e0b040'); blob(x, 9 + o, 2, 2, '#fffbea'); R(x, 9 + o, 1, 2, INK); } R(10, 9 + o, 2, 1, '#e0b040'); R(10, 12 + o, 2, 2, '#f0a02c'); }, INK);
+  if (FURRY[kind]) return sprite(22, 30, () => {
+    const [p, shirt, belly] = FURRY[kind], sd = tone(shirt, .72), o = f;
+    R(7, 23, 3, 4 - f, p[1]); R(12, 23, 3, 3 + f, p[1]); R(6, 16 + o, 10, 8, shirt); R(6, 16 + o, 2, 7, tone(shirt, 1.2)); R(6, 23 + o, 10, 1, sd); R(4, 17 + o, 2, 5, sd); R(16, 17 + o, 2, 5, sd); R(4, 21 + o, 2, 2, p[2]); R(16, 21 + o, 2, 2, p[2]);
+    if (kind === 'rabbit') for (const x of [7, 12]) { R(x, 1 + o, 3, 8, p[2]); R(x + 1, 2 + o, 1, 6, '#f7a9b8'); }
+    if (kind === 'cat' || kind === 'fox' || kind === 'dog') for (const x of [5, 13]) for (let i = 0; i < 5; i++) { R(x + 2 - i / 2, 2 + i + o, 1 + i, 1, p[kind === 'fox' && i < 2 ? 0 : 2]); if (i > 2) R(x + 2, 2 + i + o, 1, 1, '#f7a9b8'); }
+    if (kind === 'bear') for (const x of [6, 16]) { ball(x, 5 + o, 2.4, 2.4, p); R(x, 5 + o, 1, 1, belly); }
+    if (kind === 'fox' || kind === 'cat') line(4, 23, 1, 17 + o, p[1], 2);
+    if (kind === 'squirrel') { ball(3, 16 + o, 3, 6, p); for (const x of [6, 14]) { R(x, 4 + o, 3, 4, p[2]); R(x + 1, 2 + o, 1, 3, p[1]); } }
+    if (kind === 'panda') for (const x of [5, 16]) ball(x, 5 + o, 2.4, 2.4, ['#1f1a24', '#2f2934', '#453d4c']);
+    if (kind === 'raccoon') for (const x of [6, 16]) { ball(x, 5 + o, 2.2, 2.6, p); R(x, 5 + o, 1, 2, belly); }
+    if (kind === 'otter' || kind === 'tiger') for (const x of [6, 16]) { ball(x, 5 + o, 2, 2, p); R(x, 5 + o, 1, 1, belly); }
+    ball(11, 11 + o, 7, 5.6, p);
+    if (kind === 'panda') for (const x of [8, 15]) R(x, 9 + o, 3, 4, '#3a323f');
+    if (kind === 'raccoon') { R(6, 9 + o, 12, 4, '#3a3742'); R(11, 8 + o, 2, 4, belly); }
+    if (kind === 'frog') for (const x of [7, 15]) { ball(x, 6 + o, 2.8, 2.8, p); R(x, 5 + o, 2, 2, '#fff'); R(x + 1, 5 + o, 1, 2, INK); }
+    else { const e = kind === 'panda' || kind === 'raccoon' ? '#ffffff' : INK; R(9, 10 + o, 1, 2, e); R(15, 10 + o, 1, 2, e); }
+    blob(12.5, 13.5 + o, 3, 1.6, belly); if (kind === 'frog') R(10, 13 + o, 6, 1, '#2c6e45'); else R(12, 12 + o, 2, 1, kind === 'rabbit' ? '#e87d8c' : INK);
+    if (kind === 'cat') for (const x of [8, 11, 14]) R(x, 6 + o, 1, 2, p[0]);
+    R(7, 13 + o, 1, 1, '#ee8d7a'); R(17, 13 + o, 1, 1, '#ee8d7a');
+    if (kind === 'mole') { R(11, 11 + o, 4, 3, '#f09aa8'); R(3, 6 + o, 17, 2, '#e8c46a'); R(6, 3 + o, 11, 4, '#f5da8c'); R(6, 6 + o, 11, 1, '#4f9a45'); } // 園丁的草帽
+    if (kind === 'dog') { R(5, 4 + o, 13, 4, '#9fb6c8'); R(6, 3 + o, 11, 2, '#e2eef5'); R(5, 7 + o, 13, 1, '#6a8199'); R(10, 0 + o, 3, 3, '#d9363a'); } // 守門員的頭盔
+    if (kind === 'otter') { R(3, 6 + o, 17, 2, '#5a7a4a'); R(6, 3 + o, 11, 4, '#7f9f62'); R(14, 4 + o, 2, 2, '#e2433b'); } // 釣魚帽
+    if (kind === 'tiger') { R(5, 7 + o, 13, 2, '#e2433b'); for (const [x, y] of [[5, 10], [5, 12], [16, 10]]) R(x, y + o, 2, 1, p[0]); R(9, 17 + o, 5, 4, '#fff'); R(11, 18 + o, 1, 2, INK); } // 頭帶和號碼布
+  }, INK);
+  if (kind === 'human') return sprite(22, 30, () => { g.drawImage(person({ shirt: 1, hair: 4, skin: 1 }, 'right', f), 2, 1 - TOP); R(10, 12 + f, 6, 3, '#8a3a1c'); R(5, 5 + f, 11, 2, '#e8dcc0'); R(4, 6 + f, 2, 4, '#c9b98e'); R(7, 15 + f, 4, 2, '#e8dcc0'); }, INK);
+  if (kind === 'chicken') return sprite(18, 18, () => { R(7, 14, 1, 3 - f, '#e08a2c'); R(10, 14, 1, 2 + f, '#e08a2c'); ball(8, 10, 5.4, 4.4, ['#b9a9a4', '#e8dfd2', '#fffaf0', '#fff']); R(2, 6, 3, 4, '#e8dfd2'); ball(12, 6, 2.8, 3, ['#d8cfc6', '#fffaf0', '#fff']); R(15, 6, 2, 1, '#f0a02c'); R(11, 1, 3, 2, '#d93a3a'); R(14, 8, 1, 2, '#d93a3a'); R(13, 5, 1, 1, INK); }, INK);
+  if (kind === 'pig') return sprite(24, 20, () => { const p = ['#b85a70', '#e58a98', '#f9b3b6', '#ffd6d2']; R(5, 14, 3, 4 - f, p[0]); R(15, 14, 3, 3 + f, p[0]); ball(10, 10, 8, 6, p); ball(17, 9, 4.4, 4.4, p); R(19, 9, 3, 3, p[1]); R(20, 10, 1, 1, p[0]); R(14, 3, 3, 3, p[1]); R(18, 7, 1, 1, INK); R(1, 7, 2, 2, p[1]); }, INK);
+  if (kind === 'sheep') return sprite(28, 24, () => { const p = ['#b8aeb8', '#ddd6d4', '#faf6ee', '#ffffff']; for (const x of [6, 9, 15, 18]) R(x, 17, 2, 5 - (x % 2 ? f : 0), '#4b3a3a'); for (const [x, y] of [[6, 11], [11, 8], [16, 11], [11, 13], [7, 8], [16, 8]]) ball(x, y, 5, 4.4, p); ball(21, 10, 3.6, 4.4, ['#3a2c30', '#5a454a', '#7a6264']); R(17, 6, 5, 3, p[2]); R(18, 9, 2, 3, '#4b3a3a'); R(22, 9, 1, 2, '#fff'); R(23, 9, 1, 2, INK); }, INK);
+  return sprite(32, 26, () => { const p = ['#a59aa6', '#ddd5cf', '#fbf6ea', '#ffffff']; for (const x of [6, 10, 18, 22]) R(x, 18, 3, 5 - (x % 4 ? f : 0), p[1]); for (const x of [6, 10, 18, 22]) R(x, 22, 3, 2, '#4b3a3a'); ball(14, 13, 11, 7, p); blob(9, 11, 3, 3, '#5a3a33'); blob(17, 15, 3, 2, '#5a3a33'); blob(18, 8, 3, 1, '#5a3a33'); R(2, 9, 1, 8, p[1]); ball(25, 9, 4.4, 5, p); R(23, 12, 7, 3, '#f0a9a4'); R(28, 13, 1, 1, '#a35a5e'); R(20, 4, 2, 2, '#5a3a33'); R(22, 2, 1, 2, '#e8d9a0'); R(27, 2, 1, 2, '#e8d9a0'); R(26, 8, 1, 2, INK); }, INK);
+});
+
+/* ---------- 地面 ---------- */
+// 畫一塊 N×N 像素的地面，左上角在世界像素座標 (X, Y)。
+// type(格) 是格子種類；water、coast(x,y) 是離水岸、海岸的距離（格），負的在水裡
+const OCEAN = [['#58c4dc', '#8fe0ea', '#46b0d2'], ['#3f9fdc', '#63b8e8', '#358fd0'], ['#3a83d2', '#5299de', '#3274c4'], ['#3270c2', '#4583d0', '#2a62b2']];
+function cells(x, y, sx, sy, s) { // 石塊紋理：回傳 [離邊緣, 石塊亂數, 在石塊中的位置]
+  const cx = Math.floor(x / sx), cy = Math.floor(y / sy); let a = 99, b = 99, id = 0, dy = 0;
+  for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) {
+    const px = (cx + i + .2 + hash(cx + i, cy + j, s) * .6) * sx, py = (cy + j + .2 + hash(cx + i, cy + j, s + 1) * .6) * sy, q = Math.hypot((x - px) / sx, (y - py) / sy);
+    if (q < a) { b = a; a = q; id = hash(cx + i, cy + j, s + 2); dy = (y - py) / sy + (x - px) / sx * .5; } else if (q < b) b = q;
+  }
+  return [b - a, id, dy];
+}
+const hexes = {};
+function ground(X, Y, N, { type, water, coast, bridges }) {
+  const M = 8, n = N + M * 2, G = 4, gw = n / G + 2, wa = new Float32Array(gw * gw), co = new Float32Array(gw * gw); // 距離每 4 像素算一次，中間內插
+  for (let j = 0; j < gw; j++) for (let i = 0; i < gw; i++) { const x = (X - M + i * G) / 16, y = (Y - M + j * G) / 16, s = coast(x, y); co[j * gw + i] = s; wa[j * gw + i] = s < -6 ? s : water(x, y, s); }
+  const mix = (a, i, j) => { i = Math.max(0, i); j = Math.max(0, j); const u = Math.floor(i / G), v = Math.floor(j / G), p = i / G - u, q = j / G - v, k = v * gw + u; return (a[k] * (1 - p) + a[k + 1] * p) * (1 - q) + (a[k + gw] * (1 - p) + a[k + gw + 1] * p) * q; };
+  return sprite(N, N, () => {
+    const im = g.createImageData(n, n), d = im.data, kind = new Array(n * n);
+    const put = (i, hex) => { const c = hexes[hex] || (hexes[hex] = rgb(hex)); d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = 255; };
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+      const x = X - M + i, y = Y - M + j, wob = (noise(x / 9, y / 9, 1) - .5) * .28, sd = mix(wa, i, j) + wob;
+      let k = 'W', col;
+      if (sd >= 0) {
+        k = type(Math.floor((x + (noise(x / 4, y / 4, 2) - .5) * 7) / 16), Math.floor((y + (noise(x / 4, y / 4, 3) - .5) * 7) / 16));
+        if (k !== 'C' && sd < .3) k = 'A';
+      }
+      kind[j * n + i] = k;
+      if (k === 'W') {
+        const sea = mix(co, i, j), up = q => mix(wa, i, j - q) + wob >= 0, south = sd > -.7 && mix(wa, i, j - 4) - mix(wa, i, j + 4) > .27; // 只有面南的岸看得到土壁
+        if (south && up(4)) col = hash(x >> 1, y, 4) > .6 ? '#8a5a35' : '#a8713f';
+        else if (south && up(6)) col = '#2a5aa8';
+        else if (sd > -.13) col = '#d4f3f8'; else if (sd > -.3) col = '#8fdcec';
+        else if (sea < 1.4 + noise(x / 7, y / 5, 17) * 1.6) { // 海：離岸越遠越深
+          const s = sea + noise(x / 26, y / 18, 12) * 2 + noise(x / 9 + y / 14, y / 6, 15) * 1.6 - 1.8, wx = x + noise(y / 6, x / 40, 16) * 14, foam = Math.abs(sea + 1 + noise(x / 11, y / 11, 13) * .5) < .06 && noise(x / 15, y / 15, 14) > .4, c = OCEAN[s > -2 ? 0 : s > -4.5 ? 1 : s > -8 ? 2 : 3];
+          col = foam ? '#c9f0f6' : noise(wx / 16, y / 4, 5) > .7 ? c[1] : noise(wx / 20, y / 6, 6) > .64 ? c[2] : c[0];
+        } else col = noise(x / 14, y / 5, 5) > .66 ? '#5aa2e4' : noise(x / 18, y / 7, 6) > .62 ? '#3a78cc' : '#4489d8';
+      } else if (k === 'S') { const [e, id, v] = cells(x, y, 9, 7, 11); col = e < .13 ? '#6f6258' : v < -.28 ? '#cdbfa8' : ['#a3968a', '#b1a392', '#978b84', '#baab95'][Math.floor(id * 4)]; }
+      else if (k === 'C') { const [e, id, v] = cells(x, y, 12, 10, 21); col = e < .1 ? '#3d2a2b' : v < -.3 ? '#c99a56' : v < 0 ? '#a57840' : id > .5 ? '#87602f' : '#7a532d'; }
+      else if (k === 'D' || k === 'A') { const h = hash(x, y, 7), m = noise(x / 10, y / 10, 8), A = k === 'A'; col = A && sd < .55 && sd >= .3 && mix(co, i, j) < 1 ? '#dcb469' : h > .965 ? (A ? '#cf9f55' : '#b97a34') : h < .02 ? '#fbe29a' : m > .62 ? (A ? '#f6d88f' : '#e9b75c') : A ? '#eec977' : '#dfa84e'; }
+      else { const m = noise(x / 13, y / 13, 9), h = hash(x, y, 10); col = h > .95 ? '#3a9130' : m > .6 ? '#5cb83a' : m < .3 ? '#43a035' : '#4fad37'; }
+      put((j * n + i) * 4, col);
+    }
+    // 草地邊緣：下緣加深、上緣加亮
+    for (let j = 1; j < n - 3; j++) for (let i = 0; i < n; i++) {
+      const q = j * n + i; if (kind[q] !== 'G') continue;
+      if (kind[q + n * 2] !== 'G') { put(q * 4, kind[q + n] !== 'G' ? '#1f6430' : '#2f8a30'); if (hash((X + i) >> 1, 3, (Y + j) >> 3) > .5 && kind[q + n] !== 'G') put((q + n) * 4, '#1f6430'); }
+      else if (kind[q - n] !== 'G') put(q * 4, '#86d44a');
+    }
+    g.putImageData(im, -M, -M); g.translate(-X, -Y);
+    const at = (x, y) => kind[(y - Y + M) * n + x - X + M];
+    for (let ty = Y / 16 - 1; ty <= (Y + N) / 16; ty++) for (let tx = X / 16 - 1; tx <= (X + N) / 16; tx++) for (let q = 0; q < 2; q++) { // 草叢與小石子
+      const x = tx * 16 + Math.floor(hash(tx, ty, 30 + q) * 16), y = ty * 16 + Math.floor(hash(tx, ty, 32 + q) * 16);
+      if (x < X - 4 || y < Y - 4 || x >= X + N + 4 || y >= Y + N + 4) continue;
+      const k = at(x, y), v = hash(x, y, 34);
+      if (k === 'G' && at(x, y + 2) === 'G') { const col = v < .66 ? '#2f8a30' : '#86d44a'; R(x, y, 1, 3, col); R(x - 2, y - 1, 1, 3, col); R(x + 2, y - 1, 1, 3, col); R(x - 1, y + 2, 3, 1, col); }
+      if (k === 'D' && v < .25) { R(x, y, 3, 2, '#a98c70'); R(x, y, 2, 1, '#dbc7a6'); }
+    }
+    for (const [bx, by, bw, bh, upright] of bridges) {
+      const x = bx * 16, y = by * 16, W2 = bw * 16, H2 = bh * 16;
+      if (x > X + N + 8 || y > Y + N + 8 || x + W2 < X - 8 || y + H2 < Y - 8) continue;
+      R(x, y + H2, W2, 3, 'rgba(20,40,90,.45)'); planks(x, y, W2, H2, PLANK, !upright);
+      if (upright) for (const e of [x, x + W2 - 3]) { R(e, y - 2, 3, H2 + 3, PLANK[1]); R(e, y - 2, 1, H2 + 3, PLANK[3]); for (let q = y - 5; q < y + H2; q += 14) { R(e - 1, q, 5, 7, PLANK[1]); R(e - 1, q, 5, 2, '#f7d08a'); } }
+      else for (const e of [y, y + H2 - 3]) { R(x - 2, e, W2 + 4, 3, PLANK[1]); R(x - 2, e, W2 + 4, 1, PLANK[3]); for (let q = x - 2; q < x + W2; q += 14) { R(q, e - 4, 4, 8, PLANK[1]); R(q, e - 4, 4, 2, '#f7d08a'); } }
+    }
+  });
+}
+const shadowOf = (rx, ry) => memo(`sh${rx}${ry}`, () => sprite(rx * 2 + 3, ry * 2 + 3, () => shade(rx + 1, ry + 1, rx, ry)));
+return { hash, noise, tools: { sprite, flip, R, blob, ball, line, planks, roof, shingle, pane, foliage, tone, BARK, PLANK, GREEN, LIME }, palm, tree, fruitTree, produce, crop, soil, plotBase, barn, foodShop, matShop, shed, coop, castle, sitting, greenhouse, silo, stall, props, LOOK, person, beast, bust, tent, fire, ground, shadowOf, SHIRTS, HAIRS, SKINS };
+})();

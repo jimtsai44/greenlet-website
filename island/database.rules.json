@@ -1,0 +1,74 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "config": {
+      "code": {
+        ".write": "auth != null && !data.exists() && newData.exists()",
+        ".validate": "newData.isString() && newData.val().matches(/^[A-Z0-9]{8}$/)"
+      }
+    },
+    "members": {
+      ".read": "auth != null && root.child('members/' + auth.uid).exists()",
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid && !data.exists() && newData.child('code').val() === newData.parent().parent().child('config/code').val()",
+        ".validate": "newData.child('code').isString() && newData.child('name').isString() && newData.child('name').val().length > 0 && newData.child('name').val().length <= 12 && newData.child('t').val() === now"
+      }
+    },
+    "users": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        "save": {
+          ".write": "auth != null && auth.uid === $uid && root.child('members/' + auth.uid).exists() && newData.exists() && newData.child('sid').val() === root.child('online/' + auth.uid + '/sid').val()",
+          ".validate": "newData.child('d').isString() && newData.child('d').val().length < 400000 && newData.child('sid').isString() && newData.child('dev').isString() && newData.child('dev').val().length <= 40 && newData.child('t').val() === now"
+        }
+      }
+    },
+    "online": {
+      ".read": "auth != null && root.child('members/' + auth.uid).exists()",
+      "$uid": {
+        ".write": "auth != null && auth.uid === $uid && root.child('members/' + auth.uid).exists()",
+        ".validate": "newData.child('sid').isString() && newData.child('sid').val().length <= 40 && newData.child('t').val() === now"
+      }
+    },
+    "people": {
+      ".read": "auth != null && root.child('members/' + auth.uid).exists()",
+      "$uid": {
+        ".write": "auth != null && auth.uid === $uid && root.child('members/' + auth.uid).exists()",
+        ".validate": "newData.child('d').isString() && newData.child('d').val().length < 60000 && newData.child('t').val() === now"
+      }
+    },
+    "pos": {
+      ".read": "auth != null && root.child('members/' + auth.uid).exists()",
+      "$uid": {
+        ".write": "auth != null && auth.uid === $uid && root.child('members/' + auth.uid).exists()",
+        ".validate": "newData.child('x').isNumber() && newData.child('y').isNumber() && newData.child('dir').isString() && newData.child('dir').val().length <= 5"
+      }
+    },
+    "chat": {
+      ".read": "auth != null && root.child('members/' + auth.uid).exists()",
+      ".indexOn": "t",
+      "$id": {
+        ".write": "auth != null && root.child('members/' + auth.uid).exists() && ((!data.exists() && newData.child('u').val() === auth.uid) || (data.exists() && !newData.exists() && data.child('t').val() < now - 604000000))",
+        ".validate": "newData.child('text').isString() && newData.child('text').val().length > 0 && newData.child('text').val().length <= 80 && newData.child('name').isString() && newData.child('name').val().length <= 20 && newData.child('t').val() === now"
+      }
+    },
+    "jobs": {
+      ".read": "auth != null && root.child('members/' + auth.uid).exists()",
+      "$w": {
+        ".write": "auth != null && root.child('members/' + auth.uid).exists() && ((!data.exists() && newData.child('by').val() === auth.uid && $w !== auth.uid && root.child('members/' + $w).exists() && !root.child('online/' + $w).exists()) || (data.exists() && !newData.exists() && (auth.uid === $w || data.child('start').val() + 1800000 <= now)))",
+        ".validate": "newData.child('id').isString() && newData.child('id').val().length <= 40 && newData.child('start').val() === now && newData.child('res').isString() && newData.child('res').val().matches(/^(wood|stone|sand|metal)$/) && newData.child('n').isNumber() && newData.child('n').val() >= 1 && newData.child('n').val() <= 60 && newData.child('pay').isNumber() && newData.child('pay').val() >= 1 && newData.child('pay').val() <= 1000 && newData.child('name').isString() && newData.child('name').val().length <= 20 && newData.child('byName').isString() && newData.child('byName').val().length <= 20"
+      }
+    },
+    "mail": {
+      "$to": {
+        ".read": "auth != null && auth.uid === $to",
+        "$id": {
+          ".write": "auth != null && root.child('members/' + auth.uid).exists() && ((data.exists() && !newData.exists() && auth.uid === $to) || (newData.child('k').val() === 'wave' && newData.child('from').val() === auth.uid && $id === 'v_' + auth.uid) || (newData.child('k').val() === 'water' && newData.child('from').val() === auth.uid && newData.child('n').isNumber() && $id === 'w' + newData.child('n').val() + '_' + auth.uid) || (!data.exists() && newData.child('k').val() === 'pay' && root.child('jobs/' + $to + '/id').val() === $id && root.child('jobs/' + $to + '/start').val() + 1800000 <= now && newData.child('n').val() === root.child('jobs/' + $to + '/pay').val()) || (!data.exists() && newData.child('k').val() === 'goods' && newData.child('from').isString() && root.child('jobs/' + newData.child('from').val() + '/id').val() === $id && root.child('jobs/' + newData.child('from').val() + '/by').val() === $to && root.child('jobs/' + newData.child('from').val() + '/start').val() + 1800000 <= now && newData.child('n').val() === root.child('jobs/' + newData.child('from').val() + '/n').val()) || (!data.exists() && newData.child('k').val() === 'refund' && newData.child('from').val() === auth.uid && root.child('jobs/' + auth.uid + '/id').val() === $id && root.child('jobs/' + auth.uid + '/by').val() === $to && newData.child('n').val() === root.child('jobs/' + auth.uid + '/pay').val()))",
+          ".validate": "newData.child('k').isString() && newData.child('from').isString() && newData.child('name').isString() && newData.child('name').val().length <= 20 && newData.child('t').val() === now"
+        }
+      }
+    }
+  }
+}
