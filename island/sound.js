@@ -17,7 +17,7 @@ function wake() { // 瀏覽器規定要先點過畫面才能發出聲音
     ctx = new AC(); const out = ctx.createGain(), soft = ctx.createDynamicsCompressor(); out.gain.value = VOLUME; out.connect(soft); soft.connect(ctx.destination);
     for (const k in vol) { buses[k] = ctx.createGain(); buses[k].gain.value = vol[k] / 50; buses[k].connect(out); } bus = buses.sfx;
     noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 5, ctx.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    startSea(); startRain(); startFire(); startMusic();
+    startSea(); wave(); startRain(); startFire(); startMusic();
   }
   if (ctx.state !== 'running' && !document.hidden) ctx.resume();
 }
@@ -28,7 +28,20 @@ function startSea() { // 海浪：一段雜訊慢慢變大變小，音量由離�
   sea = ctx.createGain(); sea.gain.value = 0; s.buffer = noiseBuf; s.loop = true; f.type = 'lowpass'; f.frequency.value = 520; swell.gain.value = .55; lfo.frequency.value = .12; depth.gain.value = .4;
   lfo.connect(depth); depth.connect(swell.gain); s.connect(f); f.connect(swell); swell.connect(sea); sea.connect(buses.nature); s.start(); lfo.start();
 }
-function setSea(v) { if (sea) sea.gain.setTargetAtTime(v * .16, ctx.currentTime, 1.2); }
+let surf = 0;
+function setSea(v) { surf = v; if (sea) sea.gain.setTargetAtTime(v * .16, ctx.currentTime, 1.2); }
+// 一道一道打上來的浪：低沉的浪先推近，碎開時變亮，再沙沙地退回去。手機喇叭播不出太低的聲音，所以主要放在中高音
+function wave() {
+  setTimeout(wave, 4200 + Math.random() * 3200); if (surf < .04 || !ready('nature')) return;
+  const t = ctx.currentTime + .05, v = surf * (.7 + Math.random() * .6), up = 1.5 + Math.random() * .7;
+  const layer = (type, f0, f1, f2, q, loud, peak, end) => {
+    const n = ctx.createBufferSource(), f = ctx.createBiquadFilter(), a = ctx.createGain(); n.buffer = noiseBuf; n.loop = true; f.type = type; f.Q.value = q;
+    f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + peak); f.frequency.exponentialRampToValueAtTime(f2, t + end);
+    a.gain.setValueAtTime(.0001, t); a.gain.exponentialRampToValueAtTime(Math.max(.0002, loud * v), t + peak); a.gain.exponentialRampToValueAtTime(.0001, t + end);
+    n.connect(f); f.connect(a); a.connect(buses.nature); n.start(t, Math.random() * 4); n.stop(t + end + .05);
+  };
+  layer('bandpass', 260, 900, 380, .6, .42, up, up + 3); layer('highpass', 3600, 1900, 4200, .4, .085, up + .35, up + 3.8);
+}
 
 function startRain() { // 雨聲：細的是小雨，加上低沉的是大雨
   const make = (type, freq, top) => { const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), f2 = ctx.createBiquadFilter(), v = ctx.createGain(); s.buffer = noiseBuf; s.loop = true; f.type = type; f.frequency.value = freq; f2.type = 'lowpass'; f2.frequency.value = top; v.gain.value = 0; s.connect(f); f.connect(f2); f2.connect(v); v.connect(buses.nature); s.start(0, Math.random() * 4); return v.gain; };

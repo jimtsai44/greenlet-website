@@ -154,12 +154,19 @@ const FACTORS = {
   frost: { name: '冰霜肥料', odds: { ice: .35 } },
   ember: { name: '火炭肥料', odds: { fire: .35 } },
   shine: { name: '閃亮肥料', odds: { silver: .2, gold: .06, rainbow: .008 } },
+  puff:  { name: '鼓鼓肥料', odds: { shape: .6 }, size: 'giant' },
+  spiral: { name: '螺旋肥料', odds: { shape: .9, color: .2 } },
+  coral: { name: '珊瑚肥料', odds: { color: .8, rainbow: .035 } },
+  spike: { name: '火刺肥料', odds: { fire: .7, color: .1 } },
+  volt:  { name: '雷電肥料', odds: { silver: .5, gold: .18, holy: .03 } },
+  deep:  { name: '深海燈油', odds: { holy: .12, ice: .2 } },
 };
-const TONIC = 3, FAST = .35, NEAR = 3, FEW = .5; // FEW：一次結好幾顆的作物，每顆各自突變，機率打對折，所以通常只有少數幾顆會變
-// 生長劑讓機率變幾倍；快長肥料讓剩下的時間少多少；營火要在幾格以內
-function nature(k, id, list, part, tonic) { // 過了一小段生長時間（part 是佔全部的幾成），看看有沒有突變。回傳 [新編號, 原因]
+const RATE = .2; // 生長時的突變機率整體倍率：1 是原本的機率，.2 就是 20%
+const TONIC = 3, ELDER = 6, LUCKY = 3, FAST = .35, NEAR = 3, FEW = .5; // FEW：一次結好幾顆的作物，每顆各自突變，機率打對折，所以通常只有少數幾顆會變
+// 生長劑讓機率變幾倍（ELDER 是遠古生長劑）；LUCKY 是吃了好運料理的倍率；快長肥料讓剩下的時間少多少；營火要在幾格以內
+function nature(k, id, list, part, boost = 1) { // 過了一小段生長時間（part 是佔全部的幾成），看看有沒有突變。回傳 [新編號, 原因]
   let why = '';
-  for (const n of list) for (const [type, p] of Object.entries(FACTORS[n].odds)) if (Math.random() < p * part * (tonic ? TONIC : 1)) { const next = add(k, id, type, type === 'shape' && Math.random() < .5 ? FACTORS[n].size : ''); if (next !== id) { id = next; why = n; } }
+  for (const n of list) for (const [type, p] of Object.entries(FACTORS[n].odds)) if (Math.random() < p * part * RATE * boost) { const next = add(k, id, type, type === 'shape' && Math.random() < .5 ? FACTORS[n].size : ''); if (next !== id) { id = next; why = n; } }
   return [id, why];
 }
 const weigh = id => { const { s } = parse(id), [a, b] = s ? SIZE[s].w : [.85, 1.2]; return Math.round((a + Math.random() * (b - a)) * 100) / 100; };
@@ -228,5 +235,5 @@ const pic = id => keep('p' + id, () => { const { k, s, c, f, m, g } = parse(id);
 const icon = id => keep('i' + id, () => { const { k, c, f, m, g } = parse(id); return magic(tint(shaped(k, f), c, m), g).toDataURL(); });
 const plant = (id, stage) => keep('c' + id + stage, () => { const { k, s, c, m, g } = parse(id); return magic(zoom(tint(ART.crop(k, Math.min(3, stage)), c, m), stage < 2 ? 1 : s === 'mini' ? .75 : s ? 1.25 : 1), stage < 4 ? g : []); });
 const fruit = id => keep('f' + id, () => { const im = pic(id), { s } = parse(id); return zoom(im, Math.min(1, ({ mini: 10, giant: 21, titan: 25 }[s] || 16) / Math.max(im.width, im.height))); }); // 掛在樹上或植株上的突變果實
-return { fruit, FEW, RARITY, RESTOCK, CROPS, TREES, block, stock, DROP, INHERIT, FACTORS, TONIC, FAST, NEAR, SIZE, COLOR, SHAPE, METAL, MAGIC, TRAITS, TYPES, LIST, has, parse, fix, traits, types, typeOf, only, add, nature, roll, weigh, name, value, kilos, pic, icon, plant, PAL };
+return { fruit, FEW, RARITY, RESTOCK, CROPS, TREES, block, stock, DROP, INHERIT, FACTORS, RATE, TONIC, ELDER, LUCKY, FAST, NEAR, SIZE, COLOR, SHAPE, METAL, MAGIC, TRAITS, TYPES, LIST, has, parse, fix, traits, types, typeOf, only, add, nature, roll, weigh, name, value, kilos, pic, icon, plant, PAL };
 })();

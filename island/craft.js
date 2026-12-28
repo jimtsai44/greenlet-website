@@ -48,7 +48,14 @@ const BREW = {
   frost: { name: '冰霜肥料', cost: { milk: 1, glass: 1, sand: 2 }, note: '容易變成寒冰' },
   ember: { name: '火炭肥料', cost: { wood: 4, metal: 1 }, note: '容易變成烈焰' },
   shine: { name: '閃亮肥料', cost: { ingot: 2, glass: 1 }, note: '容易變成銀或金' },
-  tonic: { name: '突變生長劑', cost: { egg: 2, milk: 1, strawberry: 2, glass: 1 }, note: '所有突變的機率變成 3 倍，可以和肥料一起用' },
+  tonic: { name: '突變生長劑', cost: { egg: 2, milk: 1, strawberry: 2, glass: 1 }, note: '所有突變的機率變成 3 倍，可以和肥料一起用', tonic: true },
+  puff:  { name: '鼓鼓肥料', cost: { puffer: 1, milk: 1, sand: 1 }, note: '河豚會膨脹，作物也容易變大、變形' },
+  spiral: { name: '螺旋肥料', cost: { nautilus: 1, sand: 2 }, note: '鸚鵡螺的螺旋，讓作物很容易變形，也可能變色' },
+  coral: { name: '珊瑚肥料', cost: { clown: 1, parrot: 1, sand: 1 }, note: '礁岩魚的鮮豔顏色，容易變色，偶爾變成彩虹' },
+  spike: { name: '火刺肥料', cost: { lionfish: 1, wood: 2 }, note: '獅子魚的毒刺像火焰，很容易變成烈焰' },
+  volt:  { name: '雷電肥料', cost: { eleceel: 1, metal: 1, sand: 1 }, note: '電鰻的電力像打雷，容易變成銀、金，偶爾變成聖光' },
+  deep:  { name: '深海燈油', cost: { angler: 1, glass: 1 }, note: '安康魚的燈光，可能變成聖光或寒冰' },
+  elder: { name: '遠古生長劑', cost: { coelacanth: 1, egg: 2, glass: 1 }, note: '腔棘魚活了四億年的力量，所有突變的機率變成 6 倍，可以和肥料一起用', tonic: 2 },
 };
 const EXTRA = { wool: { name: '羊毛', from: '綿羊牧場' } }; // 不是用採的材料
 const ALL = { ...RES, ...EXTRA }; Object.assign(ALL, BREW); Object.values(RECIPES).forEach(g => Object.assign(ALL, g.items));
@@ -85,6 +92,10 @@ const sack = (col, mark) => sprite(18, 20, () => { R(3, 6, 12, 12, '#d9c39a'); R
 Object.assign(PICS, {
   grow: sack('#4f9a38', () => { R(8, 10, 2, 5, '#eaffc8'); R(7, 11, 4, 1, '#eaffc8'); }), dye: sack('#e8639a', () => { R(6, 10, 2, 2, '#ffe04f'); R(10, 10, 2, 2, '#7fc0f8'); R(8, 13, 2, 2, '#b8f07a'); }),
   frost: sack('#4f9bd8', () => { R(8, 10, 2, 5, '#fff'); R(6, 12, 6, 1, '#fff'); }), ember: sack('#c8421f', () => { R(8, 10, 2, 5, '#ffc94a'); R(7, 12, 4, 3, '#ff9a3a'); }), shine: sack('#7a6a9a', () => { R(8, 10, 2, 5, '#fff3a0'); R(7, 11, 4, 3, '#f7c62f'); }),
+  puff: sack('#c8a83c', () => { ball(9, 12, 3, 3, ['#a8741c', '#ffe89a', '#fff']); }), spiral: sack('#b06a3c', () => { R(6, 10, 6, 1, '#ffe8c8'); R(11, 10, 1, 5, '#ffe8c8'); R(7, 14, 5, 1, '#ffe8c8'); R(7, 12, 1, 3, '#ffe8c8'); R(7, 12, 3, 1, '#ffe8c8'); }),
+  coral: sack('#2f9aa8', () => { R(8, 10, 1, 6, '#ff8fae'); R(6, 11, 1, 3, '#ff8fae'); R(11, 10, 1, 4, '#ffc27a'); R(6, 13, 6, 1, '#ff8fae'); }), spike: sack('#8f2430', () => { for (const x of [6, 8, 10]) { R(x, 10, 1, 6, '#ffb04a'); R(x, 10, 1, 2, '#fff0a0'); } }),
+  volt: sack('#3a4a8a', () => { R(9, 9, 2, 3, '#ffe04f'); R(7, 11, 4, 2, '#ffe04f'); R(7, 13, 2, 3, '#ffe04f'); }), deep: sprite(16, 20, () => { ball(8, 13, 6, 6, ['#0c1f48', '#1c3f7a', '#2f68a8', '#8fd0ea']); R(6, 3, 4, 6, '#d8f0ff'); R(5, 1, 6, 3, '#a4622f'); ball(8, 13, 2, 2, ['#f7c62f', '#fff3a0']); }, INK),
+  elder: sprite(16, 20, () => { ball(8, 13, 6, 6, ['#1c4a3a', '#2f8a5c', '#6cc890', '#d8ffe4']); R(6, 3, 4, 6, '#d8f0ff'); R(5, 1, 6, 3, '#c98a12'); R(5, 12, 6, 1, '#fff3a0'); R(7, 10, 2, 5, '#fff3a0'); }, INK),
   tonic: sprite(16, 20, () => { ball(8, 13, 6, 6, ['#4a1f80', '#7d3fc0', '#b07aec', '#ecd4ff']); R(6, 3, 4, 6, '#d8f0ff'); R(5, 1, 6, 3, '#a4622f'); R(9, 12, 2, 2, '#fff'); R(6, 15, 1, 1, '#fff'); }, INK),
 });
 // 村民正在做的事，畫在他們旁邊
