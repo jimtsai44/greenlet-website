@@ -88,8 +88,8 @@ const onBridge = (x, y) => BRIDGES.some(b => within(x, y, b));
 const blocked = new Uint8Array(W * H), wild = new Uint8Array(W * H), DECOR = [], P = ART.props;
 const block = (x, y, w = 1, h = 1) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) blocked[index(x + i, y + j)] = 1; };
 block(20, 5, 5, 4); block(26, 5, 8, 4); block(3, 19, 5, 4); block(34, 5, 2, 6); block(34, 15, 2, 14);
-block(87, 39, 5, 3); block(37, 7, 5, 3); block(44, 7, 5, 3); block(78, 1, 13, 5); block(38, 16, 4, 3); block(21, -13, 4, 3); block(22, -43, 3, 2); // 食物店、材料店、城堡、羊舍、雞舍
-const FOOD = [39.5, 10], MATS = [46.5, 10], CASTLE = [84.5, 6], FISHERY = [89.5, 42], VILLAGE = [[74.5, 42, 0], [78.5, 41.5, 1], [76.5, 37, 2], [87, 36.5, 3], [91.5, 36, 0], [95, 40.5, 2]], COWS = [0, 23, 10, 7], SHEEP = [38, 19, 10, 7], HENS = [21, -10, 10, 7], GARDENS = [[25, 22, 6, 3], [40, 28, 6, 3], [48, 28, 6, 3], [50, 17, 6, 3]], CAMP = [22, -43]; // 前三個是門口，後三個是牧場圍欄裡面
+block(87, 39, 5, 3); block(37, 7, 5, 3); block(44, 7, 5, 3); block(78, 1, 13, 5); block(38, 16, 4, 3); block(21, -13, 4, 3); block(20, -76, 3, 2); // 食物店、材料店、城堡、羊舍、雞舍
+const FOOD = [39.5, 10], MATS = [46.5, 10], CASTLE = [84.5, 6], FISHERY = [89.5, 42], VILLAGE = [[74.5, 42, 0], [78.5, 41.5, 1], [76.5, 37, 2], [87, 36.5, 3], [91.5, 36, 0], [95, 40.5, 2]], COWS = [0, 23, 10, 7], SHEEP = [38, 19, 10, 7], HENS = [21, -10, 10, 7], GARDENS = [[25, 22, 6, 3], [40, 28, 6, 3], [48, 28, 6, 3], [50, 17, 6, 3]], CAMP = [20, -76]; // 前三個是門口，後三個是牧場圍欄裡面
 // x 是中心、y 是底部；solid 表示所在的格子不能走，tree 表示擋到角色時變半透明
 function put(img, x, y, solid, tree) { DECOR.push({ img, x, y, tree, tile: index(Math.floor(x), Math.ceil(y) - 1) }); if (solid) block(Math.floor(x), Math.ceil(y) - 1); }
 // 野生的樹、石頭和花：蓋房子或開墾時會自動清掉
@@ -100,7 +100,7 @@ put(ART.greenhouse, 22, 9); put(ART.stall, 28, 9); put(ART.silo, 31.6, 9); put(A
 VILLAGE.forEach(([x, y, i]) => { put(PORT.house[i], x, y); block(Math.round(x - 1.5), Math.ceil(y) - 2, 3, 2); });
 for (const [img, x, y] of [[PORT.rack, 77.5, 45], [PORT.net, 85.5, 45], [PORT.anchor, 83, 48.5]]) { put(img, x, y); block(Math.floor(x - 1), Math.ceil(y) - 1, 2, 1); }
 for (const [k, x, y] of [['crate', 87.5, 44], ['crate', 88.7, 46.6], ['crate', 78.4, 48], ['buoy', 81.6, 48], ['buoy', 91.5, 48.6]]) put(PORT[k], x, y, true);
-for (const [x, y] of [[81.5, 43], [92.5, 43.5], [76.5, 48], [87.5, 49]]) put(P.lamp, x, y, true); put(P.barrel, 86.4, 41, true); put(P.barrel, 93.5, 44.5, true); put(ART.coop, 23, -10); put(ART.tent, 23.5, -41); put(ART.fire, 26.5, -41, true);
+for (const [x, y] of [[81.5, 43], [92.5, 43.5], [76.5, 48], [87.5, 49]]) put(P.lamp, x, y, true); put(P.barrel, 86.4, 41, true); put(P.barrel, 93.5, 44.5, true); put(ART.coop, 23, -10); put(ART.tent, CAMP[0] + 1.5, CAMP[1] + 2); put(ART.fire, CAMP[0] + 4.5, CAMP[1] + 2, true);
 const KINDS = ['oak', 'deep', 'oak', 'pine', 'lime', 'pink'];
 for (let i = 0; i < 34; i++) for (let r = 0; r < 2; r++) put(ART.tree(KINDS[Math.floor(hash(i, r, 1) * 5.6)], i % 3), 2.6 + i * 1.02 + r * .5, 1.6 + r * 1.2, true, true);
 for (let y = 5.9, i = 0; y < 29; y += 1.25, i++) if (y < 10.8 || y > 15.4) put(ART.tree(KINDS[Math.floor(hash(i, 9, 2) * 6)], i % 3), 35 + (i % 2) * .5, y, false, true);
@@ -152,7 +152,7 @@ for (const [bx, by] of [[11, 10], [84, -39], [92, -38], [104, -22], [48, -50], [
   }
   if (best && !BENCHES.some(b => Math.abs(b[0] - best[0]) < 3 && Math.abs(b[1] - best[1]) < 2)) { BENCHES.push(best); block(best[0], best[1], 2, 1); DECOR.push({ img: P.bench, x: best[0] + 1, y: best[1] + 1, tile: index(...best) }); }
 }
-const KEEP = [[12, 3, 9, 9], [98, -55, 12, 8], [73, -51, 9, 6], [82, -49, 13, 11], [71, 33, 27, 18], [LIGHT[0] - 1, LIGHT[1] - 1, 5, 5], [35, 5, 16, 6], [76, -1, 17, 11], [81, 9, 7, 4], [36, 14, 14, 14], [18, -15, 15, 14], [-3, 21, 14, 11], [24, 21, 8, 5], [77, 9, 5, 5], [86, 9, 6, 5], [21, -44, 8, 6], ...GARDENS.map(([x, y, w, h]) => [x - 1, y - 1, w + 2, h + 2]), ...BENCHES.map(([x, y]) => [x, y, 2, 3])];
+const KEEP = [[12, 3, 9, 9], [98, -55, 12, 8], [73, -51, 9, 6], [82, -49, 13, 11], [71, 33, 27, 18], [LIGHT[0] - 1, LIGHT[1] - 1, 5, 5], [35, 5, 16, 6], [76, -1, 17, 11], [81, 9, 7, 4], [36, 14, 14, 14], [18, -15, 15, 14], [-3, 21, 14, 11], [24, 21, 8, 5], [77, 9, 5, 5], [86, 9, 6, 5], [19, -77, 8, 7], ...GARDENS.map(([x, y, w, h]) => [x - 1, y - 1, w + 2, h + 2]), ...BENCHES.map(([x, y]) => [x, y, 2, 3])];
 const nearLight = (x, y) => KEEP.some(r => within(x, y, r)); // 這些地方不長樹和花
 // 農場外的野地：森林密度由雜訊決定，不同區域有不同樹種
 for (let gy = Y0; gy < Y0 + H - 2; gy += 2) for (let gx = X0; gx < X0 + W - 2; gx += 2) {
