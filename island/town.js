@@ -1,4 +1,4 @@
-/* 聖誕樹廣場和沙漠的像素圖。1 格 = 16 像素。 */
+/* 聖誕樹廣場、沙漠和雪地高原的像素圖。1 格 = 16 像素。 */
 const TOWN = (() => {
 'use strict';
 const { hash } = ART, { sprite, R, blob, ball, line } = ART.tools, INK = '#2a1a1f';
@@ -72,5 +72,24 @@ const pyramid = sprite(132, 88, () => { // 古老的金字塔
   for (let y = 3; y < 86; y++) { const half = (y - 1) * .75, row = Math.floor(y / 6); for (let x = -half; x < half; x++) { const right = x > half * .3, brick = y % 6 === 0 || (Math.floor(x) + row * 5 + 200) % 11 === 0; let i = right ? 1 : 3; if (brick) i--; else if (hash((x + 80) >> 1, y >> 1, 65) > .84) i--; R(66 + x, y, 1, 1, S[i]); } }
   R(55, 62, 22, 24, S[0]); R(57, 64, 18, 22, '#3d2a2b'); R(59, 66, 14, 20, '#22161c'); R(53, 58, 26, 5, S[3]); R(53, 62, 26, 1, S[0]); R(63, 48, 7, 5, '#3f8fdc'); R(65, 49, 3, 3, '#ffe28a');
 }, '#5a3a1c');
-return { xmas, star, gift, candy, snowman, LIGHTS, TW, TH, saguaro, barrel, mesa, skull, dry, arch, pyramid };
+/* ---------- 雪地高原 ---------- */
+const snowy = (im, s) => { // 把雪蓋在樹上：每一段枝葉的上緣變白
+  const cv = document.createElement('canvas'); cv.width = im.width; cv.height = im.height; const q = cv.getContext('2d'); q.drawImage(im, 0, 0); const d = q.getImageData(0, 0, cv.width, cv.height), a = d.data, w = cv.width;
+  const lum = (x, y) => y < 0 || x < 0 || x >= w ? 0 : a[(y * w + x) * 4 + 3] ? a[(y * w + x) * 4 + 1] : 0, out = [];
+  for (let y = 0; y < cv.height - 14; y++) for (let x = 0; x < w; x++) { if (lum(x, y) < 70) continue; const top = lum(x, y - 1) < 70 || lum(x, y - 2) < 70; if (top || hash(x >> 2, y >> 1, s) > .66) out.push([x, y, top ? 0 : 1]); }
+  out.forEach(([x, y, k]) => { const i = (y * w + x) * 4; [a[i], a[i + 1], a[i + 2]] = k ? [214, 232, 244] : [252, 254, 255]; }); q.putImageData(d, 0, 0); return cv;
+};
+const pine = [0, 1, 2].map(v => snowy(ART.tree('pine', v), 70 + v));
+const crystal = [0, 1].map(v => sprite(26, 30, () => { // 冰晶
+  const C = ['#4f8fc8', '#7fc0ea', '#b8e6fa', '#f2fcff'];
+  (v ? [[8, 14, 4, 13], [16, 5, 5, 22], [21, 17, 3, 10]] : [[12, 3, 5, 24], [5, 13, 4, 14], [19, 11, 4, 16]]).forEach(([x, y, w, h]) => { for (let j = 0; j < h; j++) { const half = Math.min(w, (j + 1) * .8); for (let i = -half; i < half; i++) R(x + i, y + j, 1, 1, C[i < -half * .3 ? 3 : i < half * .25 ? 2 : i < half * .7 ? 1 : 0]); } });
+}, '#2a4f80'));
+const igloo = sprite(104, 62, () => { // 冰屋
+  const C = ['#9dbcd6', '#c4dbec', '#e4f1f9', '#ffffff'];
+  for (let y = 3; y < 60; y++) { const half = Math.sqrt(Math.max(0, 1 - ((60 - y) / 57) ** 2)) * 47; for (let x = -half; x < half; x++) { const row = Math.floor(y / 9), line2 = y % 9 === 0 || (Math.floor(x) + (row % 2) * 8 + 160) % 16 === 0, l = -x / 100 + (60 - y) / 90; let i = l > .55 ? 3 : l > .2 ? 2 : l > -.1 ? 1 : 0; if (line2) i = Math.max(0, i - 1); R(50 + x, y, 1, 1, C[i]); } }
+  for (let y = 26; y < 60; y++) { const half = Math.sqrt(Math.max(0, 1 - ((60 - y) / 35) ** 2)) * 19; R(50 - half, y, half * 2, 1, (y % 8 === 0) ? C[1] : C[3]); }
+  for (let y = 34; y < 60; y++) { const half = Math.sqrt(Math.max(0, 1 - ((60 - y) / 27) ** 2)) * 13; R(50 - half, y, half * 2, 1, y > 54 ? '#4a3a4a' : '#2a2438'); }
+  R(47, 44, 6, 7, '#ffb84a'); R(48, 45, 4, 3, '#fff0a0');
+}, '#3f5f86');
+return { pine, crystal, igloo, xmas, star, gift, candy, snowman, LIGHTS, TW, TH, saguaro, barrel, mesa, skull, dry, arch, pyramid };
 })();

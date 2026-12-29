@@ -16,29 +16,29 @@ const RARITY = [
 ];
 const RESTOCK = 5 * MIN; // 多久補貨一次
 
-/* ---------- 作物：rare 稀有度, cost 種子價, grow 成長時間（土是濕的時候）, again 有寫的收成後會繼續結果, n 每次數量, price 單顆賣價 ---------- */
+/* ---------- 作物：rare 稀有度, cost 種子價, grow 成長時間（土是濕的時候）, again 有寫的收成後會繼續結果, n 每次數量, times 最多可以採收幾次（果樹沒有上限）, price 單顆賣價 ---------- */
 const CROPS = {
   radish:     { name: '蘿蔔',   rare: 0, cost: 5,    grow: 15 * MIN,  n: 1, price: 9 },
   lettuce:    { name: '萵苣',   rare: 0, cost: 10,   grow: 30 * MIN,  n: 1, price: 19 },
   carrot:     { name: '胡蘿蔔', rare: 0, cost: 15,   grow: 1 * HOUR,  n: 2, price: 16 },
-  strawberry: { name: '草莓',   rare: 0, cost: 60,   grow: 2 * HOUR,  again: 90 * MIN, n: 3, price: 8 },
-  pepper:     { name: '辣椒',   rare: 1, cost: 130,  grow: 4 * HOUR,  again: 150 * MIN, n: 3, price: 13 },
+  strawberry: { name: '草莓',   rare: 0, cost: 60,   grow: 2 * HOUR,  again: 90 * MIN, n: 3, times: 8, price: 8 },
+  pepper:     { name: '辣椒',   rare: 1, cost: 130,  grow: 4 * HOUR,  again: 150 * MIN, n: 3, times: 10, price: 13 },
   corn:       { name: '玉米',   rare: 1, cost: 60,   grow: 8 * HOUR,  n: 2, price: 85 },
-  blueberry:  { name: '藍莓',   rare: 1, cost: 150,  grow: 3 * HOUR,  again: 2 * HOUR, n: 3, price: 10 },
+  blueberry:  { name: '藍莓',   rare: 1, cost: 150,  grow: 3 * HOUR,  again: 2 * HOUR, n: 3, times: 12, price: 10 },
   pumpkin:    { name: '南瓜',   rare: 2, cost: 90,   grow: 12 * HOUR, n: 1, price: 280 },
-  tomato:     { name: '番茄',   rare: 2, cost: 300,  grow: 4 * HOUR,  again: 3 * HOUR, n: 3, price: 20 },
-  asparagus:  { name: '蘆筍',   rare: 2, cost: 240,  grow: 6 * HOUR,  again: 3 * HOUR, n: 3, price: 19 },
+  tomato:     { name: '番茄',   rare: 2, cost: 300,  grow: 4 * HOUR,  again: 3 * HOUR, n: 3, times: 12, price: 20 },
+  asparagus:  { name: '蘆筍',   rare: 2, cost: 240,  grow: 6 * HOUR,  again: 3 * HOUR, n: 3, times: 12, price: 19 },
   watermelon: { name: '西瓜',   rare: 3, cost: 500,  grow: 12 * HOUR, n: 1, price: 1400 },
   bamboo:     { name: '竹子',   rare: 3, cost: 800,  grow: 10 * HOUR, n: 2, price: 1100 },
   goldcactus: { name: '金鯱仙人掌', rare: 3, cost: 600, grow: 14 * HOUR, n: 1, price: 1650 },
-  pearcactus: { name: '梨果仙人掌', rare: 3, cost: 1500, grow: 10 * HOUR, again: 5 * HOUR, n: 3, price: 110 },
+  pearcactus: { name: '梨果仙人掌', rare: 3, cost: 1500, grow: 10 * HOUR, again: 5 * HOUR, n: 3, times: 12, price: 110 },
   mushroom:   { name: '月光菇', rare: 4, cost: 2000, grow: 12 * HOUR, n: 1, price: 6000 },
-  redrose:    { name: '玫瑰花', rare: 4, cost: 4000, grow: 10 * HOUR, again: 5 * HOUR, n: 3, price: 200 },
+  redrose:    { name: '玫瑰花', rare: 4, cost: 4000, grow: 10 * HOUR, again: 5 * HOUR, n: 3, times: 15, price: 200 },
   glowshroom: { name: '螢光菇', rare: 5, cost: 6000, grow: 12 * HOUR, n: 1, price: 11000 },
-  grape:      { name: '葡萄',   rare: 5, cost: 8000, grow: 8 * HOUR,  again: 4 * HOUR, n: 3, price: 250 },
-  sunflower:  { name: '向日葵', rare: 5, cost: 15000, grow: 10 * HOUR, again: 5 * HOUR, n: 3, price: 400 },
-  beanstalk:  { name: '魔豆',   rare: 6, cost: 60000, grow: 12 * HOUR, again: 6 * HOUR, n: 3, price: 1200 },
-  starflower: { name: '星光花', rare: 7, cost: 250000, grow: 12 * HOUR, again: 6 * HOUR, n: 3, price: 4000 },
+  grape:      { name: '葡萄',   rare: 5, cost: 8000, grow: 8 * HOUR,  again: 4 * HOUR, n: 3, times: 20, price: 250 },
+  sunflower:  { name: '向日葵', rare: 5, cost: 15000, grow: 10 * HOUR, again: 5 * HOUR, n: 3, times: 25, price: 400 },
+  beanstalk:  { name: '魔豆',   rare: 6, cost: 60000, grow: 12 * HOUR, again: 6 * HOUR, n: 3, times: 30, price: 1200 },
+  starflower: { name: '星光花', rare: 7, cost: 250000, grow: 12 * HOUR, again: 6 * HOUR, n: 3, times: 40, price: 4000 },
 };
 const TREES = {
   apple:  { name: '蘋果', rare: 1, cost: 120, grow: 4 * HOUR,  again: 2 * HOUR, n: 3, price: 30 },
@@ -55,7 +55,7 @@ function stock(k, { odds, lo, hi }) { // 用時間算出來的，所以家人同
   const b = block(); return ART.hash(b, s, 501) < odds ? lo + Math.floor(ART.hash(b, s, 502) * (hi - lo + 1)) : 0;
 }
 
-/* ---------- 突變：編號寫成「作物|大小|顏色|形狀|金屬.寒冰.烈焰.聖光」，沒有的留空 ---------- */
+/* ---------- 突變：編號寫成「作物|大小|顏色|形狀|金屬.寒冰.烈焰.聖光.轟雷」，沒有的留空 ---------- */
 const DROP = .1, INHERIT = .1; // 收成一株普通作物，掉隨機突變種子的機率；收成突變作物，掉同一種突變種子的機率
 const SIZE = { // w 重量是一般的幾倍, scale 畫多大
   mini:  { name: '迷你', odds: 40, w: [.35, .6], scale: .62 },
@@ -92,10 +92,10 @@ const SHAPE = {
   star:   { name: '星形', odds: 7, x: 9 },
 };
 const METAL = { silver: { name: '銀色', x: 5, pal: ['#55606e', '#8d9aa8', '#c6d2dc', '#ffffff'] }, gold: { name: '金色', x: 10, pal: ['#7a4a08', '#c98a12', '#f7c62f', '#fff3a0'] }, rainbow: { name: '彩虹', x: 25 } }; // 後面的會蓋過前面的
-const MAGIC = { ice: { name: '寒冰', x: 4 }, fire: { name: '烈焰', x: 4 }, holy: { name: '聖光', x: 14 } }; // 這三種可以同時有
+const MAGIC = { ice: { name: '寒冰', x: 4 }, fire: { name: '烈焰', x: 4 }, holy: { name: '聖光', x: 14 }, bolt: { name: '轟雷', x: 10 } }; // 這四種可以同時有。轟雷只有被雷打中才會出現
 const TRAITS = { ...SIZE, ...COLOR, ...SHAPE, ...METAL, ...MAGIC };
-const TYPES = { color: '變色', shape: '變形', silver: '銀', gold: '金', rainbow: '彩虹', ice: '寒冰', fire: '烈焰', holy: '聖光' };
-// 每種作物各有 20 種突變：8 種顏色、3 種大小、3 種形狀，加上銀、金、彩虹、寒冰、烈焰、聖光
+const TYPES = { color: '變色', shape: '變形', silver: '銀', gold: '金', rainbow: '彩虹', ice: '寒冰', fire: '烈焰', holy: '聖光', bolt: '轟雷' };
+// 每種作物各有 21 種突變：8 種顏色、3 種大小、3 種形狀，加上銀、金、彩虹、寒冰、烈焰、聖光、轟雷
 const OWN = {
   radish:     ['jade azure violet ruby lemon ink teal shadow', 'heart twin moon'],
   lettuce:    ['azure violet rose coral lemon snow ruby shadow', 'cloud heart round'],
@@ -163,6 +163,12 @@ const FACTORS = {
   night: { name: '夜晚', tip: '晚上 7 點到早上 6 點', odds: { silver: .025, ice: .025, color: .03 } },
   rain:  { name: '下雨', tip: '下小雨或大雨，下得越多越容易', odds: { shape: .5, color: .3, rainbow: .03, ice: .1 } },
   storm: { name: '打雷', tip: '下大雨會打雷', odds: { silver: .6, gold: .25, holy: .2 } },
+  snowfall: { name: '下雪', tip: '雪地高原不會下雨，別的地方下雨時，這裡會下雪', odds: { ice: .3, silver: .06, color: .1 } },
+  // 地形：odds 是地形本身帶來的突變，mul 是把其他原因的機率變成幾倍
+  lawn:     { name: '草原', tip: '一般的草地，比較容易變色', odds: { color: .08 }, mul: { color: 1.3 }, easy: '變色' },
+  desert:   { name: '沙漠', tip: '右上角的沙漠，很容易變成烈焰和金，很難變成寒冰', odds: { fire: .12, gold: .02 }, mul: { fire: 3, gold: 2, shape: .7, ice: .2 }, easy: '烈焰、金' },
+  snowland: { name: '雪原', tip: '左上角的雪地高原，很容易變成寒冰和銀，很難變成烈焰', odds: { ice: .14, silver: .05 }, mul: { ice: 3, silver: 2, color: .7, fire: .2 }, easy: '寒冰、銀' },
+  shore:    { name: '水邊', tip: '離河、湖或海 3 格以內，比較容易變形和變成彩虹', odds: { shape: .12, rainbow: .006 }, mul: { shape: 1.6, rainbow: 3, fire: .5 }, easy: '變形、彩虹' },
   dry:   { name: '沒澆水', tip: '土是乾的', odds: { shape: .1, fire: .02 }, size: 'mini' },
   fire:  { name: '旁邊有營火', tip: '離營火 3 格以內', odds: { fire: .16, color: .04 } },
   grow:  { name: '快長肥料', odds: { shape: .1 }, size: 'giant' },
@@ -181,8 +187,8 @@ const RATE = .2; // 生長時的突變機率整體倍率：1 是原本的機率�
 const TONIC = 3, ELDER = 6, LUCKY = 3, FAST = .35, NEAR = 3, FEW = .5; // FEW：一次結好幾顆的作物，每顆各自突變，機率打對折，所以通常只有少數幾顆會變
 // 生長劑讓機率變幾倍（ELDER 是遠古生長劑）；LUCKY 是吃了好運料理的倍率；快長肥料讓剩下的時間少多少；營火要在幾格以內
 function nature(k, id, list, part, boost = 1) { // 過了一小段生長時間（part 是佔全部的幾成），看看有沒有突變。回傳 [新編號, 原因]
-  let why = '';
-  for (const n of list) for (const [type, p] of Object.entries(FACTORS[n].odds)) if (Math.random() < p * part * RATE * boost) { const next = add(k, id, type, type === 'shape' && Math.random() < .5 ? FACTORS[n].size : ''); if (next !== id) { id = next; why = n; } }
+  let why = ''; const mul = Object.assign({}, ...list.map(n => FACTORS[n].mul));
+  for (const n of list) for (const [type, p] of Object.entries(FACTORS[n].odds)) if (Math.random() < p * part * RATE * boost * (mul[type] || 1)) { const next = add(k, id, type, type === 'shape' && Math.random() < .5 ? FACTORS[n].size : ''); if (next !== id) { id = next; why = n; } }
   return [id, why];
 }
 const weigh = id => { const { s } = parse(id), [a, b] = s ? SIZE[s].w : [.85, 1.2]; return Math.round((a + Math.random() * (b - a)) * 100) / 100; };
@@ -220,11 +226,12 @@ function magic(im, g) { // 寒冰、烈焰、聖光：畫在作物外圍，可�
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     if (full(x, y)) { if (g.includes('ice') && ART.hash(x, y, 91) < .3) px(x, y, ART.hash(x, y, 92) < .4 ? 'rgba(255,255,255,.85)' : 'rgba(150,220,255,.75)'); continue; }
     const edge = full(x - 1, y) || full(x + 1, y) || full(x, y - 1) || full(x, y + 1); if (!edge) continue;
-    if (g.includes('fire')) px(x, y, y % 3 ? '#ff8a2a' : '#ffc94a'); else if (g.includes('ice')) px(x, y, (x + y) % 3 ? '#a8e4ff' : '#ffffff'); else px(x, y, '#fff3b0');
+    if (g.includes('fire')) px(x, y, y % 3 ? '#ff8a2a' : '#ffc94a'); else if (g.includes('ice')) px(x, y, (x + y) % 3 ? '#a8e4ff' : '#ffffff'); else if (g.includes('bolt')) px(x, y, (x + y) % 3 ? '#ffe14a' : '#8f74ff'); else px(x, y, '#fff3b0');
   }
   if (g.includes('ice')) for (let x = 0; x < w; x += 3) { let y = h - 1; while (y >= 0 && !full(x, y)) y--; if (y > first + 3 && y < h - 1) px(x, y + 1, '#d8f6ff', 1, 1 + x % 2); }
   if (g.includes('fire')) for (let x = PAD; x < w - PAD; x += 3) { const y = top(x); if (y < 0) continue; const n = 2 + Math.floor(ART.hash(x, 1, 93) * 4); px(x, y - n, '#ffc94a', 1, n); px(x - 1, y - n + 2, '#ff6a1f', 1, n - 1); px(x + 1, y - n + 2, '#ff6a1f', 1, n - 1); }
   if (g.includes('holy')) { const m = w >> 1, y = Math.max(1, first - 5), r = Math.max(4, Math.min(9, Math.round(im.width / 4))); px(m - r + 1, y - 1, '#ffe97a', r * 2 - 1); px(m - r + 1, y + 1, '#e8b830', r * 2 - 1); px(m - r, y, '#ffe97a'); px(m + r, y, '#ffe97a'); }
+  if (g.includes('bolt')) [[4, 0, 3], [3, 1, 3], [2, 2, 3], [1, 3, 5], [3, 4, 2], [2, 5, 2], [1, 6, 2], [1, 7, 1]].forEach(([a, b, n]) => { const x = w - 9 + a, y = Math.max(0, first - 5) + b; px(x - 1, y, '#4a2f9a', n + 2); px(x, y, b < 3 ? '#fffbd0' : '#ffe14a', n); }); // 右上角的閃電
   return cv;
 }
 function zoom(im, n) { if (n === 1) return im; const cv = canvas(Math.max(6, Math.round(im.width * n)), Math.max(6, Math.round(im.height * n))), q = cv.getContext('2d'); q.imageSmoothingEnabled = false; q.drawImage(im, 0, 0, cv.width, cv.height); return cv; }

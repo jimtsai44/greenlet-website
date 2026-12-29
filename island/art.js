@@ -510,7 +510,7 @@ function cells(x, y, sx, sy, s) { // 石塊紋理：回傳 [離邊緣, 石塊亂
   return [b - a, id, dy];
 }
 const hexes = {};
-function ground(X, Y, N, { type, water, coast, bridges }) {
+function ground(X, Y, N, { type, water, coast, bridges, snow = () => -1 }) {
   const M = 8, n = N + M * 2, G = 4, gw = n / G + 2, wa = new Float32Array(gw * gw), co = new Float32Array(gw * gw); // 距離每 4 像素算一次，中間內插
   for (let j = 0; j < gw; j++) for (let i = 0; i < gw; i++) { const x = (X - M + i * G) / 16, y = (Y - M + j * G) / 16, s = coast(x, y); co[j * gw + i] = s; wa[j * gw + i] = s < -6 ? s : water(x, y, s); }
   const mix = (a, i, j) => { i = Math.max(0, i); j = Math.max(0, j); const u = Math.floor(i / G), v = Math.floor(j / G), p = i / G - u, q = j / G - v, k = v * gw + u; return (a[k] * (1 - p) + a[k + 1] * p) * (1 - q) + (a[k + gw] * (1 - p) + a[k + gw + 1] * p) * q; };
@@ -535,8 +535,10 @@ function ground(X, Y, N, { type, water, coast, bridges }) {
           col = foam ? '#c9f0f6' : noise(wx / 16, y / 4, 5) > .7 ? c[1] : noise(wx / 20, y / 6, 6) > .64 ? c[2] : c[0];
         } else col = noise(x / 14, y / 5, 5) > .66 ? '#5aa2e4' : noise(x / 18, y / 7, 6) > .62 ? '#3a78cc' : '#4489d8';
       } else if (k === 'S') { const [e, id, v] = cells(x, y, 9, 7, 11); col = e < .13 ? '#6f6258' : v < -.28 ? '#cdbfa8' : ['#a3968a', '#b1a392', '#978b84', '#baab95'][Math.floor(id * 4)]; }
-      else if (k === 'C') { const [e, id, v] = cells(x, y, 12, 10, 21); col = e < .1 ? '#3d2a2b' : v < -.3 ? '#c99a56' : v < 0 ? '#a57840' : id > .5 ? '#87602f' : '#7a532d'; }
+      else if (k === 'C') { const [e, id, v] = cells(x, y, 12, 10, 21); col = snow(x / 16, y / 16) > -.06 ? (e < .1 ? '#3c4a68' : v < -.22 ? '#f4fafd' : v < 0 ? '#a9bdd4' : id > .5 ? '#8398b4' : '#72879f') : e < .1 ? '#3d2a2b' : v < -.3 ? '#c99a56' : v < 0 ? '#a57840' : id > .5 ? '#87602f' : '#7a532d'; }
       else if (k === 'D' || k === 'A') { const h = hash(x, y, 7), m = noise(x / 10, y / 10, 8), A = k === 'A'; col = A && sd < .55 && sd >= .3 && mix(co, i, j) < 1 ? '#dcb469' : h > .965 ? (A ? '#cf9f55' : '#b97a34') : h < .02 ? '#fbe29a' : m > .62 ? (A ? '#f6d88f' : '#e9b75c') : A ? '#eec977' : '#dfa84e'; }
+      else if (k === 'N') { const m = noise(x / 18, y / 11, 23), w = noise(x / 7, y / 5, 24), h = hash(x, y, 25); col = h > .988 ? '#b9d0e4' : h < .02 ? '#ffffff' : m > .62 ? '#ffffff' : m < .32 ? (w > .6 ? '#d3e3f0' : '#dfebf5') : w > .72 ? '#e2edf6' : '#eef5fa'; } // 雪地
+      else if (k === 'I') { const [e, id] = cells(x, y, 30, 22, 26), d2 = (x + y * 2) % 37, h = hash(x >> 2, y >> 2, 27); col = e < .035 ? '#e6f7fd' : d2 < 4 && h > .45 ? '#cdeefa' : id > .5 ? '#9fd6ee' : '#92cce8'; } // 結冰的湖
       else if (k === 'E') { // 沙漠：風吹出來的沙紋
         const w = Math.sin(y / 3.1 + Math.sin(x / 19) * 2.4 + noise(x / 24, y / 24, 18) * 9), m = noise(x / 22, y / 15, 19), h = hash(x, y, 20); col = h > .985 ? '#b9743a' : h < .012 ? '#ffe9b0' : w > .86 && m > .4 ? '#ffdc92' : w < -.9 && m > .4 ? '#d79a50' : m > .66 ? '#f3bf70' : m < .3 ? '#e2a65a' : '#ebb365';
       }
