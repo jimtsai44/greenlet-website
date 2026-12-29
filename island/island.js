@@ -1818,7 +1818,7 @@ function firstLot() { // 新玩家的房子：預設的位置被家人用了，�
 function openHelp() {
   const p = textContent => el('p', { textContent });
   open('怎麼玩', p('點地面就會走過去，電腦也能用方向鍵和空白鍵，滾輪可以調整遠近。'),
-    el('h2', { textContent: '手機和平板' }), p('左下角的搖桿可以控制走路，推得越多走得越快。走到東西旁邊，右下角的按鈕會變成「採收」「聊天」「砍樹」等，按下去就會做。點地面走路也可以。'), p('兩根手指可以縮放畫面。背包、合成、建造和地圖在動作按鈕上方的「選單」裡，點一下就會往上展開。成就、家人、玩法、聲音和畫面遠近在右上角的「設定」裡。'), ...(installed() ? [] : [button('怎麼加到主畫面', openInstall, { className: 'owned' })]),
+    el('h2', { textContent: '手機和平板' }), p('左下角的搖桿可以控制走路，推得越多走得越快。走到東西旁邊，右下角的按鈕會變成「採收」「聊天」「砍樹」等，按下去就會做。點地面走路也可以。'), p('兩根手指可以縮放畫面。背包、合成、建造和地圖在動作按鈕上方的「選單」裡，點一下就會往上展開。成就、家人、玩法、聲音和畫面遠近在右上角的「設定」裡。'), button('怎麼加到主畫面', openInstall, { className: 'owned' }),
     el('h2', { textContent: '建造' }), p('按「建造」可以蓋小屋和農田。每塊農田要 10 個木頭和 5 個石頭。第一塊小農田不用付島幣，之後小的 500$、中的 1000$、大的 2000$。第 4 塊的島幣是 2 倍、材料是 10 倍，第 5 塊是 4 倍和 20 倍，越後面越貴。最多 8 塊，自己選地點，之後隨時能搬或拆除。點小屋可以買造型、顏色和裝飾，慢慢佈置。'),
     el('h2', { textContent: '種田' }), p('種子在園藝店買，買好後點空的田地播種。作物照真實時間長大，最快 15 分鐘，關掉遊戲也會繼續長。'),
     p('點作物會替整塊田澆水，一次維持 6 小時。小塊地要澆 3 秒，中塊地 5 秒，大塊地 10 秒，圓圈跑滿才算澆好，中途走開會停下來。土乾的時候也會長，但要花兩倍時間。走到作物旁邊，對到的那一格會有框線，上面顯示名稱和還要多久。採收一次收一格；按住動作按鈕（電腦是空白鍵）一邊走，可以一路採收。草莓、番茄等作物收成後會留在田裡繼續結果，但有採收次數上限，用完那一格就會空出來。走到作物旁邊會顯示還可以採收幾次。果樹沒有上限。'),
@@ -2041,15 +2041,17 @@ let installEvent = null; addEventListener('beforeinstallprompt', e => { e.preven
 const installed = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 function openInstall() {
   const ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1), p = textContent => el('p', { textContent });
-  const steps = ios ? ['用 Safari 打開這個網頁。', '點「分享」按鈕（方框加向上箭頭）。', '往下找到「加入主畫面」，再點「加入」。'] : ['用 Chrome 打開這個網頁。', '點右上角的選單（三個點）。', '選「加到主畫面」或「安裝應用程式」。'];
+  const apple = ['用 Safari 打開這個網頁。', '點「分享」按鈕（方框加向上箭頭）。', '往下找到「加入主畫面」，再點「加入」。'], android = ['用 Chrome 打開這個網頁。', '點右上角的選單（三個點）。', '選「加到主畫面」或「安裝應用程式」。'], steps = ios ? apple : android;
+  const list = s => el('ol', {}, ...s.map(textContent => el('li', { textContent })));
+  if (installed()) return open('加到主畫面', p('已經加到主畫面了！你現在就是從主畫面的圖示打開的。'), p(`想教家人怎麼加，請他們打開 ${location.host}${location.pathname}，再照下面的步驟做。`), el('h2', { textContent: 'iPhone 和 iPad' }), list(apple), el('h2', { textContent: 'Android 手機和平板' }), list(android), p('如果是從 LINE 點開的，要先從右上角選單選「用其他瀏覽器開啟」。'));
   open('加到主畫面', p('加好之後，桌面會有「望月島」的圖示。從圖示打開就沒有網址列，畫面會比較大。'),
-    ...(installEvent ? [button('安裝望月島', async () => { const q = installEvent; installEvent = null; close(); try { await q.prompt(); } catch (e) { toast('沒有安裝成功，請從瀏覽器選單加入。'); } }, { className: 'wide' })] : [el('ol', {}, ...steps.map(textContent => el('li', { textContent })))]),
+    ...(installEvent ? [button('安裝望月島', async () => { const q = installEvent; installEvent = null; close(); try { await q.prompt(); } catch (e) { toast('沒有安裝成功，請從瀏覽器選單加入。'); } }, { className: 'wide' })] : [list(steps)]),
     p('如果是從 LINE 點開的，要先從右上角選單選「用其他瀏覽器開啟」。'), ...(ios ? [p('從圖示第一次打開時，要再登入一次。沒有帳號的話，在 Safari 裡玩過的進度可能不會帶過去。')] : []));
 }
 function openSet() { // 右上角的設定：平常比較少用的功能
   const item = (text, act) => button(text, act, { className: 'owned' }), prize = Object.values(TABS).flat().some(winnable), deeds = item('成就', () => openDeeds()); if (prize) { deeds.classList.add('dot'); deeds.setAttribute('aria-label', '成就，有獎勵可以領'); }
   const far = item('拉遠', () => { setZoom(zoom - 1); ends(); }), near = item('拉近', () => { setZoom(zoom + 1); ends(); }), ends = () => { far.disabled = zoomEnds[0]; near.disabled = zoomEnds[1]; }; ends();
-  open('設定', el('div', { className: 'grid two' }, deeds, item(USER ? '家人' : '登入', () => openNet()), item('玩法', openHelp), item(SFX.silent() ? '聲音：關' : '聲音', openSound), ...(installed() ? [] : [item('加到主畫面', openInstall)])),
+  open('設定', el('div', { className: 'grid two' }, deeds, item(USER ? '家人' : '登入', () => openNet()), item('玩法', openHelp), item(SFX.silent() ? '聲音：關' : '聲音', openSound), item('加到主畫面', openInstall)),
     el('p', { textContent: `島上現在是${CLOCK.night() ? '晚上' : '白天'}，再 ${duration(CLOCK.left())}${CLOCK.night() ? '天亮' : '天黑'}。` }), el('h2', { textContent: '畫面遠近' }), el('div', { className: 'grid two' }, far, near));
 }
 /* 選單在動作按鈕上方，點了往上展開 */
