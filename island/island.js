@@ -1,7 +1,7 @@
 (() => {
 'use strict';
 /* 剛更新的幾分鐘，瀏覽器可能拿到舊網頁配新程式，遊戲會停在一片藍色。版本不一樣就重新拿一次最新的。每次更新要和 index.html 的 ?v= 一起改 */
-const BUILD = '39';
+const BUILD = '40';
 if ((/[?&]v=(\d+)/.exec((document.currentScript || {}).src || '') || [])[1] !== BUILD || typeof L === 'undefined' || typeof ROOM === 'undefined') {
   let again = false; try { again = sessionStorage.getItem('island-fresh') !== BUILD; sessionStorage.setItem('island-fresh', BUILD); } catch (e) { again = false; }
   if (again) { location.replace(`${location.pathname}?fresh=${Date.now()}`); return; }
@@ -1633,7 +1633,7 @@ function finale(i) { const F = STORY.FINALE, end = i === F.say.length - 1; open(
 function openCraft() {
   const top = sheet.open && $('sheetTitle').textContent === L('合成') ? sheet.scrollTop : 0;
   const parts = [];
-  Object.entries(RECIPES).forEach(([group, { label, items }]) => {
+  ['tool', 'part', 'farm', 'place', 'charm'].forEach(group => { const { label, items } = RECIPES[group];
     parts.push(el('h2', { textContent: label }));
     Object.entries(items).forEach(([k, d]) => {
       const own = group === 'tool' ? S.tools[k] : d.max && owns(k) >= d.max, n = (group === 'part' ? S.mats[k] : S.goods[k]) || 0;
@@ -1676,9 +1676,8 @@ const button = (textContent, onclick, more) => el('button', { type: 'button', te
 function openBuild() {
   const pair = (...b) => el('div', { className: 'pair' }, ...b), room = S.fields.length < MAX_FIELDS;
   const land = MUT.FACTORS[landAt(me.x, me.y)], house = plain(L('小屋'), S.house ? L('搬到別的地方，裝飾會一起搬') : L('選一個喜歡的地方蓋房子'), button(S.house ? L('搬家') : L('蓋房子'), () => startBuild('house'), S.house ? { className: 'owned' } : {}));
-  const rows = [el('h2', { textContent: L('小屋') }), ...(S.house ? [plain(L('房子外觀'), L('換大小和顏色，自由擺放門窗、屋頂和裝飾'), button(L('佈置'), () => openDecor())), plain(L('房間裡'), L('進到家裡，擺家具、換地板和壁紙'), button(L('進屋'), goIndoors))] : []), house, el('p', { textContent: L`你站的地方是${land.name}，作物容易變成：${land.easy}。` }), el('h2', { textContent: L`農田 ${S.fields.length} / ${MAX_FIELDS}` })];
-  if (room) rows.push(el('p', { textContent: L`第 ${S.fields.length + 1} 塊需要${needText(fieldCost())}。${S.fields.length ? L('還要付島幣。') : L('第一塊小農田不用付島幣。')}${fieldStep() ? L`這塊的島幣是 ${fieldStep() * 2} 倍，材料是 ${fieldStep() * 10} 倍。` : L('從第 4 塊開始會變貴。')}` }),
-    ...SIZES.map(([name, w, h]) => { const coins = fieldCoins(w); return plain(L`新的${name}農田`, L`${w} × ${h}，可以種 ${w * h} 株。${coins ? L`材料加 ${coins}$` : L('只要材料')}`, tone(button(coins ? L`建造 ${coins}$` : L('建造'), () => { if (!lacking(L`蓋${name}農田`, fieldCost(), coins)) startBuild('field', S.fields.length, [w, h]); }), enough(fieldCost(), coins))); }));
+  const rows = [el('h2', { textContent: L('小屋') }), house, el('p', { textContent: L`你站的地方是${land.name}，作物容易變成：${land.easy}。` }), el('h2', { textContent: L`已有 ${S.fields.length} 塊田` })];
+  rows.push(...room ? SIZES.map(([name, w, h]) => { const coins = fieldCoins(w); return plain(L`新的${name}農田`, L`${w} × ${h}，可以種 ${w * h} 株。需要${needText(fieldCost()) + (coins ? L('、') + L`${coins} 島幣` : '')}`, tone(button(L('建造'), () => { if (!lacking(L`蓋${name}農田`, fieldCost(), coins)) startBuild('field', S.fields.length, [w, h]); }), enough(fieldCost(), coins))); }) : [el('p', { textContent: L`最多 ${MAX_FIELDS} 塊，不能再蓋了。` })]);
   S.fields.forEach((f, i) => {
     const n = f.plots.filter(Boolean).length, btns = [button(L('搬移'), () => startBuild('field', i))];
     if (n) btns.push(button(L('清空作物'), e => { const b = e.currentTarget; if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = L('確定清空？'); return; } f.plots.fill(null); save(); openBuild(); toast(L('這塊田清空了，可以重新播種。')); }, { className: 'owned' }));
@@ -1848,12 +1847,13 @@ function openBag() {
   open(L('背包'), ...(on.length ? [el('p', { textContent: on.map(k => L`${LIFE.BOOST[k]}：還有 ${duration(S.boost[k] - Date.now())}`).join(L('。')) })] : []),
     ...(goods.length ? [el('h2', { textContent: L('做好的物品') }), ...goods.map(k => row(k, `${nameOf(k)} × ${S.goods[k]}`, CRAFT.has('charm', k) ? GOODS[k].note : CRAFT.has('place', k) ? L('可以擺在島上') : GOODS[k].note, useBtn(nameOf(k), () => CRAFT.has('place', k) ? placeNew(k) : has(BREW, k) ? useBrew(k) : useSprinkler())))] : []),
     ...(S.carry.length ? [el('h2', { textContent: L('帶在身上的花盆') }), ...S.carry.map((q, i) => row(oddOnes(q.p).length ? 'm:' + oddOnes(q.p)[0] : q.p.k, plantName(q.p), ripe(q.p, q.wet) ? L('已經成熟了') : L`還要 ${duration(timeLeft(q.p, q.wet))}`, useBtn(plantName(q.p), () => S.things.length >= MAX_THINGS ? toast(L`最多擺 ${MAX_THINGS} 個，先收一些起來吧。`) : startBuild('item', null, 'pot', undefined, i), true)))] : []),
-    ...(meals.length ? [el('h2', { textContent: L('食物') }), ...meals.map(k => row(k, `${nameOf(k)} × ${S.bag[k]}`, L`${EATS[k].boost.map(b => LIFE.BOOST[b]).join(L('、'))}，${EATS[k].mins} 分鐘`, useBtn(nameOf(k), () => eat(k))))] : []),
-    ...(raw.length ? [el('h2', { textContent: L('蛋、牛奶和魚') }), ...raw.map(k => row(k, `${nameOf(k)} × ${S.bag[k]}`, L`食物店收購，每個 ${LIFE.ALL[k].price} 島幣`))] : []),
-    ...(S.special.length ? [el('h2', { textContent: L`特殊作物 ${S.special.length} / ${MAX_SPECIAL}` }), ...S.special.map((q, i) => row('m:' + q.m, MUT.name(q.m), MUT.kilos(q.m, q.g), useBtn(MUT.name(q.m), () => placeSpecial(i), true)))] : []),
-    ...(Object.keys(S.mut).length ? [el('h2', { textContent: L('突變種子') }), ...Object.keys(S.mut).map(id => { const { k } = MUT.parse(id), t = has(TREES, k), n = MUT.name(id) + (t ? L('樹苗') : L('種子')); return row('m:' + id, `${n} × ${S.mut[id]}`, t ? L('種在草地上，要 3 × 3 格') : L('種在空的田地'), useBtn(n, t ? () => plantTree(k, id) : goPlant)); })] : []),
     el('h2', { textContent: L('種子') }), ...(seeds.length ? seeds.map(k => row('seed_' + k, `${ITEMS[k].name}${has(TREES, k) ? L('樹苗') : L('種子')} × ${S.seeds[k]}`, has(TREES, k) ? L('種在草地上，要 3 × 3 格') : L('種在空的田地'), useBtn(ITEMS[k].name + (has(TREES, k) ? L('樹苗') : L('種子')), has(TREES, k) ? () => plantTree(k) : goPlant))) : [el('p', { textContent: L('沒有種子了，去園藝店買吧。') })]),
-    el('h2', { textContent: L('材料和工具') }), ...(mats.length + tools.length ? [...mats.map(k => row(k, `${nameOf(k)} × ${S.mats[k]}`, (RES[k] || CRAFT.EXTRA[k]) ? L`來自${(RES[k] || CRAFT.EXTRA[k]).from}` : L('加工材料'))), ...tools.map(k => row(k, nameOf(k), GOODS[k].note))] : [el('p', { textContent: L('點島上的樹、石頭、沙堆和礦石就能採集。') })]), el('h2', { textContent: L('收成') }), ...(have.length ? have.map(k => row(k, `${ITEMS[k].name} × ${S.bag[k]}`, L`每個可賣 ${ITEMS[k].price} 島幣`)) : [el('p', { textContent: L('目前是空的，去收成吧！') })])); showStock();
+    ...(Object.keys(S.mut).length ? [el('h2', { textContent: L('突變種子') }), ...Object.keys(S.mut).map(id => { const { k } = MUT.parse(id), t = has(TREES, k), n = MUT.name(id) + (t ? L('樹苗') : L('種子')); return row('m:' + id, `${n} × ${S.mut[id]}`, t ? L('種在草地上，要 3 × 3 格') : L('種在空的田地'), useBtn(n, t ? () => plantTree(k, id) : goPlant)); })] : []),
+    ...(S.special.length ? [el('h2', { textContent: L`特殊作物 ${S.special.length} / ${MAX_SPECIAL}` }), ...S.special.map((q, i) => row('m:' + q.m, MUT.name(q.m), MUT.kilos(q.m, q.g), useBtn(MUT.name(q.m), () => placeSpecial(i), true)))] : []),
+    el('h2', { textContent: L('材料和工具') }), ...(mats.length + tools.length ? [...mats.map(k => row(k, `${nameOf(k)} × ${S.mats[k]}`, (RES[k] || CRAFT.EXTRA[k]) ? L`來自${(RES[k] || CRAFT.EXTRA[k]).from}` : L('加工材料'))), ...tools.map(k => row(k, nameOf(k), GOODS[k].note))] : [el('p', { textContent: L('點島上的樹、石頭、沙堆和礦石就能採集。') })]),
+    el('h2', { textContent: L('收成') }), ...(have.length ? have.map(k => row(k, `${ITEMS[k].name} × ${S.bag[k]}`, L`每個可賣 ${ITEMS[k].price} 島幣`)) : [el('p', { textContent: L('目前是空的，去收成吧！') })]),
+    ...(raw.length ? [el('h2', { textContent: L('蛋、牛奶和魚') }), ...raw.map(k => row(k, `${nameOf(k)} × ${S.bag[k]}`, L`食物店收購，每個 ${LIFE.ALL[k].price} 島幣`))] : []),
+    ...(meals.length ? [el('h2', { textContent: L('食物') }), ...meals.map(k => row(k, `${nameOf(k)} × ${S.bag[k]}`, L`${EATS[k].boost.map(b => LIFE.BOOST[b]).join(L('、'))}，${EATS[k].mins} 分鐘`, useBtn(nameOf(k), () => eat(k))))] : [])); showStock();
 }
 /* ---------- 成就：達到目標就能領獎勵，從右上角的齒輪「設定」打開 ---------- */
 const total = set => Object.keys(set).reduce((a, k) => a + (S.found[k] || 0), 0), kinds = set => Object.keys(set).filter(k => S.found[k]).length, st$ = k => S.stat[k] || 0;
@@ -1960,7 +1960,7 @@ function openHelp() {
   const p = textContent => el('p', { textContent });
   open(L('怎麼玩'), p(L('點地面就會走過去，電腦也能用方向鍵和空白鍵，滾輪可以調整遠近。')),
     el('h2', { textContent: L('手機和平板') }), p(L('左下角的搖桿可以控制走路，推得越多走得越快。走到東西旁邊，右下角的按鈕會變成「採收」「聊天」「砍樹」等，按下去就會做。點地面走路也可以。')), p(L('兩根手指可以縮放畫面。背包、合成、建造和地圖在動作按鈕上方的「選單」裡，點一下就會往上展開。成就、家人、玩法、聲音和畫面遠近在右上角的齒輪「設定」裡。')), button(L('怎麼加到主畫面'), openInstall, { className: 'owned' }),
-    el('h2', { textContent: L('建造') }), p(L('按「建造」可以蓋小屋和農田。每塊農田要 10 個木頭和 5 個石頭。第一塊小農田不用付島幣，之後小的 500$、中的 1000$、大的 2000$。第 4 塊的島幣是 2 倍、材料是 10 倍，第 5 塊是 4 倍和 20 倍，越後面越貴。最多 8 塊，自己選地點，之後隨時能搬或拆除。點小屋可以買造型、顏色和裝飾，慢慢佈置。')),
+    el('h2', { textContent: L('建造') }), p(L('按「建造」可以蓋小屋和農田。每塊農田要 10 個木頭和 5 個石頭。第一塊小農田不用付島幣，之後小的 500$、中的 1000$、大的 2000$。第 4 塊的島幣是 2 倍、材料是 10 倍，第 5 塊是 4 倍和 20 倍，越後面越貴。最多 8 塊，自己選地點，之後隨時能搬或拆除。進到小屋裡按「佈置」，可以買家具、造型和裝飾。')),
     el('h2', { textContent: L('種田') }), p(L('種子在園藝店買，買好後點空的田地播種。作物照真實時間長大，最快 15 分鐘，關掉遊戲也會繼續長。')),
     p(L('點作物會替整塊田澆水，一次維持 6 小時。小塊地要澆 3 秒，中塊地 5 秒，大塊地 10 秒，圓圈跑滿才算澆好，中途走開會停下來。土乾的時候也會長，但要花兩倍時間。走到作物旁邊，對到的那一格會有框線，上面顯示名稱和還要多久。採收一次收一格；按住動作按鈕（電腦是空白鍵）一邊走，可以一路採收。草莓、番茄等作物收成後會留在田裡繼續結果，但有採收次數上限，用完那一格就會空出來。走到作物旁邊會顯示還可以採收幾次。果樹沒有上限。')),
     el('h2', { textContent: L('偷摘家人的作物') }), p(L('點家人的田，如果有成熟的作物，可以選「偷摘 1 株」。會隨機摘走那塊田裡的一株，整株的收成都歸你。每天可以偷每位家人 1 株，對方離線也可以，不過對方會收到通知。會一直結果的作物，被偷後會重新結果，也會用掉一次採收次數。')),
@@ -1979,7 +1979,7 @@ function openHelp() {
     el('h2', { textContent: L('花盆和突變道具') }), p(L('在「合成」做「培育花盆」，草地、沙灘、沙漠和雪地都能放，每人最多 12 個，每個種 1 株。放在水邊容易變形和變成彩虹，放在沙漠容易變成烈焰和金，放在雪地容易變成寒冰和銀。')), p(L('澆過水後點花盆裡的作物，可以搬到別的地方，或帶在身上再從背包放下。田裡還在長的作物，也能挖進花盆帶走。帶在身上時會繼續長，但不會突變。')), p(L('突變道具要放在作物旁邊，只對周圍 1 格有效，例如冰晶座帶來寒冰，避雷針會把雷引過來。放在農田邊時，只有靠近的那幾株有效。做道具要付島幣，還要稀有的作物和難釣的魚。')),
     el('h2', { textContent: L('配種和組合') }), p(L('兩株同一種作物種在隔壁，而且都成熟、突變不一樣時，採收其中一株，有 15% 機率掉「混合種子」，同時帶有兩邊的突變。旁邊有蜜蜂箱，機率變成 2 倍。兩個花盆緊靠在一起也能配種，花盆和隔壁田裡的作物也可以。相鄰的果樹也行。')), p(L('同時有特別的幾種突變，會變成「組合」，有專屬的名字和外觀，價格也更高。湊出來的組合會記在成就的「組合」裡。')),
     el('h2', { textContent: L('釣魚') }), p(L('2 個羊毛可以合成 1 條繩子，再用 2 條繩子和 10 個木頭合成釣竿。走到水邊點一下水面就會拋竿，看到「！」時再點一下畫面。西邊長堤上的阿海可以教你，還會借你竿子練習。海裡和河裡的魚不一樣，有些晚上才有。')), p(L('一共有 30 種漁獲。海裡有礁岩、漩渦、海草和沈船，把竿子拋到那裡，釣到的魚都不一樣。地圖上看得到位置，「成就」的「魚類」會寫每種魚在哪裡。東南邊的漁港有漁市場，收購漁獲的價錢比食物店多兩成，每天還有一種收兩倍。')), p(L('在營火旁邊，有些漁獲可以做成特別的肥料：河豚讓作物變大，獅子魚帶來烈焰，電鰻帶來金和銀，安康魚帶來聖光。焗烤龍蝦、海鮮燉飯等料理，吃了之後作物比較容易突變。')),
-    el('h2', { textContent: L('佈置小屋') }), p(L('走到自己的門口，點一下房子就會進屋。按「佈置」可以買家具、換地板和壁紙。買好的家具直接拖到喜歡的位置，也能轉向或收起來。椅子可以坐，床可以躺，爐台可以做料理，魚缸可以養釣到的魚。桌上和櫃子上可以放檯燈、花瓶和作物。走到門口就會出去。')), p(L('點家人的房子可以進去參觀，他們不在線上也可以。不想讓人進來，就在「佈置」裡鎖門。')), p(L('要換外面的樣子，按「建造」，最上面就是「房子外觀」；在家裡按「佈置」，也能切換到「房子外觀」。房子有大、中、小三種，房間也會跟著變大。屋頂、樓層、門窗、牆飾和院子裡的東西都可以買，要付島幣和材料，買好後用手指或滑鼠拖到喜歡的位置，也能換顏色、換前後順序或收起來。收成的作物也能擺在房子上。')),
+    el('h2', { textContent: L('佈置小屋') }), p(L('走到自己的門口，點一下房子就會進屋。按「佈置」可以買家具、換地板和壁紙。買好的家具直接拖到喜歡的位置，也能轉向或收起來。椅子可以坐，床可以躺，爐台可以做料理，魚缸可以養釣到的魚。桌上和櫃子上可以放檯燈、花瓶和作物。走到門口就會出去。')), p(L('點家人的房子可以進去參觀，他們不在線上也可以。不想讓人進來，就在「佈置」裡鎖門。')), p(L('要換外面的樣子，先進到家裡按「佈置」，再切換到「房子外觀」。房子有大、中、小三種，房間也會跟著變大。屋頂、樓層、門窗、牆飾和院子裡的東西都可以買，要付島幣和材料，買好後用手指或滑鼠拖到喜歡的位置，也能換顏色、換前後順序或收起來。收成的作物也能擺在房子上。')),
     el('h2', { textContent: L('擺攤') }), p(L('在「合成」做一個攤位，從背包點「使用」擺在島上，每人限 1 攤。點自己的攤位可以上架 6 份東西，自己訂價錢。家人點你的攤位就能買，你不在線上也會繼續賣。村民不會買攤位的東西。')),
     el('h2', { textContent: L('椅子和城堡') }), p(L('點島上的長椅就能坐下，走動就會站起來。東邊有一座城堡，可以走進大廳，王座也能坐。廚師胡椒每天會用好價錢收一樣東西，榮譽牆上看得到全家的成就。')), p(L`名字和裝扮只有第一次免費，可以選基礎的。之後要換基礎的裝扮，到城堡大廳找管家阿福，改一樣 ${BASE}$，一次最多 ${BASE_MAX}$。改名字也找阿福，每次 ${RENAME}$。特別的裝扮找裁縫彩線，要付島幣和突變作物，例如貓耳朵要貓耳作物。做好的可以一直換回來，每次 ${WEAR_FEE}$。`),
     el('h2', { textContent: L('果樹') }), p(L('在園藝店買樹苗，再按「建造」選地點。果樹可以種在任何草地上，每棵要 3 × 3 格，最多 20 棵。種一次就能一直收成，也能搬移或收回。')),
