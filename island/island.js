@@ -1,7 +1,7 @@
 (() => {
 'use strict';
 /* 剛更新的幾分鐘，瀏覽器可能拿到舊網頁配新程式，遊戲會停在一片藍色。版本不一樣就重新拿一次最新的。每次更新要和 index.html 的 ?v= 一起改 */
-const BUILD = '37';
+const BUILD = '38';
 if ((/[?&]v=(\d+)/.exec((document.currentScript || {}).src || '') || [])[1] !== BUILD || typeof L === 'undefined' || typeof ROOM === 'undefined') {
   let again = false; try { again = sessionStorage.getItem('island-fresh') !== BUILD; sessionStorage.setItem('island-fresh', BUILD); } catch (e) { again = false; }
   if (again) { location.replace(`${location.pathname}?fresh=${Date.now()}`); return; }
@@ -922,7 +922,7 @@ function meet(id, d, t = Date.now()) { // 別人傳來的資料一律檢查過�
 }
 function place(id, d) { // 家人的位置
   if (!d || typeof d !== 'object') return; places.set(id, d); const f = friends.get(id); if (!f) return;
-  const room = f.on && typeof d.in === 'string' && d.in.length < 129 ? d.in : '', rx = num(d.rx, 0, 40, 0), ry = num(d.ry, 0, 40, 0); if (room && f.inn !== room) f.room = { x: rx, y: ry, phase: 0 }; f.inn = room; if (room) Object.assign(f.room, { tx: rx, ty: ry, sit: d.rs === true, dir: ['up', 'down', 'left', 'right'].includes(d.rd) ? d.rd : 'down' });
+  const room = f.on && typeof d.in === 'string' && d.in.length < 129 ? d.in : '', rx = num(d.rx, 0, 40, 0), ry = num(d.ry, 0, 2000, 0); if (room && f.inn !== room) f.room = { x: rx, y: ry, phase: 0 }; f.inn = room; if (room) Object.assign(f.room, { tx: rx, ty: ry, sit: d.rs === true, dir: ['up', 'down', 'left', 'right'].includes(d.rd) ? d.rd : 'down' });
   f.tx = num(d.x, X0, X0 + W, f.x); f.ty = num(d.y, Y0, Y0 + H, f.y); if (['up', 'down', 'left', 'right'].includes(d.dir)) f.tdir = d.dir; if (f.roam && !f.on) return; f.sit = f.on && d.sit === true;
   const [a, b] = Array.isArray(d.fish) ? d.fish : []; f.fish = f.on && num(a, f.tx - 5, f.tx + 5, null) !== null && num(b, f.ty - 5, f.ty + 5, null) !== null ? { x: a, y: b } : null; station(id);
 }
@@ -1971,7 +1971,7 @@ function openHelp() {
     el('h2', { textContent: L('雪地高原') }), p(L('島的左上角是雪地高原，有積雪的松樹、冰晶、冰屋和結冰的湖，湖面可以走上去。這裡不會下雨，別的地方下雨時，這裡會下雪。也可以在雪地上蓋房子和農田。半圓形的冰屋是寒帶作物研究所，除了收購突變作物，也賣稀有以上的種子，傳說以上的種子進貨機率是園藝店的 2 倍。')),
     el('h2', { textContent: L('旅行商人') }), p(L('旅行商人沙沙會牽著駱駝在島上走，每 30 分鐘換一個地方，打開地圖就能找到他。他賣 5 種隨機的突變種子，每樣只有 1 個，換地方時也會換一批貨。買到的種子在背包裡，播種時就能選。')),
     el('h2', { textContent: L('野生動物') }), p(L('草地上住著袋鼠，走過去就能摸摸。沙漠裡偶爾會出現駱駝，過一陣子就會離開。奇異鳥很少出現，聽到牠的叫聲時，照著提示的地方去找，牠 20 分鐘後就會離開。')),
-    el('h2', { textContent: L('突變作物') }), p(L('作物長大的過程中，會受環境影響而突變：變色、變形、銀、金、彩虹、寒冰、烈焰、聖光、轟雷。每種作物有 21 種突變，同一株可以一直疊加，從第 2 種開始，每多一種價錢就翻一倍。')), p(L('果樹，還有草莓、番茄這類會一直結果的作物，一次會結好幾顆，每顆各自突變，通常只有一兩顆會變，也可能都沒有。收成後會重新長一批。')), p(L('大晴天容易變色，常下雨容易變形，打雷可能變成銀、金或聖光，晚上可能變成寒冰，忘記澆水可能變迷你，旁邊放營火可能變成烈焰。加不同的肥料和生長劑，機會更大。')), p(L('種在哪裡也有差別。草原容易變色；沙漠容易變成烈焰和金；雪原容易變成寒冰和銀；離水 3 格以內的水邊，容易變形和變成彩虹。按「建造」會寫出你站的地方是哪一種地形。')), p(L('收成一般作物，有 10% 機率掉出隨機的突變種子。收成突變作物，有 10% 機率掉出同樣突變的種子，種下去還能繼續疊加。溫室裡的蔬果研究所和雪地上的寒帶作物研究所會收購突變作物，也可以擺在島上當裝飾。')), p(L('賣給研究所的突變作物會記在溫室裡蔬果研究所的「圖鑑」，寫著重量、最高的收購價和種植者，還有每個人佔有幾種的排名。雪地上的寒帶作物研究所可以進去參觀，每一種突變展出收購價最高的那一顆，走近就會顯示名稱和種植者。')),
+    el('h2', { textContent: L('突變作物') }), p(L('作物長大的過程中，會受環境影響而突變：變色、變形、銀、金、彩虹、寒冰、烈焰、聖光、轟雷。每種作物有 21 種突變，同一株可以一直疊加，從第 2 種開始，每多一種價錢就翻一倍。')), p(L('果樹，還有草莓、番茄這類會一直結果的作物，一次會結好幾顆，每顆各自突變，通常只有一兩顆會變，也可能都沒有。收成後會重新長一批。')), p(L('大晴天容易變色，常下雨容易變形，打雷可能變成銀、金或聖光，晚上可能變成寒冰，忘記澆水可能變迷你，旁邊放營火可能變成烈焰。加不同的肥料和生長劑，機會更大。')), p(L('種在哪裡也有差別。草原容易變色；沙漠容易變成烈焰和金；雪原容易變成寒冰和銀；離水 3 格以內的水邊，容易變形和變成彩虹。按「建造」會寫出你站的地方是哪一種地形。')), p(L('收成一般作物，有 10% 機率掉出隨機的突變種子。收成突變作物，有 10% 機率掉出同樣突變的種子，種下去還能繼續疊加。溫室裡的蔬果研究所和雪地上的寒帶作物研究所會收購突變作物，也可以擺在島上當裝飾。')), p(L('賣給研究所的突變作物會記在溫室裡蔬果研究所的「圖鑑」，寫著重量、最高的收購價和種植者，還有每個人佔有幾種的排名。雪地上的寒帶作物研究所可以進去參觀，裡面是一條長廊，同一種作物放在同一區，每一種突變展出收購價最高的那一顆，走近就會顯示名稱和種植者。走到最裡面，可以看到最高價的前三名。')),
     el('h2', { textContent: L('營火') }), p(L('在「合成」做一座營火，擺在島上。點營火可以烤魚、做派，也能調配肥料和突變生長劑。料理吃了有幫助，也能拿去食物店賣；肥料一份可以用在一整塊田。')),
     el('h2', { textContent: L('成就') }), p(L('成就在右上角的齒輪「設定」裡。種田、突變、釣魚和島上生活都有目標，達到目標就能領獎勵。作物和魚類圖鑑也在裡面。有獎勵可以領的時候，右上角的齒輪「設定」會有紅點。')),
     el('h2', { textContent: L('採集和合成') }), p(L('點樹、石頭、沙灘上的沙堆和有橘色亮點的礦石，可以採到木頭、石頭、沙和金屬。砍樹要 3 秒，敲石頭和挖礦要 5 秒，圓圈跑滿就完成，中途走開會停下來。採過的地方，過一陣子會長回來。')), p(L('按「合成」做工具、玻璃、灑水器和擺設。先做石斧和十字鎬，採得比較快；有十字鎬才能採金屬。')),
@@ -2200,10 +2200,8 @@ const ro = { x: 0, y: 0, dir: 'up', phase: 0, path: [], then: null, sit: false, 
 const deedCount = () => Object.values(S.claim).reduce((a, n) => a + n, 0);
 let museum = null; // 展示室算好的內容，有新的突變作物時清掉重算
 const bestLab = () => { const out = new Map(); labBook(true).forEach(q => { if (!out.has(q.m)) out.set(q.m, q); }); return [...out.values()]; }; // 每一種突變只留最高價的那一顆
-function labRoom() { // 冰屋的第 inside.lab 個展廳
-  if (!museum) museum = { list: bestLab(), rooms: {} }; const all = Math.max(1, Math.ceil(museum.list.length / ROOM.SHOW)), n = inside.lab = Math.min(inside.lab, all); museum.all = all;
-  return museum.rooms[n] = museum.rooms[n] || ROOM.museum(museum.list.slice((n - 1) * ROOM.SHOW, n * ROOM.SHOW), n > 1, n < all);
-}
+const labRoom = () => museum = museum || ROOM.museum(bestLab(), Object.keys(ITEMS), q => MUT.parse(q.m).k); // 冰屋的展示長廊
+const inView = q => !inside.lab || Math.abs(q.y - cam.y) < low.height / 32 + 6; // 長廊很長，只算畫面附近的
 const inner = () => inside.lab ? labRoom() : inside.hall ? ROOM.HALL : inside.id ? friends.get(inside.id).inner : S.inner;
 const myRoom = () => !!inside && !inside.hall && !inside.lab && !inside.id;
 const CREW = [ // 城堡裡的人
@@ -2213,10 +2211,11 @@ const CREW = [ // 城堡裡的人
 ];
 const TALES = [L('《海的另一邊》：「船長說，只要記得回家的路，走多遠都不算遠。」'), L('《月亮麵包店》：「半夜開門的麵包店，只賣圓圓的麵包。」'), L('《怎麼種出大南瓜》：「秘訣第一條：每天跟它說早安。」'), L('《貓頭鷹偵探》：「犯人把腳印留在了雪地上。」'), L('《望月島的故事》：「很久以前，月亮掉進海裡，浮起來就變成了一座島。」'), L('《一百種湯》：「第七十三種：什麼都沒有的時候，先煮一鍋熱水。」')];
 const crew = () => inside.hall ? CREW : inside.lab ? [{ name: L('冰博士'), kind: 'polar', x: inside.room.keeper[0], y: inside.room.keeper[1], act: () => openMenu('snowlab') }] : [];
-const LABS = '#lab'; // 展廳的編號是 #lab1、#lab2……
-function enterLab(n = 1, from = 0) { // 進第 n 個展廳。from：1 從上一間走過來，-1 從下一間走回來
-  if (sheet.open) close(); museum = null; inside = { key: LABS + n, id: '', hall: false, lab: n, at: performance.now() }; inside.room = labRoom(); inside.key = LABS + inside.lab;
-  stepIn(museum.all > 1 ? L`寒帶作物研究所 ${inside.lab}/${museum.all}` : L('寒帶作物研究所')); if (from) Object.assign(ro, { x: from > 0 ? 1 : 17, y: .6, dir: 'down' }); cam.x = ro.x; cam.y = ro.y;
+function enterLab() {
+  if (sheet.open) close(); museum = null; inside = { key: '#long', id: '', hall: false, lab: true, at: performance.now() }; inside.room = labRoom(); stepIn(L('寒帶作物研究所'));
+}
+function lengthen() { // 有新的突變作物，長廊變長或變短：門口不動，人跟著門口算位置
+  const next = labRoom(), d = next.h - inside.room.h; inside.room = next; if (d) { ro.y += d; cam.y += d; ro.path.forEach(p => { p.y += d; }); ro.then = null; if (ro.back) ro.back.y += d; }
 }
 function enterRoom(id = '') { // id：家人的帳號、'castle'，空的就是自己家
   const hall = id === 'castle', f = !hall && id ? friends.get(id) : null;
@@ -2252,13 +2251,13 @@ const gapTo = ([x, y, w, h]) => Math.hypot(Math.max(x - ro.x, 0, ro.x - x - w), 
 function useItem(q) {
   const k = q.k, owner = inside.id && friends.get(inside.id), h = Math.floor(CLOCK.hour()), d = ROOM.def(q); if (d.seat || d.bed) return sitRoom(q);
   if (k === 'wardrobe' || k === 'mirror') return openMirror(); if (k === 'stove') return openFire(); if (k === 'tank') return owner ? toast(q.f.length ? L`${owner.name}養了${q.f.map(nameOf).join(L('、'))}。` : L('魚缸裡還沒有魚。')) : openTank(q);
-  if (k === 'trophy') return owner ? toast(L`${owner.name}領過 ${owner.deed} 個成就獎勵。`) : openDeeds(); if (k === 'honor') return openHonor(); if (k === 'iceprev' || k === 'icenext') return enterLab(inside.lab + (k === 'icenext' ? 1 : -1), k === 'icenext' ? 1 : -1);
+  if (k === 'trophy') return owner ? toast(L`${owner.name}領過 ${owner.deed} 個成就獎勵。`) : openDeeds(); if (k === 'honor') return openHonor();
   if (k === 'fridge') return inside.hall ? toast(L('冰箱裡塞滿了今天要用的食材。')) : openBag(); if (k === 'piano') { SFX.play('piano'); return float(q.x + 1, q.y - 1.4, '♪'); } if (k === 'sink') { SFX.play('water'); return toast(L('手洗乾淨了！')); }
   if (k === 'clock') return toast(L`島上現在是${h < 5 || h >= 19 ? L('晚上') : h < 11 ? L('早上') : h < 14 ? L('中午') : L('下午')} ${(h + 11) % 12 + 1} 點，再 ${duration(CLOCK.left())}${CLOCK.night() ? L('天亮') : L('天黑')}。`);
   if (k === 'armor') return toast(L('盔甲擦得很亮，照得出自己的臉。')); if (d.use === L('看書')) return toast(one(TALES));
 }
 function roomTargets() {
-  const out = [], list = inner().items; mates().forEach(({ id, f, p }) => out.push({ rect: [p.x - .3, p.y - .3, .6, .6], hit: [p.x - .6, p.y - 1.5, p.x + .6, p.y + .5], z: p.y + .5, verb: L('互動'), act: () => openFriend(id) }));
+  const out = [], list = inner().items.filter(inView); mates().forEach(({ id, f, p }) => out.push({ rect: [p.x - .3, p.y - .3, .6, .6], hit: [p.x - .6, p.y - 1.5, p.x + .6, p.y + .5], z: p.y + .5, verb: L('互動'), act: () => openFriend(id) }));
   crew().forEach(v => out.push({ rect: [v.x - .4, v.y - .4, .8, .8], hit: [v.x - .6, v.y - 1.5, v.x + .6, v.y + .5], z: v.y + .5, verb: L('聊天'), act: v.act }));
   list.forEach(q => { const d = ROOM.def(q); if (inside.lab && q.m) { const b = drawBox(q, list); return out.push({ rect: [q.x, q.y, 1, 1], hit: [Math.min(b[0], q.x), b[1], Math.max(b[2], q.x + 1), q.y + 1], z: q.y + 1, verb: L('看看'), show: q, act: () => openExhibit(q) }); } if (!d.use && !d.seat && !d.bed) return; const wall = ROOM.layer(q) === 'wall', b = drawBox(q, list); out.push({ rect: wall ? [q.x, 0, d.w, 0] : [q.x, q.y, d.w, d.d], wall, hit: b, z: b[3], verb: d.use || (d.bed ? L('躺下') : L('坐下')), act: () => useItem(q) }); });
   return out;
@@ -2272,14 +2271,14 @@ const exitNear = () => Math.abs(ro.x - inside.room.door) < 1.1 && ro.y > inside.
 function roomAct() { if (ro.sit) return standUp(); const t = roomNear(); if (t) { ro.path = []; ro.then = null; turnTo(t.rect); t.act(); } else if (exitNear()) leaveRoom(); }
 function turnTo([x, y, w, h]) { const dx = x + w / 2 - ro.x, dy = y + h / 2 - ro.y; ro.dir = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : (dy < 0 ? 'up' : 'down'); }
 function roomTap(x, y) {
-  const { room } = inside, list = inner().items, t = roomTargets().filter(({ hit: h }) => x >= h[0] && x <= h[2] && y >= h[1] && y <= h[3]).sort((a, b) => b.z - a.z)[0]; standUp();
+  const { room } = inside, list = inner().items.filter(inView), t = roomTargets().filter(({ hit: h }) => x >= h[0] && x <= h[2] && y >= h[1] && y <= h[3]).sort((a, b) => b.z - a.z)[0]; standUp();
   if (!t && y > room.h && Math.abs(x - room.door) < 1.4) { ro.path = ROOM.path(room, list, ro, room.door, room.h - .5); ro.then = { rect: [room.door, room.h, 0, 0], door: true, act: leaveRoom }; return; }
   if (!t) { ro.then = null; ro.path = ROOM.path(room, list, ro, x, Math.max(.1, y)); return; }
   const [a, b, w, h] = t.rect; ro.path = gapTo(t.rect) < .75 ? [] : ROOM.path(room, list, ro, Math.max(a, Math.min(a + w, ro.x)), t.wall ? .5 : b + h + .3); ro.then = t;
 }
 function updateRoom(dt) {
   const own = inside.id ? friends.get(inside.id) : null; if (inside.id && (!own || !own.inner || !own.house || own.inner.lock)) { leaveRoom(); return toast(own && own.inner && own.inner.lock ? L`${own.name}把門鎖起來了。` : L('這間房子現在不能參觀了。')); }
-  if (own) inside.room = ROOM.dims(own.style.size); if (inside.lab) inside.room = labRoom(); const { room } = inside, list = inner().items, free = (x, y) => !ROOM.solid(room, list, Math.floor(x), Math.floor(y)); let kx = 0, ky = 0;
+  if (own) inside.room = ROOM.dims(own.style.size); if (inside.lab) lengthen(); const { room } = inside, list = inner().items.filter(inView), free = (x, y) => !ROOM.solid(room, list, Math.floor(x), Math.floor(y)); let kx = 0, ky = 0;
   if (keys.has('ArrowLeft') || keys.has('KeyA')) kx--; if (keys.has('ArrowRight') || keys.has('KeyD')) kx++; if (keys.has('ArrowUp') || keys.has('KeyW')) ky--; if (keys.has('ArrowDown') || keys.has('KeyS')) ky++;
   let pace = 1; if (stick.x || stick.y) { kx = stick.x; ky = stick.y; pace = Math.max(.45, Math.min(1, Math.hypot(kx, ky))); } const dist = dt * .0046 * pace;
   if (kx || ky || ro.path.length) { standUp(); const n = Math.floor(ro.phase / 2); if (n !== ro.foot) { ro.foot = n; SFX.play('stepWood'); } }
@@ -2310,9 +2309,11 @@ function drawMate(look, p, q, t) { // q 是坐著的椅子
   const d = ROOM.def(q), way = facing(q); if (way === 'down') return stamp(ART.sitting(look), p.x, q.y + d.d + .1); stampPart(ART.person(look, way, 0), p.x, q.y + d.d - (d.seat - 2) / 16, .8);
 }
 function drawRoom(t) {
-  const { room } = inside, data = inner(), list = data.items, left = cam.x * 16 - vw * 8 / scale, top = cam.y * 16 - vh * 8 / scale, night = isNight(), things = [], people = [{ look: S, p: ro, name: S.name, say: me.say, heart: me.heart, me: true }, ...mates().map(({ f, p }) => ({ look: f, p, name: f.name, say: f.say, heart: f.heart })), ...crew().map(v => ({ look: v.look, kind: v.kind, p: { x: v.x, y: v.y, dir: 'down', phase: 0 }, name: v.name, crew: true }))];
+  const { room } = inside, data = inner(), list = data.items.filter(inView), left = cam.x * 16 - vw * 8 / scale, top = cam.y * 16 - vh * 8 / scale, night = isNight(), things = [], people = [{ look: S, p: ro, name: S.name, say: me.say, heart: me.heart, me: true }, ...mates().map(({ f, p }) => ({ look: f, p, name: f.name, say: f.say, heart: f.heart })), ...crew().map(v => ({ look: v.look, kind: v.kind, p: { x: v.x, y: v.y, dir: 'down', phase: 0 }, name: v.name, crew: true }))];
   ox = Math.floor(left); oy = Math.floor(top); c.fillStyle = '#1b1420'; c.fillRect(0, 0, low.width, low.height); c.drawImage(ROOM.back(room, data.floor, data.paper), -8 - ox, -room.tall * 16 - 8 - oy);
   people.forEach(m => { m.q = seatOf(m.p); }); const asleep = q => people.filter(m => m.q === q);
+  const zones = (data.zones || []).filter(z => Math.abs(z.y + z.h / 2 - cam.y) < low.height / 32 + z.h / 2 + 2); // 長廊裡一種作物一區，地上鋪淺色，上面有名牌
+  zones.forEach(z => { const x = z.x * 16 - ox, y = z.y * 16 - oy, w = z.w * 16, h = z.h * 16; c.fillStyle = 'rgba(255,255,255,.38)'; c.fillRect(x + 1, y + 2, w - 2, h - 4); c.fillStyle = '#5a2f1a'; c.fillRect(x + 1, y + 2, w - 2, 12); c.fillStyle = '#e2bd84'; c.fillRect(x + 2, y + 3, w - 4, 10); c.fillStyle = '#f7dfb0'; c.fillRect(x + 2, y + 3, w - 4, 1); });
   for (const kind of ['rug', 'wall']) list.forEach(q => { if (ROOM.layer(q) === kind) drawItem(q, list, t); });
   if (fix) { c.fillStyle = 'rgba(255,255,255,.22)'; for (let x = 0; x <= room.w; x++) c.fillRect(x * 16 - ox, -oy, 1, room.h * 16); for (let y = 0; y <= room.h; y++) c.fillRect(-ox, y * 16 - oy, room.w * 16, 1); }
   list.forEach(q => { const kind = ROOM.layer(q), d = ROOM.def(q), p = spotOf(q); if (kind === 'rug' || kind === 'wall') return; const held = kind === 'small' && ROOM.holder(list, q), y = held ? spotOf(held).y + ROOM.def(held).d + .02 : p.y + d.d;
@@ -2325,6 +2326,8 @@ function drawRoom(t) {
   main.globalCompositeOperation = 'lighter'; list.forEach(q => { const d = ROOM.def(q); if (!d.light || fix || (!dark && !d.fire && !d.candle)) return; const b = drawBox(q, list), kind = d.fire || d.candle ? 'fire' : 'lamp', [sx, sy] = toScreen((b[0] + b[2]) / 2, d.fire ? b[3] - .7 : d.candle ? b[1] + .4 : b[1] + (b[3] - b[1]) * (q.k === 'stove' ? .7 : .25)), r = d.light * scale * waver(kind, q.x, t), a = dark ? dark * 1.05 : .1; if (sx < -r || sy < -r || sx > vw + r || sy > vh + r) return;
     const gr = main.createRadialGradient(sx, sy, 0, sx, sy, r); gr.addColorStop(0, q.k === 'tank' || d.cold ? `rgba(90,200,255,${a * .7})` : `rgba(255,185,90,${a})`); gr.addColorStop(1, q.k === 'tank' || d.cold ? 'rgba(60,150,255,0)' : 'rgba(255,150,60,0)'); main.fillStyle = gr; main.fillRect(sx - r, sy - r, r * 2, r * 2); }); main.globalCompositeOperation = 'source-over';
   if (!fix) people.forEach(m => { const lie = m.q && ROOM.def(m.q).bed, y = lie ? m.q.y - .85 : m.p.y - (m.q ? 1.75 : 1.75); if (m.name) label(m.name, m.p.x, y, 15, m.me ? '#fff' : m.crew ? '#d9f6ff' : '#ffe9a8', '#3b2320'); if (lie) label('Z', m.p.x + .7, y + .5 - (calm ? 0 : (t / 1800) % 1 * .5), 16, '#fff', '#3b2320'); if (m.say && m.say.until > t) talkBox({ x: m.p.x, y: lie ? y + 1.7 : m.p.y }, m.say.text); });
+  zones.forEach(z => label(L`${ITEMS[z.k].name} ${z.n} 種`, z.x + z.w / 2, z.y + .5, 14, '#43200f'));
+  if (inside.lab) [[7, -1], [3, .5], [11, .5]].forEach(([x, y], i) => label(L`第 ${i + 1} 名`, x, y, 16, ['#ffe03a', '#eef4fa', '#ffc08a'][i], '#3b2320'));
   const near = inside.lab && !sheet.open && roomNear(); if (near && near.show) { const q = near.show; tagBox([MUT.name(q.m), L`種植者：${q.b || L('島民')}`, L`重 ${MUT.kilos(q.m, q.g)}，最高收購價 ${q.p}$`], q.x + .5, Math.min(near.hit[1] + .15, Math.abs(ro.x - q.x - .5) < 2.5 && ro.y - near.hit[1] < 2.2 && ro.y > near.hit[1] ? ro.y - 2.05 : 99), '#e8f6ff'); }
   if (inside.hall && !fix && S.castle !== today()) label(L('！'), CREW[0].x, CREW[0].y - 2.4 - (calm ? 0 : Math.abs(Math.sin(t / 400)) * .1), 24, '#ffe03a', '#7a1f14');
   drawFloats(t); const gone = (t - inside.at) / 420; if (gone < 1 && !calm) { main.fillStyle = `rgba(20,14,20,${1 - gone})`; main.fillRect(0, 0, vw, vh); }
