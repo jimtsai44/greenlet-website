@@ -11,13 +11,13 @@ const RES = {
   sand:  { name: L('沙'), from: L('海灘上的沙堆'), hand: 2, tool: 5, with: 'shovel', back: 20 * MIN },
   metal: { name: L('金屬'), from: L('有亮點的礦石，要先做十字鎬'), hand: 0, tool: 3, with: 'pick', secs: 5, back: 90 * MIN },
 };
-/* ---------- 配方。max 每人最多幾個。place 是可以擺在島上的東西：w 寬幾格, flat 可以踩過去, light 晚上會亮 ---------- */
+/* ---------- 配方。uses 工具可以用幾次，用完就壞掉。max 每人最多幾個。place 是可以擺在島上的東西：w 寬幾格, flat 可以踩過去, light 晚上會亮 ---------- */
 const RECIPES = {
   tool: { label: L('工具'), items: {
-    axe:    { name: L('石斧'), cost: { wood: 10, stone: 6 }, note: L('砍樹一次拿 5 個木頭') },
-    pick:   { name: L('十字鎬'), cost: { wood: 10, stone: 12 }, note: L('敲石頭一次拿 5 個，還能採金屬') },
-    shovel: { name: L('鏟子'), cost: { wood: 8, stone: 4 }, note: L('挖沙一次拿 5 個') },
-    rod:    { name: L('釣竿'), cost: { wood: 10, rope: 2 }, note: L('點河、湖或海就能釣魚') },
+    axe:    { name: L('石斧'), cost: { wood: 10, stone: 6 }, uses: 40, note: L('砍樹一次拿 5 個木頭') },
+    pick:   { name: L('十字鎬'), cost: { wood: 10, stone: 12 }, uses: 40, note: L('敲石頭一次拿 5 個，還能採金屬') },
+    shovel: { name: L('鏟子'), cost: { wood: 8, stone: 4 }, uses: 40, note: L('挖沙一次拿 5 個') },
+    rod:    { name: L('釣竿'), cost: { wood: 10, rope: 2 }, uses: 30, note: L('點河、湖或海就能釣魚') },
   } },
   part: { label: L('加工材料'), items: {
     plank: { name: L('木板'), cost: { wood: 6 } }, glass: { name: L('玻璃'), cost: { sand: 6, wood: 2 } }, ingot: { name: L('金屬錠'), cost: { metal: 4, wood: 2 } },
@@ -42,6 +42,10 @@ const RECIPES = {
     path:     { name: L('石板'), cost: { stone: 2 }, flat: true },
     sign:     { name: L('告示牌'), cost: { wood: 8 }, note: L('插在地上，可以寫 20 個字') },
     fence:    { name: L('木柵欄'), cost: { wood: 4 } },
+    wall:     { name: L('石牆'), cost: { stone: 10 }, note: L('一格一格排在一起，會連成一整面牆') },
+    rosebed:  { name: L('玫瑰花圃'), cost: { stone: 8, sand: 8, wood: 4 }, w: 2 },
+    tulipbed: { name: L('鬱金香花圃'), cost: { stone: 8, sand: 8, wood: 4 }, w: 2 },
+    lavenderbed: { name: L('薰衣草花圃'), cost: { stone: 8, sand: 8, wood: 4 }, w: 2 },
     planter:  { name: L('裝飾花盆'), cost: { wood: 6, sand: 4 } },
     sandcastle: { name: L('沙堡'), cost: { sand: 16 } },
     bench:    { name: L('長椅'), cost: { plank: 3 }, w: 2, seat: true },
@@ -76,7 +80,21 @@ const isMat = k => Object.prototype.hasOwnProperty.call(RES, k) || Object.protot
 
 /* ---------- 圖 ---------- */
 const handle = () => line(4, 13, 11, 4, BARK[2], 2);
+const flowerbed = (seed, flower) => sprite(32, 24, () => { // 花圃：石頭圍邊，裡面種滿花。flower(x, y, i) 畫一朵
+  R(1, 9, 30, 13, '#5a3420'); for (let x = 2; x < 30; x += 4) R(x, 10 + x % 3, 2, 1, '#7d4a2c');
+  for (let x = 1; x < 30; x += 5) { R(x, 8, 4, 2, ROCK[2]); R(x, 8, 4, 1, ROCK[3]); }
+  for (let y = 0; y < 3; y++) for (let i = 0; i < 6; i++) flower(3 + i * 5 + (y % 2 ? 2 : 0) - (i === 5 && y % 2 ? 1 : 0), 4 + y * 5 + Math.floor(ART.hash(i, y, seed) * 2), i + y);
+  for (let x = 1; x < 30; x += 5) { R(x, 19, 4, 4, ROCK[2]); R(x, 19, 4, 1, ROCK[3]); R(x, 22, 4, 1, ROCK[0]); R(x + 4, 20, 1, 3, ROCK[0]); }
+}, INK);
 const PICS = {
+  wall: sprite(16, 24, () => { // 左右不描邊，排在一起才會連起來
+    R(0, 1, 16, 23, ROCK[0]); R(0, 0, 16, 1, INK); R(0, 23, 16, 1, INK); R(0, 1, 16, 5, ROCK[2]); R(0, 1, 16, 2, ROCK[3]); R(7, 1, 1, 5, ROCK[1]); R(15, 1, 1, 5, ROCK[1]);
+    for (const [y, xs] of [[7, [[0, 7], [8, 7]]], [12, [[0, 3], [4, 7], [12, 4]]], [17, [[0, 7], [8, 7]]]]) for (const [x, w] of xs) { R(x, y, w, 4, ROCK[2]); R(x, y, w, 1, ROCK[3]); R(x, y + 3, w, 1, ROCK[1]); }
+    R(10, 14, 2, 1, '#6fae4a'); R(2, 21, 3, 1, '#6fae4a'); R(3, 20, 1, 1, '#8fcb5c');
+  }),
+  rosebed: flowerbed(3, (x, y, i) => { const p = [['#8f1a34', '#e0364e', '#ff9aa6'], ['#b8486e', '#ff8fb4', '#ffe0ec'], ['#b8a888', '#fff4e2', '#ffffff']][i % 3]; R(x, y + 3, 4, 3, GREEN[1]); R(x + 1, y + 3, 1, 2, GREEN[2]); R(x, y, 4, 4, p[1]); R(x, y + 3, 4, 1, p[0]); R(x + 2, y + 1, 1, 2, p[0]); R(x, y, 2, 1, p[2]); }),
+  tulipbed: flowerbed(5, (x, y, i) => { const p = [['#c8381f', '#ff6a3a'], ['#d89a1a', '#ffd84a'], ['#a83a9a', '#ee86d8']][i % 3]; R(x + 1, y + 3, 1, 4, GREEN[2]); R(x, y + 4, 1, 2, GREEN[1]); R(x + 2, y + 5, 1, 2, GREEN[1]); R(x, y, 1, 3, p[1]); R(x + 2, y, 1, 3, p[1]); R(x, y + 1, 3, 3, p[1]); R(x + 2, y + 1, 1, 3, p[0]); }),
+  lavenderbed: flowerbed(7, (x, y, i) => { R(x + 1, y + 4, 1, 3, GREEN[2]); R(x, y + 5, 3, 1, GREEN[1]); R(x + 1, y - 1, 1, 1, '#d8c2ff'); R(x, y, 3, 2, '#a884ea'); R(x + 1, y + 2, 2, 1, '#7a54c0'); R(x, y + 3, 3, 1, i % 2 ? '#8f68d6' : '#a884ea'); R(x, y, 1, 1, '#d8c2ff'); }),
   wood: sprite(18, 16, () => { for (const [x, y] of [[2, 8], [5, 3]]) { R(x + 1, y, 11, 5, BARK[1]); R(x + 1, y, 11, 1, BARK[3]); R(x + 1, y + 4, 11, 1, BARK[0]); blob(x + 1, y + 2, 1.6, 2.2, '#e8b065'); } }, INK),
   stone: sprite(18, 16, () => { ball(6, 10, 5, 4, ROCK); ball(12, 8, 4, 4, ROCK); }, INK),
   sand: sprite(18, 16, () => { for (let y = 3; y < 14; y++) { const w = (y - 2) * .65; R(9 - w, y, w * 2, 1, SAND[y < 7 ? 3 : 2]); R(9 + w * .3, y, w * .7, 1, SAND[1]); } }, '#7a5426'),
