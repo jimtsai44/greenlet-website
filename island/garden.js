@@ -22,13 +22,19 @@ const CROPS = {
   lettuce:    { name: '萵苣',   rare: 0, cost: 10,   grow: 30 * MIN,  n: 1, price: 19 },
   carrot:     { name: '胡蘿蔔', rare: 0, cost: 15,   grow: 1 * HOUR,  n: 2, price: 16 },
   strawberry: { name: '草莓',   rare: 0, cost: 60,   grow: 2 * HOUR,  again: 90 * MIN, n: 3, price: 8 },
+  pepper:     { name: '辣椒',   rare: 1, cost: 130,  grow: 4 * HOUR,  again: 150 * MIN, n: 3, price: 13 },
   corn:       { name: '玉米',   rare: 1, cost: 60,   grow: 8 * HOUR,  n: 2, price: 85 },
   blueberry:  { name: '藍莓',   rare: 1, cost: 150,  grow: 3 * HOUR,  again: 2 * HOUR, n: 3, price: 10 },
   pumpkin:    { name: '南瓜',   rare: 2, cost: 90,   grow: 12 * HOUR, n: 1, price: 280 },
   tomato:     { name: '番茄',   rare: 2, cost: 300,  grow: 4 * HOUR,  again: 3 * HOUR, n: 3, price: 20 },
+  asparagus:  { name: '蘆筍',   rare: 2, cost: 240,  grow: 6 * HOUR,  again: 3 * HOUR, n: 3, price: 19 },
   watermelon: { name: '西瓜',   rare: 3, cost: 500,  grow: 12 * HOUR, n: 1, price: 1400 },
   bamboo:     { name: '竹子',   rare: 3, cost: 800,  grow: 10 * HOUR, n: 2, price: 1100 },
+  goldcactus: { name: '金鯱仙人掌', rare: 3, cost: 600, grow: 14 * HOUR, n: 1, price: 1650 },
+  pearcactus: { name: '梨果仙人掌', rare: 3, cost: 1500, grow: 10 * HOUR, again: 5 * HOUR, n: 3, price: 110 },
   mushroom:   { name: '月光菇', rare: 4, cost: 2000, grow: 12 * HOUR, n: 1, price: 6000 },
+  redrose:    { name: '玫瑰花', rare: 4, cost: 4000, grow: 10 * HOUR, again: 5 * HOUR, n: 3, price: 200 },
+  glowshroom: { name: '螢光菇', rare: 5, cost: 6000, grow: 12 * HOUR, n: 1, price: 11000 },
   grape:      { name: '葡萄',   rare: 5, cost: 8000, grow: 8 * HOUR,  again: 4 * HOUR, n: 3, price: 250 },
   sunflower:  { name: '向日葵', rare: 5, cost: 15000, grow: 10 * HOUR, again: 5 * HOUR, n: 3, price: 400 },
   beanstalk:  { name: '魔豆',   rare: 6, cost: 60000, grow: 12 * HOUR, again: 6 * HOUR, n: 3, price: 1200 },
@@ -38,6 +44,8 @@ const TREES = {
   apple:  { name: '蘋果', rare: 1, cost: 120, grow: 4 * HOUR,  again: 2 * HOUR, n: 3, price: 30 },
   orange: { name: '橘子', rare: 2, cost: 200, grow: 8 * HOUR,  again: 4 * HOUR, n: 3, price: 45 },
   peach:  { name: '桃子', rare: 3, cost: 320, grow: 12 * HOUR, again: 6 * HOUR, n: 3, price: 70 },
+  banana: { name: '香蕉', rare: 3, cost: 400, grow: 12 * HOUR, again: 5 * HOUR, n: 3, price: 65 },
+  kiwifruit: { name: '奇異果', rare: 4, cost: 800, grow: 12 * HOUR, again: 6 * HOUR, n: 3, price: 100 },
 };
 const ALL = { ...CROPS, ...TREES };
 const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
@@ -107,10 +115,18 @@ const OWN = {
   apple:      ['jade lemon violet azure snow ink teal shadow', 'heart square cat'],
   orange:     ['ruby jade violet azure snow rose choco shadow', 'round star square'],
   peach:      ['ruby jade violet azure snow amber mint shadow', 'heart moon cloud'],
+  pepper:     ['jade lemon violet azure snow choco ink shadow', 'twin heart moon'],
+  asparagus:  ['violet snow rose lemon azure amber ink shadow', 'twin gem star'],
+  goldcactus: ['rose azure violet snow coral teal ink shadow', 'round star heart'],
+  pearcactus: ['lemon jade azure snow coral amber ink shadow', 'cat twin cloud'],
+  redrose:    ['snow lemon peachy azure violet lilac ink shadow', 'heart moon star'],
+  glowshroom: ['ruby amber rose azure violet lemon coral shadow', 'cloud cat gem'],
+  banana:     ['ruby jade azure violet rose choco snow shadow', 'moon twin heart'],
+  kiwifruit:  ['lemon ruby azure violet rose snow amber shadow', 'round heart square'],
 };
 for (const k in OWN) OWN[k] = { color: OWN[k][0].split(' '), form: OWN[k][1].split(' ') };
 const LIST = Object.fromEntries(Object.entries(OWN).map(([k, o]) => [k, [...o.color, ...Object.keys(SIZE), ...o.form, ...Object.keys(METAL), ...Object.keys(MAGIC)]]));
-const STD = { radish: .2, lettuce: .5, carrot: .25, strawberry: .03, corn: .4, blueberry: .02, pumpkin: 6, tomato: .2, watermelon: 8, bamboo: 3, mushroom: .3, grape: .6, sunflower: 1.2, beanstalk: 2, starflower: .8, apple: .25, orange: .2, peach: .25 }; // 一般重量（公斤）
+const STD = { radish: .2, lettuce: .5, carrot: .25, strawberry: .03, corn: .4, blueberry: .02, pumpkin: 6, tomato: .2, watermelon: 8, bamboo: 3, mushroom: .3, grape: .6, sunflower: 1.2, beanstalk: 2, starflower: .8, apple: .25, orange: .2, peach: .25, pepper: .03, asparagus: .15, goldcactus: 5, pearcactus: .15, redrose: .05, glowshroom: .25, banana: .15, kiwifruit: .1 }; // 一般重量（公斤）
 const OLD = { frost: ['', 'ice'], gold: ['gold'], rainbow: ['rainbow'] }; // 舊版的冰霜、金色、彩虹放在顏色那一格
 const known = new Map();
 function parse(id) { // 看不懂的一律回傳 null
@@ -179,7 +195,7 @@ function value(id, w) {
 const kilos = (id, w) => { const n = STD[parse(id).k] * w; return n < 1 ? `${Math.max(1, Math.round(n * 1000))} 公克` : `${n.toFixed(1)} 公斤`; };
 
 /* ---------- 突變的樣子 ---------- */
-const PAL = { apple: ['#7d1626', '#b92430', '#e2433b', '#ff8a6b'], orange: ['#a8481a', '#dd701f', '#f7992f', '#ffcf6b'], peach: ['#b54c56', '#e87d6c', '#ffae88', '#ffdcb0'], radish: ['#a79aa0', '#d8cfcb', '#f6f1e6', '#ffffff'], lettuce: ['#2f7d2f', '#5dac38', '#8fd04a', '#c9ef7c'], carrot: ['#96401a', '#cf641e', '#f08c2c', '#ffc05a'], strawberry: ['#7d1626', '#bb2331', '#e63f3c', '#ff9a7a'], corn: ['#a8681a', '#dba02a', '#f6cc3f', '#fff08a'], blueberry: ['#1f2a66', '#35489c', '#5a78cf', '#a9c4f5'], pumpkin: ['#96401a', '#cf641e', '#f08c2c', '#ffc05a'], tomato: ['#7d1626', '#bb2331', '#e63f3c', '#ff9a7a'], watermelon: ['#14502a', '#2f8a3a', '#6cbf4a', '#b6e67a'], bamboo: ['#2f6b2a', '#57a03a', '#96cf55', '#d3f08c'], mushroom: ['#3f3a78', '#6a68b8', '#a9b4ee', '#eef2ff'], grape: ['#3d1a56', '#6a2f8c', '#9a55c0', '#d8a0ec'], sunflower: ['#a8641a', '#e09a1c', '#ffc928', '#fff08a'], beanstalk: ['#0f5a3c', '#1f9a5a', '#4fd880', '#c0ffb8'], starflower: ['#3a4ab0', '#7a8cf0', '#c8d4ff', '#ffffff'] };
+const PAL = { apple: ['#7d1626', '#b92430', '#e2433b', '#ff8a6b'], orange: ['#a8481a', '#dd701f', '#f7992f', '#ffcf6b'], peach: ['#b54c56', '#e87d6c', '#ffae88', '#ffdcb0'], radish: ['#a79aa0', '#d8cfcb', '#f6f1e6', '#ffffff'], lettuce: ['#2f7d2f', '#5dac38', '#8fd04a', '#c9ef7c'], carrot: ['#96401a', '#cf641e', '#f08c2c', '#ffc05a'], strawberry: ['#7d1626', '#bb2331', '#e63f3c', '#ff9a7a'], corn: ['#a8681a', '#dba02a', '#f6cc3f', '#fff08a'], blueberry: ['#1f2a66', '#35489c', '#5a78cf', '#a9c4f5'], pumpkin: ['#96401a', '#cf641e', '#f08c2c', '#ffc05a'], tomato: ['#7d1626', '#bb2331', '#e63f3c', '#ff9a7a'], watermelon: ['#14502a', '#2f8a3a', '#6cbf4a', '#b6e67a'], bamboo: ['#2f6b2a', '#57a03a', '#96cf55', '#d3f08c'], mushroom: ['#3f3a78', '#6a68b8', '#a9b4ee', '#eef2ff'], grape: ['#3d1a56', '#6a2f8c', '#9a55c0', '#d8a0ec'], sunflower: ['#a8641a', '#e09a1c', '#ffc928', '#fff08a'], beanstalk: ['#0f5a3c', '#1f9a5a', '#4fd880', '#c0ffb8'], starflower: ['#3a4ab0', '#7a8cf0', '#c8d4ff', '#ffffff'], pepper: ['#8a1418', '#c8241f', '#f0402c', '#ff9a6a'], asparagus: ['#3f6a34', '#5f9a44', '#93c862', '#d8f0a0'], goldcactus: ['#1f5a38', '#3a8a48', '#6cb858', '#ffe88a'], pearcactus: ['#7a1648', '#b82a68', '#e8508c', '#ffa8c4'], redrose: ['#6a0f24', '#a81c34', '#dc3448', '#ff8a90'], glowshroom: ['#0c6a5c', '#18b48c', '#5cf0b8', '#e4fff0'], banana: ['#a8781a', '#dcae2a', '#fbdc48', '#fff6a8'], kiwifruit: ['#4a3420', '#75573a', '#9c7a50', '#c8a878'] };
 const memo = {}, keep = (key, make) => memo[key] || (memo[key] = make());
 const canvas = (w, h) => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; return cv; };
 const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));

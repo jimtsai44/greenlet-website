@@ -143,6 +143,8 @@ const LIST = {
   cow: () => cry([[0, 125], [.25, 175], [.7, 165], [1.2, 110]], [450, 1000], .3), sheep: () => cry([[0, 390], [.15, 440], [.7, 370]], [900, 1700], .26, 9),
   chicken: () => [0, .16, .32].forEach((at, i) => { const f = i === 2 ? 760 : 560; tone(f, i === 2 ? .22 : .09, { to: f * (i === 2 ? .7 : .85), type: 'square', vol: .07, at }); hiss(.05, { freq: 1800, q: 2, vol: .08, at }); }),
   pig: () => [0, .16].forEach(at => { hiss(.12, { freq: 380, q: 4, vol: .6, at }); tone(130, .12, { type: 'sawtooth', vol: .1, at }); }),
+  kangaroo: () => { tone(95, .12, { to: 55, vol: .4 }); hiss(.07, { freq: 420, vol: .3 }); [.22, .38].forEach(at => hiss(.09, { freq: 900, to: 500, q: 3, vol: .3, at })); },
+  kiwi: () => { for (let i = 0; i < 5; i++) tone(1500 + i * 60, .3, { to: 2500 + i * 70, type: 'sine', vol: .08, at: i * .42 }); },
   // 大自然
   thunder: () => { hiss(3.2, { freq: 900, to: 70, q: .5, type: 'lowpass', vol: .5 }); [.35, .9, 1.7].forEach((at, i) => hiss(1.8 - i * .2, { freq: 260 - i * 40, to: 60, q: .5, type: 'lowpass', vol: .5 - i * .1, at })); },
   bird: () => { const f = 2300 + Math.random() * 900, n = 2 + Math.floor(Math.random() * 3); for (let i = 0; i < n; i++) tone(f, .11, { to: f * (i % 2 ? .8 : 1.3), type: 'sine', vol: .07, at: i * .16 }); },

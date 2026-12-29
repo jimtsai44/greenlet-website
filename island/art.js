@@ -106,13 +106,26 @@ const palm = v => memo('palm' + v, () => { const im = sprite(56, 60, () => {
   ball(31, 21, 2.4, 2.4, BARK); ball(36, 22, 2.4, 2.4, BARK);
 }, '#0a2f2a'); return v ? flip(im) : im; });
 // 果樹：size 0–3 是成長階段，fruit 是成熟的果實
-const fruitTree = (size, fruit) => memo(`ft${size}${fruit || ''}`, () => sprite(44, 52, () => {
+const fruitTree = (size, fruit, kind = fruit) => memo(`ft${size}${fruit || ''}${kind || ''}`, () => sprite(44, 52, () => {
+  if (kind === 'banana') { // 香蕉樹：一節一節的粗莖，上面是大片的葉子
+    const h = [6, 13, 21, 27][size], w = 3 + size, y = 50 - h, len = [7, 11, 15, 18][size];
+    for (let i = 0; i < h; i++) { const q = w + i / h * 2; R(22 - q / 2, y + i, q, 1, i % 5 === 4 ? '#5f7a34' : '#94ab52'); R(22 - q / 2, y + i, 1, 1, '#c4d47c'); R(21 + q / 2, y + i, 1, 1, '#5f7a34'); }
+    for (const a of [-2.75, -.4, -2.2, -.95, -1.57, 2.95, .2]) for (let i = 0; i < len; i++) { const x = 22 + Math.cos(a) * i, v = y + 1 + Math.sin(a) * i * .8 + i * i / (len * 1.5), q = (2 + size) * Math.sin(Math.PI * (i + 2) / (len + 3)); R(x, v - q / 2, 2, q, LIME[i % 4 === 3 ? 1 : 2]); R(x, v - q / 2, 2, 1, LIME[4]); R(x, v + q / 2, 1, 1, LIME[0]); }
+    if (fruit) for (const s of [-1, 1]) for (let r = 0; r < 3; r++) for (let i = 0; i < 3; i++) { const x = 22 + s * (5 + i * 2.4), v = y + 6 + r * 4 - i; R(x, v, 2, 4, FRUIT.banana[r === 1 ? 2 : 3]); R(x, v + 3, 2, 1, FRUIT.banana[1]); R(x, v, 1, 1, '#6a5018'); }
+    return;
+  }
+  if (kind === 'kiwifruit' && size > 1) { // 奇異果樹：爬在木架上的藤
+    const t = size > 2 ? 18 : 24; for (const x of [6, 35]) { R(x, t, 3, 50 - t, BARK[1]); R(x, t, 1, 50 - t, BARK[2]); } R(3, t, 38, 3, BARK[2]); R(3, t, 38, 1, BARK[3]);
+    for (let i = 0; i < 50 - t; i++) R(21 + Math.sin(i / 3) * 1.6, t + i, 3, 1, BARK[i % 4 ? 1 : 0]);
+    foliage([[10, t - 1, 9, size * 2.6], [34, t - 1, 9, size * 2.6], [22, t - 3, 13, size * 3]], GREEN, 71 + size);
+    if (fruit) for (const [x, d] of [[9, 9], [15, 12], [22, 8], [28, 12], [34, 9], [20, 15]]) { R(x, t + d - 5, 1, 3, GREEN[1]); blob(x, t + d + 1, 3, 3, '#1d3a1c'); ball(x, t + d, 2.4, 2.8, FRUIT.kiwifruit); } return;
+  }
   const r = [4, 8, 12, 15][size], h = [8, 12, 15, 17][size], y = 50 - h;
   if (size) trunk(22, y, h, size + 3); else R(21, y, 2, h, BARK[1]);
   foliage(size < 2 ? [[22, y - r * .4, r, r]] : [[22 - r * .6, y - r * .3, r * .75, r * .7], [22 + r * .6, y - r * .3, r * .75, r * .7], [22, y - r * .95, r, r * .9]], LIME, 60 + size);
   if (fruit) for (const [x, dy] of [[11, -2], [32, -3], [22, -20], [21, -5], [14, -13], [30, -14]]) { blob(x, y + dy + 1, 3, 3, '#1d5a2c'); ball(x, y + dy, 2.4, 2.4, FRUIT[fruit]); }
 }, '#0a2f2a'));
-const FRUIT = { apple: ['#7d1626', '#b92430', '#e2433b', '#ff8a6b'], orange: ['#a8481a', '#dd701f', '#f7992f', '#ffcf6b'], peach: ['#b54c56', '#e87d6c', '#ffae88', '#ffdcb0'] };
+const FRUIT = { apple: ['#7d1626', '#b92430', '#e2433b', '#ff8a6b'], orange: ['#a8481a', '#dd701f', '#f7992f', '#ffcf6b'], peach: ['#b54c56', '#e87d6c', '#ffae88', '#ffdcb0'], banana: ['#a8781a', '#dcae2a', '#fbdc48', '#fff6a8'], kiwifruit: ['#4a3420', '#75573a', '#9c7a50', '#c8a878'] };
 
 /* ---------- 作物 ---------- */
 const RED = ['#7d1626', '#bb2331', '#e63f3c', '#ff9a7a'], ORANGE = ['#96401a', '#cf641e', '#f08c2c', '#ffc05a'], WHITE = ['#a79aa0', '#d8cfcb', '#f6f1e6', '#ffffff'], YELLOW = ['#a8681a', '#dba02a', '#f6cc3f', '#fff08a'], HEAD = ['#2f7d2f', '#5dac38', '#8fd04a', '#c9ef7c'];
@@ -124,6 +137,10 @@ function fan(cx, by, n, len, pal = GREEN) {
 }
 const BLUE = ['#1f2a66', '#35489c', '#5a78cf', '#a9c4f5'], CANE = ['#2f6b2a', '#57a03a', '#96cf55', '#d3f08c'], GLOW = ['#3f3a78', '#6a68b8', '#a9b4ee', '#eef2ff'], VINE = ['#3d1a56', '#6a2f8c', '#9a55c0', '#d8a0ec'], SUN = ['#a8641a', '#e09a1c', '#ffc928', '#fff08a'], BEAN = ['#0f5a3c', '#1f9a5a', '#4fd880', '#c0ffb8'];
 function bloom(cx, cy, r, pal, n = 9) { for (let y = -8; y <= 8; y++) for (let x = -8; x <= 8; x++) { const d = Math.hypot(x, y), a = Math.atan2(x, -y), q = Math.cos(a * n); if (d > r * (.72 + .28 * q)) continue; R(cx + x, cy + y, 1, 1, pal[q > .45 ? (x + y < 0 ? 3 : 2) : q > -.3 ? 2 : 1]); } } // 花瓣
+const HOT = ['#8a1418', '#c8241f', '#f0402c', '#ff9a6a'], SPEAR = ['#3f6a34', '#5f9a44', '#93c862', '#d8f0a0'], CACTUS = ['#1f5a38', '#3a8a48', '#6cb858', '#a4dc80'], PEAR = ['#7a1648', '#b82a68', '#e8508c', '#ffa8c4'], LUMEN = ['#0c6a5c', '#18b48c', '#5cf0b8', '#e4fff0'];
+function cactusBall(x, y, a, b, bloomed) { ball(x, y, a, b, CACTUS); for (let i = -2; i < 3; i++) for (let j = 0; j < b * 2 - 2; j++) { const v = y - b + 1 + j, u = x + i * a * .4 * Math.sqrt(Math.max(0, 1 - ((v - y) / b) ** 2)); if (j % 2) R(u, v, 1, 1, '#ffe88a'); else R(u, v, 1, 1, CACTUS[0]); } if (bloomed) { R(x - 2, y - b - 1, 5, 2, '#ffd34d'); R(x - 1, y - b - 2, 1, 1, '#fff08a'); R(x + 1, y - b - 2, 1, 1, '#fff08a'); } }
+function rose(x, y, r) { ball(x, y, r, r * .92, RED); for (let i = 0; i < 16; i++) { const a = i * .62, q = r * .8 * (1 - i / 17); R(x + Math.cos(a) * q, y + Math.sin(a) * q, 1, 1, i % 3 ? '#8a1428' : '#ff9a9c'); } }
+function glowCap(x, y, r, foot) { R(x - 1, y, 2, foot - y, '#c8f8e4'); R(x, y, 1, foot - y, '#7ad8b8'); ball(x, y, r, r * .8, LUMEN); R(x - r + 1, y + 1, r * 2 - 1, 1, LUMEN[1]); R(x - 1, y - r * .5, 1, 1, '#ffffff'); if (r > 2.8) R(x + 1, y - 1, 1, 1, '#ffffff'); }
 const produce = kind => memo('p' + kind, () => sprite(16, 16, () => {
   const top = y => fan(8, y, 4, 4);
   ({
@@ -144,6 +161,14 @@ const produce = kind => memo('p' + kind, () => sprite(16, 16, () => {
     starflower() { bloom(8, 8, 6.8, ['#3a4ab0', '#7a8cf0', '#c8d4ff', '#ffffff'], 5); ball(8, 8, 2, 2, ['#e8a830', '#ffe07a', '#fff8d0']); },
     apple() { ball(8, 9, 5, 5, FRUIT.apple); R(8, 2, 1, 4, BARK[1]); R(9, 3, 3, 1, GREEN[3]); },
     orange() { ball(8, 9, 5, 5, FRUIT.orange); R(8, 3, 1, 2, GREEN[1]); R(9, 3, 3, 1, GREEN[3]); },
+    pepper() { for (let i = 0; i < 10; i++) { const w = i < 2 ? 2.4 : 2.6 - i * .22, x = 6.5 + i * i * .06; R(x - w / 2, 4 + i, w + 1, 1, HOT[2]); R(x - w / 2, 4 + i, 1, 1, HOT[3]); R(x + w / 2, 4 + i, 1, 1, HOT[1]); } R(4, 3, 6, 2, GREEN[2]); line(7, 3, 9, 1, GREEN[1]); },
+    asparagus() { for (const [x, t] of [[3, 4], [10, 3], [7, 1]]) { R(x, t + 1, 3, 13 - t, SPEAR[2]); R(x, t + 1, 1, 13 - t, SPEAR[3]); R(x + 1, t, 1, 1, '#8a6a9c'); R(x, t + 1, 3, 2, SPEAR[1]); R(x + 1, t + 2, 1, 1, '#a88ab8'); for (let y = t + 5; y < 13; y += 4) R(x + y % 2, y, 2, 1, SPEAR[0]); } R(2, 10, 12, 2, '#e8b04a'); },
+    goldcactus() { cactusBall(8, 9, 6.4, 5.4, true); },
+    pearcactus() { ball(8, 9, 4.2, 5.4, PEAR); R(6, 3, 5, 1, PEAR[0]); for (const [x, y] of [[6, 7], [10, 8], [7, 11], [10, 12]]) { R(x, y, 1, 1, '#fff0c0'); } R(6, 2, 1, 1, '#ffd34d'); R(8, 2, 1, 1, '#ffd34d'); R(10, 2, 1, 1, '#ffd34d'); },
+    redrose() { R(8, 9, 1, 6, GREEN[1]); line(9, 13, 12, 11, GREEN[3], 2); line(7, 12, 4, 10, GREEN[2], 2); rose(8, 6, 4.6); },
+    glowshroom() { glowCap(5, 9, 3, 14); glowCap(11, 10, 2.6, 14); glowCap(8, 5, 4.6, 14); },
+    banana() { for (const [a, b] of [[0, 1], [3, 0], [6, -1]]) for (let i = 0; i < 10; i++) { const x = 3 + a * .8 + Math.sin(i / 9 * Math.PI) * -2 + i * .55, y = 3 + b * .5 + i; R(x, y, 3, 1, FRUIT.banana[2]); R(x, y, 1, 1, FRUIT.banana[3]); R(x + 2, y, 1, 1, FRUIT.banana[1]); if (i === 9) R(x, y, 2, 1, '#6a5018'); } R(4, 2, 7, 2, '#7a8a34'); R(6, 1, 2, 1, '#5f6a28'); },
+    kiwifruit() { ball(6, 8, 5, 5.4, FRUIT.kiwifruit); blob(10.5, 10, 4.4, 4.4, '#75573a'); blob(10.5, 10, 3.5, 3.5, '#86c440'); blob(10.5, 10, 1.3, 1.3, '#f2f6c8'); for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; R(10.5 + Math.cos(a) * 2.3, 10 + Math.sin(a) * 2.3, 1, 1, '#23301a'); } },
     peach() { ball(8, 9, 5, 5, FRUIT.peach); line(8, 5, 7, 10, FRUIT.peach[1]); R(8, 2, 1, 3, BARK[1]); R(9, 3, 3, 1, GREEN[3]); },
   })[kind]();
 }, INK));
@@ -172,6 +197,19 @@ const crop = (kind, stage) => memo(`c${kind}${stage}`, () => sprite(16, 28, () =
     for (const [x, t] of big ? [[2, 8], [7, 2], [11, 6]] : [[4, 15], [9, 12]]) { R(x, t, 3, 24 - t, CANE[ripe ? 2 : 1]); R(x, t, 1, 24 - t, CANE[3]); for (let y = t + 4; y < 23; y += 5) R(x, y, 3, 1, CANE[0]); line(x + 2, t + 3, x + 5, t + 1, GREEN[3]); }
   } else if (kind === 'mushroom') {
     for (const [x, y, r] of big ? [[8, 12, 6], [4, 19, 3], [13, 20, 3]] : [[8, 19, 3]]) { R(x - 1, y, 3, 24 - y, '#e6e4f2'); ball(x, y, r, r * .72, GLOW); if (ripe) R(x - 1, y - 2, 2, 1, '#fff'); }
+  } else if (kind === 'pepper') {
+    R(8, big ? 9 : 15, 1, big ? 15 : 9, GREEN[1]); foliage([[8, big ? 13 : 18, big ? 6.5 : 4, big ? 6 : 3.6]], GREEN, 21); if (ripe) for (const [x, y] of [[3, 13], [8, 16], [12, 12], [6, 9], [11, 18]]) { R(x, y, 2, 4, HOT[2]); R(x, y, 1, 3, HOT[3]); R(x + 1, y + 4, 1, 1, HOT[1]); R(x, y - 1, 2, 1, LIME[4]); }
+  } else if (kind === 'asparagus') {
+    for (const [x, t] of big ? ripe ? [[1, 9], [5, 4], [9, 7], [12, 11]] : [[2, 13], [6, 9], [11, 12]] : [[5, 18], [9, 16]]) { R(x, t, 3, 24 - t, SPEAR[2]); R(x, t, 1, 24 - t, SPEAR[3]); R(x, t, 3, 3, SPEAR[1]); R(x + 1, t - 1, 1, 1, '#8a6a9c'); R(x + 1, t + 1, 1, 1, '#a88ab8'); for (let y = t + 6; y < 23; y += 5) R(x + y % 2, y, 2, 1, SPEAR[0]); }
+  } else if (kind === 'goldcactus') {
+    cactusBall(8, big ? 17 : 20, big ? 6.6 : 3.6, big ? 6 : 3.4, ripe);
+  } else if (kind === 'pearcactus') {
+    const pads = big ? [[8, 19, 4, 4.6], [4, 12, 3.2, 4], [12, 11, 3.2, 4]] : [[8, 20, 3, 3.6]]; for (const [x, y, a, b] of pads) { ball(x, y, a, b, CACTUS); for (const [i, j] of [[-1, -2], [1, 0], [-1, 2]]) R(x + i, y + j, 1, 1, '#fff0c0'); }
+    if (ripe) for (const [x, y] of [[3, 7], [6, 8], [11, 6], [14, 8], [12, 17]]) { ball(x, y, 1.6, 2, PEAR); R(x, y - 2, 1, 1, '#ffd34d'); }
+  } else if (kind === 'redrose') {
+    R(8, big ? 9 : 15, 1, big ? 15 : 9, GREEN[1]); foliage([[8, big ? 18 : 20, big ? 6 : 4, big ? 5 : 3]], DEEP, 23); if (ripe) { rose(8, 7, 4.2); rose(3, 13, 2.8); rose(13, 14, 2.8); } else if (big) for (const [x, y] of [[8, 9], [4, 14], [12, 15]]) { ball(x, y, 1.6, 2, RED); R(x - 1, y + 1, 3, 1, GREEN[3]); }
+  } else if (kind === 'glowshroom') {
+    if (!big) glowCap(8, 19, 3, 24); else { glowCap(3, 18, 2.6, 24); glowCap(13, 17, 2.8, 24); glowCap(8, 11, ripe ? 5.6 : 4.4, 24); if (ripe) for (const [x, y] of [[2, 10], [14, 8], [8, 3]]) R(x, y, 1, 1, LUMEN[2]); }
   } else if (kind === 'grape') {
     R(2, 6, 1, 18, BARK[2]); R(13, 6, 1, 18, BARK[2]); R(1, 7, 14, 1, BARK[3]); foliage([[8, big ? 10 : 16, big ? 7 : 4, 5]], GREEN, 13); if (ripe) for (const [x, y] of [[4, 13], [6, 13], [5, 15], [5, 17], [10, 14], [12, 14], [11, 16], [11, 18]]) ball(x, y, 1.4, 1.4, VINE);
   } else if (kind === 'sunflower') {
@@ -241,7 +279,7 @@ const greenhouse = memo('greenhouse', () => sprite(76, 88, () => {
   for (let x = 1; x < 75; x++) { const y = roofY(x); R(x, y - 2, 1, 3, f[1]); R(x, y - 2, 1, 1, f[2]); }
   R(29, 50, 19, 32, f[0]); R(31, 52, 15, 30, '#8fd6e0'); R(38, 52, 1, 30, f[1]); line(32, 62, 37, 55, '#e6fbfb', 1); line(40, 66, 45, 59, '#e6fbfb', 1); R(36, 68, 1, 3, '#ffd75e');
   R(1, 78, 28, 7, '#8d8791'); R(48, 78, 27, 7, '#8d8791'); for (let x = 1; x < 74; x += 6) if (x < 28 || x > 47) { R(x, 78, 1, 7, '#5d5868'); R(x, 78, 5, 1, '#bdb7bf'); }
-  R(49, 46, 26, 24, f[0]); R(51, 48, 22, 19, '#2f4a3a'); R(48, 66, 28, 4, f[1]); R(48, 66, 28, 1, f[2]); // 交易所的窗口
+  R(49, 46, 26, 24, f[0]); R(51, 48, 22, 19, '#2f4a3a'); R(48, 66, 28, 4, f[1]); R(48, 66, 28, 1, f[2]); // 研究所的窗口
 }, INK));
 function i2(x) { return x % 2 ? RED : YELLOW; }
 const silo = memo('silo', () => sprite(30, 84, () => {
@@ -436,6 +474,16 @@ const beast = (kind, left, frame) => memo(`b${kind}${left}${frame}`, () => {
   if (kind === 'human') return sprite(22, 30, () => { g.drawImage(person({ shirt: 1, hair: 4, skin: 1 }, 'right', f), 2, 1 - TOP); R(10, 12 + f, 6, 3, '#8a3a1c'); R(5, 5 + f, 11, 2, '#e8dcc0'); R(4, 6 + f, 2, 4, '#c9b98e'); R(7, 15 + f, 4, 2, '#e8dcc0'); }, INK);
   if (kind === 'chicken') return sprite(18, 18, () => { R(7, 14, 1, 3 - f, '#e08a2c'); R(10, 14, 1, 2 + f, '#e08a2c'); ball(8, 10, 5.4, 4.4, ['#b9a9a4', '#e8dfd2', '#fffaf0', '#fff']); R(2, 6, 3, 4, '#e8dfd2'); ball(12, 6, 2.8, 3, ['#d8cfc6', '#fffaf0', '#fff']); R(15, 6, 2, 1, '#f0a02c'); R(11, 1, 3, 2, '#d93a3a'); R(14, 8, 1, 2, '#d93a3a'); R(13, 5, 1, 1, INK); }, INK);
   if (kind === 'pig') return sprite(24, 20, () => { const p = ['#b85a70', '#e58a98', '#f9b3b6', '#ffd6d2']; R(5, 14, 3, 4 - f, p[0]); R(15, 14, 3, 3 + f, p[0]); ball(10, 10, 8, 6, p); ball(17, 9, 4.4, 4.4, p); R(19, 9, 3, 3, p[1]); R(20, 10, 1, 1, p[0]); R(14, 3, 3, 3, p[1]); R(18, 7, 1, 1, INK); R(1, 7, 2, 2, p[1]); }, INK);
+  if (kind === 'kangaroo') return sprite(30, 34, () => { const p = ['#8a5230', '#b87a48', '#d99e66', '#f2c894'], b = '#f8e2c0';
+    for (let i = 0; i < 12; i++) R(10 - i, 23 + i * .55 - f, 3, 3 - i / 6, p[i % 4 ? 1 : 0]);
+    ball(12, 22 - f, 6, 6.4, p); ball(16, 15 - f, 4, 6, p); blob(17, 19 - f, 2.6, 4.4, b); ball(11, 25 - f, 4, 3.4, p); R(10, 28 - f, 3, 3 + f, p[1]); R(10, 31, 9, 2, p[1]); R(10, 32, 9, 1, p[0]);
+    R(19, 14 - f, 2, 5, p[1]); R(20, 18 - f, 2, 2, p[0]); for (const x of [17, 21]) { R(x, 1 - f + 1, 2, 6, p[2]); R(x + (x > 18 ? 0 : 1), 3 - f + 1, 1, 3, '#f0a8a0'); }
+    ball(20, 9 - f, 4, 3.6, p); R(22, 9 - f, 5, 3, p[2]); R(22, 11 - f, 4, 1, b); R(26, 9 - f, 1, 2, INK); R(21, 8 - f, 1, 2, INK);
+    ball(17, 20 - f, 2.4, 2, p); R(16, 19 - f, 1, 1, INK); R(18, 19 - f, 1, 1, INK); R(15, 17 - f, 1, 2, p[2]); R(19, 17 - f, 1, 2, p[2]); R(14, 21 - f, 6, 1, p[0]); }, INK);
+  if (kind === 'kiwi') return sprite(24, 20, () => { const p = ['#4a3222', '#6f4e34', '#94704c', '#bd966a'];
+    R(8, 14, 2, 4 - f, '#c88a4a'); R(12, 14, 2, 3 + f, '#c88a4a'); R(8, 17 - f, 4, 1, '#c88a4a'); R(12, 16 + f, 4, 1, '#c88a4a');
+    ball(9, 10, 7, 5.6, p); for (let i = 0; i < 16; i++) R(3 + hash(i, 1, 77) * 12, 6 + hash(i, 2, 77) * 8, 1, 2, p[i % 2 ? 0 : 3]);
+    ball(15, 7, 3.2, 3.2, p); R(16, 6, 1, 1, INK); line(18, 8, 22, 12, '#f0dcb4', 1); R(18, 7, 1, 1, '#f0dcb4'); }, INK);
   if (kind === 'sheep') return sprite(28, 24, () => { const p = ['#b8aeb8', '#ddd6d4', '#faf6ee', '#ffffff']; for (const x of [6, 9, 15, 18]) R(x, 17, 2, 5 - (x % 2 ? f : 0), '#4b3a3a'); for (const [x, y] of [[6, 11], [11, 8], [16, 11], [11, 13], [7, 8], [16, 8]]) ball(x, y, 5, 4.4, p); ball(21, 10, 3.6, 4.4, ['#3a2c30', '#5a454a', '#7a6264']); R(17, 6, 5, 3, p[2]); R(18, 9, 2, 3, '#4b3a3a'); R(22, 9, 1, 2, '#fff'); R(23, 9, 1, 2, INK); }, INK);
   return sprite(32, 26, () => { const p = ['#a59aa6', '#ddd5cf', '#fbf6ea', '#ffffff']; for (const x of [6, 10, 18, 22]) R(x, 18, 3, 5 - (x % 4 ? f : 0), p[1]); for (const x of [6, 10, 18, 22]) R(x, 22, 3, 2, '#4b3a3a'); ball(14, 13, 11, 7, p); blob(9, 11, 3, 3, '#5a3a33'); blob(17, 15, 3, 2, '#5a3a33'); blob(18, 8, 3, 1, '#5a3a33'); R(2, 9, 1, 8, p[1]); ball(25, 9, 4.4, 5, p); R(23, 12, 7, 3, '#f0a9a4'); R(28, 13, 1, 1, '#a35a5e'); R(20, 4, 2, 2, '#5a3a33'); R(22, 2, 1, 2, '#e8d9a0'); R(27, 2, 1, 2, '#e8d9a0'); R(26, 8, 1, 2, INK); }, INK);
 });
