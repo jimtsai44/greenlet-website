@@ -1,5 +1,12 @@
 (() => {
 'use strict';
+/* 剛更新的幾分鐘，瀏覽器可能拿到舊網頁配新程式，遊戲會停在一片藍色。版本不一樣就重新拿一次最新的。每次更新要和 index.html 的 ?v= 一起改 */
+const BUILD = '28';
+if ((/[?&]v=(\d+)/.exec((document.currentScript || {}).src || '') || [])[1] !== BUILD || typeof ROOM === 'undefined') {
+  let again = false; try { again = sessionStorage.getItem('island-fresh') !== BUILD; sessionStorage.setItem('island-fresh', BUILD); } catch (e) { again = false; }
+  if (again) { location.replace(`${location.pathname}?fresh=${Date.now()}`); return; }
+  if (typeof ROOM === 'undefined') { const box = document.getElementById('toast'); box.textContent = '遊戲正在更新，請過幾分鐘再重新打開。你的進度還在。'; box.classList.add('on'); return; }
+} else { try { sessionStorage.removeItem('island-fresh'); } catch (e) { /* 沒關係 */ } if (/[?&]fresh=/.test(location.search)) history.replaceState(null, '', location.pathname); }
 
 /* ---------- 遊戲資料：作物、稀有度和突變在 garden.js ---------- */
 const MIN = 60e3, HOUR = 60 * MIN;
@@ -91,6 +98,7 @@ function learn(id) { // 記進突變圖鑑
   const { k } = MUT.parse(id), list = MUT.traits(id); list.forEach(t => { if (MUT.LIST[k].includes(t)) S.dex[`${k}|${t}`] = (S.dex[`${k}|${t}`] || 0) + 1; }); S.stat.stack = Math.max(S.stat.stack || 0, list.length);
 }
 const bump = (k, n = 1) => { S.stat[k] = (S.stat[k] || 0) + n; }; // 成就用的次數
+let leaving = false; // 正要重新整理：這時候不能再存檔，不然手上的舊進度會蓋掉剛從雲端拿回來的
 let S = fresh(), held = !!USER; // held：登入了，但這台裝置沒有這個帳號的進度。看過雲端之前不能存檔，不然空白的進度會蓋掉雲端的
 try {
   const raw = localStorage.getItem(KEY), d = JSON.parse(raw);
@@ -116,7 +124,7 @@ try {
 } catch (e) { /* 沒有可用的存檔，從新遊戲開始 */ }
 let saveWarned = false, badgeTimer = 0;
 function save() {
-  if (NET.gone || held) return; // 這個帳號已經換到別的裝置玩，或還沒看過雲端的進度
+  if (NET.gone || held || leaving) return; // 這個帳號已經換到別的裝置玩，或還沒看過雲端的進度
   try { localStorage.setItem(KEY, JSON.stringify(S)); }
   catch (e) { if (!saveWarned) { saveWarned = true; toast('這個瀏覽器無法存檔，關掉後進度會消失。'); } }
   if (USER) NET.save(); announce(); clearTimeout(badgeTimer); badgeTimer = setTimeout(() => { badge(); refreshStock(); }, 300);
@@ -905,7 +913,7 @@ function showHaul() {
 }
 setInterval(showHaul, 1000); let hereSaved = 0;
 setInterval(() => { tickAway(); if (Date.now() - hereSaved > 3 * MIN && S.name) { hereSaved = Date.now(); save(); } }, 30000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) return; tickAway(); save(); if (USER && NET.state === 'on') NET.flush(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden || leaving) return; tickAway(); save(); if (USER && NET.state === 'on') NET.flush(); });
 function station(id) { // 不在線上的家人：有委託就站在採集的地方，沒有就自己四處採集
   const f = friends.get(id); if (!f || f.on) return; f.inn = ''; const j = jobOf(id); if (!j && f.roam) return; f.sit = false; f.fish = null; f.work = null; f.roam = j ? null : { n: -1 }; if (!j) return;
   const from = places.get(id) || PLAZA, near = NEARBY.nodes.filter(q => q.res === j.res).map(q => [Math.hypot(q.x - num(from.x, X0, X0 + W, PLAZA.x), q.y - num(from.y, Y0, Y0 + H, PLAZA.y)), q]).sort((a, b) => a[0] - b[0])[0];
@@ -914,11 +922,28 @@ function station(id) { // 不在線上的家人：有委託就站在採集的地
 let accountName = '', greeted = false; // 剛連上時一次出現很多人，不用一個一個通知
 const stuck = text => { open('連線中', el('p', { textContent: text }), button('再試一次', reload, { className: 'wide' }), button('登出', signOut, { className: 'wide owned' })); sheet.dataset.stay = '1'; }; // 沒有進度可以玩，先停在這裡
 const reload = () => { leaving = true; location.reload(); };
+/* 兩份進度誰比較舊：採收、釣魚這些次數只會增加，所以次數少的、少了房子或田地的就是舊的 */
+const tally = d => Object.values((d && d.stat) || {}).reduce((a, n) => a + (Number.isFinite(n) ? n : 0), 0), plotsOf = d => Array.isArray(d && d.fields) ? d.fields.filter(Boolean).length : 0;
+const behind = (a, b) => (!a.house && !!b.house) || plotsOf(a) < plotsOf(b) || tally(a) < tally(b);
+const parsed = raw => { try { const d = JSON.parse(raw); return d && typeof d === 'object' ? d : null; } catch (e) { return null; } };
+const oldSave = () => { try { return parsed(localStorage.getItem(KEY + '-backup')); } catch (e) { return null; } };
+function keepOld(raw) { const d = parsed(raw), had = oldSave(); if (d && !(had && behind(d, had))) localStorage.setItem(KEY + '-backup', raw); } // 換掉的那一份留著。已經留了更完整的，就不要蓋掉
+const sumUp = d => `${d.house ? '有房子' : '沒有房子'}，${plotsOf(d)} 塊田，${int(d.coins, 0, 1e15, 0)} 島幣`;
+const pickSave = (cloud, mine) => new Promise(ok => { // 兩份進度對不上：讓玩家自己選，不要替他決定
+  const pick = v => { open('連線中', el('p', { textContent: '正在回到望月島，請稍等一下…' })); ok(v); };
+  open('要用哪一份進度？', el('p', { textContent: '這台裝置和雲端的進度不一樣。請選你要繼續玩的那一份，另一份會留在這台裝置當備份。' }), plain('這台裝置的進度', sumUp(mine), button('用這份', () => pick('mine'))), plain('雲端的進度', sumUp(cloud), button('用這份', () => pick('cloud')))); sheet.dataset.stay = '1';
+});
+function openOld() { // 設定裡的「找回舊進度」
+  const d = oldSave(); if (!d) return;
+  open('找回舊進度', el('p', { textContent: '這台裝置留著一份比較完整的舊進度。換回去以後，現在的進度會改成備份。' }), plain('現在的進度', sumUp(S), button('繼續用', close, { className: 'owned' })), plain('舊進度', sumUp(d), button('換回這份', () => {
+    try { const now = JSON.stringify(S), raw = localStorage.getItem(KEY + '-backup'); localStorage.setItem(KEY, raw); localStorage.setItem(KEY + '-backup', now); } catch (e) { return toast('這個瀏覽器存不了資料，沒有換成功。'); } reload(); })));
+}
 const handlers = {
   data: () => JSON.stringify(S), account(name) { accountName = name; }, state: () => updateOnline(),
-  cloud(c, same) { // 進島前：這台裝置的進度和雲端的進度，用哪一份
-    if (!c || typeof c.d !== 'string' || !held && (same || peek('sessionStorage', TOOK) === `${USER}@${c.t}`)) { held = false; return true; }
-    try { const mine = localStorage.getItem(KEY); if (mine === c.d && !held) return true; const d = JSON.parse(c.d); if (!d || typeof d !== 'object') throw new Error('bad'); if (mine) localStorage.setItem(KEY + '-backup', mine); localStorage.setItem(KEY, c.d); sessionStorage.setItem(TOOK, `${USER}@${c.t}`); if (sessionStorage.getItem(TOOK) !== `${USER}@${c.t}`) throw new Error('store'); } catch (e) { held = true; stuck('雲端的進度讀不出來，或這個瀏覽器存不了資料。雲端的進度沒有被更動。'); return false; }
+  async cloud(c, same) { // 進島前：這台裝置的進度和雲端的進度，用哪一份
+    const took = !!c && peek('sessionStorage', TOOK) === `${USER}@${c.t}`; if (!c || typeof c.d !== 'string' || !held && took) { held = false; return true; }
+    const far = parsed(c.d); if (!held && far && (same ? behind(S, far) : behind(far, S))) { if (await pickSave(far, S) === 'mine') { try { keepOld(c.d); } catch (e) { /* 放不下就算了 */ } return true; } } else if (!held && same) return true;
+    try { const mine = localStorage.getItem(KEY); if (mine === c.d && !held) return true; const d = JSON.parse(c.d); if (!d || typeof d !== 'object') throw new Error('bad'); if (mine) keepOld(mine); localStorage.setItem(KEY, c.d); sessionStorage.setItem(TOOK, `${USER}@${c.t}`); if (sessionStorage.getItem(TOOK) !== `${USER}@${c.t}`) throw new Error('store'); } catch (e) { held = true; stuck('雲端的進度讀不出來，或這個瀏覽器存不了資料。雲端的進度沒有被更動。'); return false; }
     reload(); return false;
   },
   signedOut() { forget(); if (held) return reload(); openLogin('請再登入一次。'); }, noMember() { openJoin(); if (!held) delete sheet.dataset.stay; },
@@ -1677,7 +1702,7 @@ function openLogin(note, fresh2 = false) { // 登入，或建立新帳號
     fresh2 ? button('我已經有帳號', () => openLogin('', false), { className: 'wide owned' }) : button('第一次玩，建立帳號', () => openLogin('', true), { className: 'wide owned' }),
     button('先不登入，自己玩', () => { try { localStorage.setItem(HELLO, '1'); } catch (e) { /* 下次再問 */ } if (USER) { forget(); leaving = true; return location.reload(); } close(); }, { className: 'wide owned' }));
 }
-let leaving = false; addEventListener('pagehide', () => { if (!leaving) { tickAway(); save(); } });
+addEventListener('pagehide', () => { if (!leaving) { tickAway(); save(); } });
 function openJoin(note) { // 有帳號，但還沒加入家人名單
   const code = el('input', { type: 'text', id: 'family', maxLength: 12, value: invited, autocomplete: 'off', autocapitalize: 'characters' }), msg = el('p', { className: 'warn', textContent: note || '' });
   open('輸入家人邀請碼', msg, el('form', { onsubmit: async e => { e.preventDefault(); try { await NET.join(S.name || '島民', NET.cleanCode(code.value)); reload(); } catch (e2) { msg.textContent = NET.why(e2); } } }, el('label', { className: 'field', htmlFor: 'family', textContent: '家人邀請碼（8 個英文或數字）' }), code, el('button', { type: 'submit', className: 'wide', textContent: '加入' })), button('登出', signOut, { className: 'wide owned' }));
@@ -1686,7 +1711,7 @@ async function signOut() {
   if (held) { forget(); leaving = true; return location.reload(); }
   toast('正在登出…'); save(); let ok = false; try { await Promise.race([NET.logout().then(() => { ok = true; }), new Promise(r => setTimeout(r, 6000))]); } catch (e) { /* 連不上時，進度留在這台裝置 */ }
   if (!ok) return toast('連不上網路，沒辦法確認進度已經存好。請等連線後再登出。');
-  leaving = true; try { localStorage.removeItem(KEY); localStorage.removeItem(KEY + '-backup'); } catch (e) { /* 沒關係 */ } forget(); location.reload();
+  leaving = true; try { localStorage.removeItem(KEY); } catch (e) { /* 沒關係 */ } forget(); location.reload();
 }
 function openNet(note) {
   const p = textContent => el('p', { textContent }), hint = typeof note === 'string' && note ? [p(note)] : [];
@@ -2251,7 +2276,7 @@ function openInstall() {
 function openSet() { // 右上角的設定：平常比較少用的功能
   const item = (text, act) => button(text, act, { className: 'owned' }), prize = Object.values(TABS).flat().some(winnable), deeds = item('成就', () => openDeeds()); if (prize) { deeds.classList.add('dot'); deeds.setAttribute('aria-label', '成就，有獎勵可以領'); }
   const far = item('拉遠', () => { setZoom(zoom - 1); ends(); }), near = item('拉近', () => { setZoom(zoom + 1); ends(); }), ends = () => { far.disabled = zoomEnds[0]; near.disabled = zoomEnds[1]; }; ends();
-  open('設定', el('div', { className: 'grid two' }, deeds, item(USER ? '家人' : '登入', () => openNet()), item('玩法', openHelp), item(SFX.silent() ? '聲音：關' : '聲音', openSound), item('加到主畫面', openInstall)),
+  open('設定', el('div', { className: 'grid two' }, deeds, item(USER ? '家人' : '登入', () => openNet()), item('玩法', openHelp), item(SFX.silent() ? '聲音：關' : '聲音', openSound), item('加到主畫面', openInstall), ...(oldSave() && behind(S, oldSave()) ? [item('找回舊進度', openOld)] : [])),
     el('p', { textContent: `島上現在是${CLOCK.night() ? '晚上' : '白天'}，再 ${duration(CLOCK.left())}${CLOCK.night() ? '天亮' : '天黑'}。` }), el('h2', { textContent: '畫面遠近' }), el('div', { className: 'grid two' }, far, near));
 }
 /* 選單在動作按鈕上方，點了往上展開 */
