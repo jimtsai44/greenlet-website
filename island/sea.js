@@ -61,6 +61,7 @@ const KINDS = {
   ray:     { say: L('是魟魚，像在水裡飛。'), min: -10, max: -2, max1: 1, w: 2, life: [12000, 18000], hit: [1.3, .9] },
   glowjelly: { say: L('會發光的水母！像一盞漂在海裡的燈。'), min: -9, max: -1.6, max1: 4, w: 6, life: [16000, 26000], hit: [.7, 1.2], night: true },
   glowfish:  { say: L('一群發光的小魚，像海裡的星星。'), min: -12, max: -1.2, max1: 2, w: 6, life: [12000, 20000], hit: [1.6, 1], night: true },
+  kraken:  { min: -16, max: -4.6, max1: 1, w: 3, life: [27000, 27000], hit: [0, 0], night: true, ok: (x, y) => NIGHT.openSea(x, y) }, // 大章魚怪：圖和動作在 night.js
   seal:    { say: L('海豹拍拍手，跟你打招呼！'), min: .4, max: 1.8, max1: 2, w: 3, life: [25000, 45000], hit: [1.2, 1.4], shore: true },
   hermit:  { say: L('寄居蟹揹著牠的家散步。'), min: .4, max: 3, max1: 3, w: 4, life: [25000, 45000], hit: [.7, .8], shore: true },
   crab:    { say: L('螃蟹橫著走，跑得好快！'), min: .4, max: 3, max1: 3, w: 3, life: [20000, 35000], hit: [.7, .7], shore: true },
@@ -72,7 +73,7 @@ const rand = (a, b) => a + Math.random() * (b - a), tile = Math.floor;
 const T = WORLD, sea = (x, y) => T.at(T.COAST, tile(x), tile(y), -99);
 const nearPier = (x, y) => [-2, 0, 2].some(a => [-1, 0, 2].some(b => T.onBridge(tile(x + a), tile(y + b))));
 function canBe(k, x, y) {
-  const d = sea(x, y); if (d < k.min || d > k.max) return false;
+  const d = sea(x, y); if (d < k.min || d > k.max || (k.ok && !k.ok(x, y))) return false;
   return k.shore ? T.tileType(tile(x), tile(y)) === 'A' && T.walkable(tile(x), tile(y)) && !T.onBridge(tile(x), tile(y)) : !nearPier(x, y);
 }
 function add(kind, x, y, extra) { const k = KINDS[kind], e = { kind, k, x, y, dir: Math.random() < .5 ? 1 : -1, t: 0, life: rand(...k.life), seed: Math.random() * 9, ...extra }; list.push(e); return e; }
@@ -95,7 +96,7 @@ const LEAP = 1700, AIR = 1000;
 function update(dt, me, cam, hw, hh) {
   if ((wait -= dt) < 0) { wait = rand(500, 1300); if (Math.random() < CHANCE && list.length < 11) spawn(cam.x, cam.y, hw, hh, me); }
   for (let i = list.length - 1; i >= 0; i--) {
-    const e = list[i], k = e.k, near = Math.hypot(e.x - me.x, e.y - me.y); e.t += dt; if (k.night && !CLOCK.night()) e.life = Math.min(e.life, e.t + 700);
+    const e = list[i], k = e.k, near = Math.hypot(e.x - me.x, e.y - me.y); e.t += dt; if (k.night && !CLOCK.night()) e.life = Math.min(e.life, e.t + (e.kind === 'kraken' ? 3000 : 700));
     if (e.t > e.life || Math.abs(e.x - cam.x) > hw + 9 || Math.abs(e.y - cam.y) > hh + 9) { list.splice(i, 1); continue; }
     const move = (v, far = .8) => { if (canBe(k, e.x + e.dir * far, e.y)) { e.x += e.dir * v * dt; return true; } e.dir *= -1; return false; };
     if (e.kind === 'dolphin') { if (e.t > 0) move(.0026, 1.5); }
@@ -112,6 +113,7 @@ function update(dt, me, cam, hw, hh) {
 }
 // stamp(img, x, y, up) 畫整張；part(img, x, y, 比例) 只畫露出水面的上半部
 function draw(e, stamp, part, alpha) {
+  if (e.kind === 'kraken') return;
   const d = e.dir < 0 ? 1 : 0, f = n => Math.floor(Math.max(0, e.t) / n) % 2, fade = Math.max(0, Math.min(1, e.t / 700, (e.life - e.t) / 700));
   if (e.kind === 'dolphin') {
     if (e.t < 0) return;
@@ -138,7 +140,7 @@ function draw(e, stamp, part, alpha) {
   }
   alpha(1);
 }
-const lights = () => list.filter(e => e.k.night && e.t > 0).map(e => [e.x, e.y - (e.kind === 'glowfish' ? -.1 : .1), e.kind === 'glowfish' ? 2.2 : 1.5, '90,225,255', Math.max(0, Math.min(1, e.t / 700, (e.life - e.t) / 700)) * (.62 + .18 * Math.sin(e.t / 600))]);
+const lights = () => list.filter(e => e.k.night && e.kind !== 'kraken' && e.t > 0).map(e => [e.x, e.y - (e.kind === 'glowfish' ? -.1 : .1), e.kind === 'glowfish' ? 2.2 : 1.5, '90,225,255', Math.max(0, Math.min(1, e.t / 700, (e.life - e.t) / 700)) * (.62 + .18 * Math.sin(e.t / 600))]);
 const find = (x, y) => list.find(e => e.t > 0 && Math.abs(x - e.x) < e.k.hit[0] && y < e.y + .7 && y > e.y + .7 - e.k.hit[1] - (e.kind === 'dolphin' ? 1 : 0));
 return { list, KINDS, lights, add, update, draw, find };
 })();

@@ -9,7 +9,6 @@ const hash = ART.hash, MIN = 60e3;
 const BATS = { wait: [18e3, 50e3], group: [3, 6], most: 8 };        // 每隔多久飛過一群、一群幾隻
 const OWL = .035;                                                  // 每棵樹上有貓頭鷹的機率，每天晚上換位置
 const FLY = .022;                                                  // 每格草地有螢火蟲的機率
-const KRAKEN = { every: 20 * MIN, odds: .25, cycle: 30e3 };        // 每 20 分鐘看一次，odds 是出現的機率。用時間算，所以家人會看到同一隻
 
 /* ---------- 圖 ---------- */
 const BAT = ['#4b3a6b', '#6f5a96', '#9a86c0'];
@@ -41,26 +40,14 @@ const ripple = [0, 1].map(f => sprite(18, 4, () => { R(1 + f, 1, 6, 1, '#dff5fc'
 
 /* ---------- 出現在哪裡 ---------- */
 const night = () => CLOCK.night(), number = () => Math.round((Date.now() + CLOCK.left()) / 36e5); // 今天晚上的編號：同一個晚上都一樣
-let trees = [], shore = [], bats = [], batWait = 4000, clock = 0;
-function start(o) { trees = o.trees; shore = o.shore; }
+let trees = [], bats = [], batWait = 4000, clock = 0;
+function start(o) { trees = o.trees; }
 const owlIn = o => night() && hash(Math.round(o.x * 2), Math.round(o.y * 2), 900 + number() % 97) < OWL;
 const owlAt = o => [o.x, o.y - o.img.height / 16 + 1.1];
-const kraken = { turn: -1, away: true, x: 0, y: 0, where: '' };
+const kraken = { get e() { return SEA.list.find(e => e.kind === 'kraken'); }, get away() { return !this.e; }, get x() { return this.e.x; }, get y() { return this.e.y; } }; // 跟鯨魚一樣在畫面附近的海上隨機出現，機率在 sea.js
 const SPREAD = Array.from({ length: 11 * 9 }, (_, i) => [i % 11 - 5, Math.floor(i / 11) - 6]); // 觸手會佔到的範圍，不能碰到碼頭
 const openSea = (x, y) => [[0, 0, -4], [-3.4, 0, -2.6], [3.4, 0, -2.6], [0, 1.6, -2.4], [0, -3, -2.4]].every(([a, b, d]) => WORLD.at(WORLD.COAST, Math.floor(x + a), Math.floor(y + b), 9) < d) && !SPREAD.some(([a, b]) => WORLD.onBridge(Math.floor(x + a), Math.floor(y + b))) && !WORLD.BOATS.some(([a, b]) => Math.abs(a - x) < 8 && Math.abs(b - y) < 6) && !WORLD.SEABED.some(q => Math.hypot(q.x - x, q.y - y) < q.r + 3);
-function lair(n) { // 找一個從岸邊看得到的海面
-  for (let i = 0; i < 80; i++) {
-    const [a, b] = shore[Math.floor(hash(n, i, 821) * shore.length)];
-    for (let r = 5; r < 8; r += .5) for (let k = 0; k < 16; k++) { const w = k * Math.PI / 8, x = a + Math.cos(w) * r, y = b + Math.sin(w) * r; if (openSea(x, y)) return [x, y]; }
-  }
-  return null;
-}
-function tickKraken(tell) { // 每 20 分鐘換一次；tell(方向) 在剛出現時叫一次
-  const n = Math.floor(Date.now() / KRAKEN.every), dark = night(), key = dark ? n : -2; if (kraken.turn === key) return; kraken.turn = key;
-  const at = dark && hash(n % 9973, 5, 820) < KRAKEN.odds ? lair(n % 9973) : null; kraken.away = !at; if (!at) return; [kraken.x, kraken.y] = at;
-  const dx = (kraken.x - WORLD.X0) / WORLD.W - .5, dy = (kraken.y - WORLD.Y0) / WORLD.H - .5; kraken.where = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? L('西邊') : L('東邊')) : (dy < 0 ? L('北邊') : L('南邊')); tell(kraken.where);
-}
-const rise = () => { const p = (Date.now() % KRAKEN.cycle) / 1000; return p < 3 ? p / 3 : p < 24 ? 1 : p < 27 ? (27 - p) / 3 : 0; }; // 浮上來、待一陣子、沉下去
+const rise = () => { const e = kraken.e; return e ? Math.max(0, Math.min(1, e.t / 3000, (e.life - e.t) / 3000)) : 0; }; // 浮上來、待一陣子、沉下去
 
 const rand = (a, b) => a + Math.random() * (b - a);
 function update(dt, me, cam, hw, hh, wet) { // 蝙蝠從畫面外飛過去
@@ -77,9 +64,8 @@ function draw(things, view, t, me, { stamp, part, alpha, shadow, calm, gone }) {
   bats.forEach(b => things.push([b.y + 60, () => { shadow(b.x, b.y + 2.6, 4, 1); stamp(bat[calm ? 1 : [0, 1, 2, 1][Math.floor(t / 70 + b.seed) % 4]][b.dir < 0 ? 1 : 0], b.x, b.y); }]));
   if (!night()) return;
   trees.forEach(o => { if (o.x < x1 - 2 || o.x > x2 + 2 || o.y < y1 - 1 || o.y > y2 + 9 || !owlIn(o) || gone(o)) return; const [x, y] = owlAt(o), near = Math.hypot(me.x - x, me.y - y) < 6, k = Math.floor(t / 1000 + (o.x - WORLD.X0) * 7); /* 島的西邊 x 是負的，要先變成正數，不然會找不到圖 */ things.push([o.y + .01, () => stamp(owl[!calm && t % 4100 < 160 ? 1 : near ? 0 : [0, 2, 0, 1][Math.floor(k / 3) % 4]][(near ? me.x < x : k % 12 > 6) ? 1 : 0], x, y)]); });
-  const up = rise(); if (kraken.away || kraken.x < x1 - 7 || kraken.x > x2 + 7 || kraken.y < y1 - 3 || kraken.y > y2 + 6) return;
+  const up = rise(); if (!up || kraken.x < x1 - 7 || kraken.x > x2 + 7 || kraken.y < y1 - 3 || kraken.y > y2 + 6) return;
   const { x, y } = kraken, f = i => calm ? i % ARM : Math.floor(t / 170 + i * 2.7) % ARM, limb = (a, b, i, d) => things.push([y + b, () => { part(arm[f(i)][d], x + a, y + b, Math.max(0, Math.min(1, up * 1.35 - (i % 3) * .12))); stamp(ripple[Math.floor(t / 400 + i) % 2], x + a + (d ? .15 : -.15), y + b + .1); }]);
-  if (!up) { things.push([y, () => { alpha(.7); stamp(foam[Math.floor(t / 400) % 2], x, y + .3); alpha(1); }]); return; } // 沉下去的時候，海面還在冒泡
   limb(-1.5, -.8, 1, 1); limb(1.6, -.8, 2, 0); limb(-3, -.2, 3, 1); limb(3.1, -.2, 4, 0);
   things.push([y, () => part(head[!calm && t % 5200 < 180 ? 1 : 0], x, y + (calm ? 0 : Math.sin(t / 900) * .08), Math.min(1, up * 1.1))]);
   limb(-2.3, .6, 5, 1); limb(2.4, .6, 6, 0); things.push([y + .7, () => stamp(foam[Math.floor(t / 400) % 2], x, y + .75)]);
@@ -99,5 +85,5 @@ function find(x, y, gone) { // 點到了哪一種
   if (!kraken.away && rise() > .3 && Math.abs(x - kraken.x) < 3.8 && y < kraken.y + 1 && y > kraken.y - 3.4) return { say: L('是大章魚怪！牠揮揮觸手，好像在跟你打招呼。'), sound: 'kraken' };
   return trees.some(o => { if (Math.abs(o.x - x) > .7 || !owlIn(o) || gone(o)) return false; const b = owlAt(o)[1]; return y < b + .1 && y > b - 1.5; }) ? { say: L('貓頭鷹轉過頭來看你：「咕——咕——」'), sound: 'owl' } : null;
 }
-return { BATS, OWL, FLY, KRAKEN, kraken, start, tickKraken, rise, update, draw, lights, find, owlIn, owlAt, get bats() { return bats; }, set batWait(v) { batWait = v; } };
+return { BATS, OWL, FLY, kraken, openSea, start, rise, update, draw, lights, find, owlIn, owlAt, get bats() { return bats; }, set batWait(v) { batWait = v; } };
 })();
