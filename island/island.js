@@ -1,7 +1,7 @@
 (() => {
 'use strict';
 /* 剛更新的幾分鐘，瀏覽器可能拿到舊網頁配新程式，遊戲會停在一片藍色。版本不一樣就重新拿一次最新的。每次更新要和 index.html 的 ?v= 一起改 */
-const BUILD = '42';
+const BUILD = '43';
 if ((/[?&]v=(\d+)/.exec((document.currentScript || {}).src || '') || [])[1] !== BUILD || typeof L === 'undefined' || typeof ROOM === 'undefined') {
   let again = false; try { again = sessionStorage.getItem('island-fresh') !== BUILD; sessionStorage.setItem('island-fresh', BUILD); } catch (e) { again = false; }
   if (again) { location.replace(`${location.pathname}?fresh=${Date.now()}`); return; }
@@ -71,7 +71,7 @@ function cleanTree(p, i) {
 const cleanSpecial = q => q && typeof q === 'object' && MUT.parse(q.m) && num(q.g, .1, 5, 0) ? { m: MUT.fix(q.m), g: q.g, ...grower(q.b) } : null;
 const grower = b => { const n = typeof b === 'string' ? plainText(b, 10) : ''; return n ? { b: n } : {}; }; // 是誰種的。沒有寫的，就當作是自己種的
 const odd = q => ({ m: q.m, g: q.g, ...grower(q.b) }); // 一顆突變作物：m 突變, g 重量, b 種植者
-const MAX_LAB = 400, SHOW_LAB = 200; // 研究所圖鑑：每個人最多記幾筆，傳給家人幾筆
+const MAX_LAB = 400; // 研究所圖鑑：每個人最多記幾筆，也全部傳給家人
 // 一筆：m 突變, b 種植者, n 收到幾個, p 最高的收購價, g 那一顆的重量
 const cleanLab = (d, max) => (Array.isArray(d) ? d : []).slice(0, max).map(q => q && typeof q === 'object' && !Array.isArray(q) ? [q.m, q.b, q.n, q.p, q.g] : q).filter(q => Array.isArray(q) && MUT.parse(q[0]) && int(q[2], 1, 1e9, 0) && num(q[3], 0, 1e12, -1) >= 0 && num(q[4], .1, 5, 0)).map(q => ({ m: MUT.fix(q[0]), b: plainText(q[1] || '', 10), n: q[2], p: q[3], g: q[4] }));
 const cleanWas = d => (Array.isArray(d) ? d : []).slice(-5).filter(q => typeof q === 'string').map(q => plainText(q, 10)).filter(Boolean); // 以前用過的名字
@@ -906,8 +906,11 @@ function announce(now) { // 名字、外型、房子或田有變的時候才傳
   helloTimer = setTimeout(() => { const same = JSON.stringify([S.name, cleanLook(S), S.house, S.style, S.fields, S.things, S.trees, S.took, S.inner, S.lab, deedCount()], (k, v) => k === 'e' ? undefined : v); if (same !== told && NET.send('person', hello())) told = same; }, now === true ? 0 : 1500);
 }
 const odds = p => multi(p) && fruits(p).some(Boolean) ? { r: p.r } : {};
-function hello() { // 資料庫一筆最多 6 萬字，圖鑑只傳放得下的部分
-  const d = helloBase(), room = Math.floor((55000 - JSON.stringify(d).length) / 90); d.lab = packLab([...S.lab].sort((a, b) => b.p - a.p).slice(0, Math.max(0, Math.min(SHOW_LAB, room)))); return d;
+function sharedLab(size) { // 傳給家人的圖鑑紀錄，從貴的開始。資料庫一筆最多 6 萬字，真的放不下時才少傳。自己看的也是這一份，總數和排行才會跟家人一樣
+  const list = [...S.lab].sort((a, b) => b.p - a.p), n = list.findIndex(q => (size += JSON.stringify(packLab([q])).length) > 58000); return n < 0 ? list : list.slice(0, n);
+}
+function hello() {
+  const d = helloBase(); d.lab = packLab(sharedLab(JSON.stringify(d).length)); return d;
 }
 const packBed = (f, now) => ({ wet: Math.max(0, Math.min(WET, f.wet - now)), plots: f.plots.map(p => p ? { k: p.k, done: Math.round(grown(p, f.wet)), ...(p.old ? { old: true } : {}), ...(p.c ? { c: p.c } : {}), ...(p.m ? { m: p.m } : {}), ...odds(p) } : 0) });
 function helloBase() { // 傳給朋友的資料：名字、外型、小屋和農田。時間用「還剩多久」，兩邊時鐘不同也沒關係
@@ -920,7 +923,7 @@ function meet(id, d, t = Date.now()) { // 別人傳來的資料一律檢查過�
   const now = Math.min(Date.now(), num(t, 0, 1e15, Date.now())), old = friends.get(id), f = old || { phase: 0, dir: 'down', on: online.has(id) };
   Object.assign(f, { seen: now, saved: now, gone: new Set(), took: cleanTook(d.took), gift: d.gift === 1, name: plainText(d.name || '', 10) || L('島民'), ...cleanLook(d), style: HOUSE.clean(d.style), house: spot(d.house) ? { x: d.house.x, y: d.house.y } : null });
   f.deed = int(d.deed, 0, 9999, 0); f.inner = d.inner && typeof d.inner === 'object' ? ROOM.clean(d.inner) : null; if (f.inner) f.inner.items = ROOM.split(f.inner.items, ROOM.dims(f.style.size))[0];
-  f.was = cleanWas(d.was); f.lab = cleanLab(d.lab, SHOW_LAB); museum = null;
+  f.was = cleanWas(d.was); f.lab = cleanLab(d.lab, MAX_LAB); museum = null; const book = JSON.stringify([f.name, f.was, d.lab]); if (f.book !== book) { f.book = book; freshLab(); }
   f.fields = (Array.isArray(d.fields) ? d.fields.slice(0, MAX_FIELDS) : []).map(q => { const n = cleanField(q); if (n) { n.wet = n.auto ? Date.now() + WET : now + num(q.wet, 0, WET, 0); n.plots.forEach(p => { if (p) p.at = now; }); } return n; }).filter(Boolean);
   f.things = (Array.isArray(d.things) ? d.things.slice(0, MAX_THINGS) : []).map(cleanThing).filter(Boolean).map(q => { if (q.k === 'pot') { q.wet = now + Math.min(WET, q.wet); if (q.plots[0]) q.plots[0].at = now; } return { ...thingLot(q), own: id }; });
   f.trees = (Array.isArray(d.trees) ? d.trees.slice(0, MAX_TREES) : []).map(q => { const n = spot(q) ? cleanTree(q) : null; return n && { ...n, at: now, wet: now + num(q.wet, 0, WET, 0), ...treeLot(n) }; }).filter(Boolean);
@@ -1455,21 +1458,23 @@ function openTrade(id = 'trade') {
     ...(list.length ? list.map(({ q, i, p }) => { const r = row('m:' + q.m, MUT.name(q.m), L`${MUT.kilos(q.m, q.g)}，${MUTS(q.m)}`, button(L`賣 ${p}$`, () => { logLab(q, p); S.special.splice(i, 1); setCoins(S.coins + p); save(); openTrade(id); SFX.play('coin'); toast(L`賣掉${MUT.name(q.m)}，得到 ${p}$。`); })); r.querySelector('.info').append(el('small', { textContent: L`種植者：${q.b || S.name}` })); return r; }) : [el('p', { textContent: L('你還沒有突變作物。天氣、營火和肥料都會讓作物在長大時突變，收成時也可能掉出突變種子。') })]), ...(list.length > 1 ? [all] : []));
   sheet.scrollTop = top;
 }
-function labBook(shared) { // 全家賣給研究所的突變作物，同一種、同一個人種的合在一起。shared：只算有傳給家人的，這樣每個人看到的展示和排名才會一樣
+function labBook() { // 全家賣給研究所的突變作物，同一種、同一個人種的合在一起
   const all = new Map(), people = [S, ...friends.values()], now = new Map(people.flatMap(f => (f.was || []).map(q => [q, f.name]))); people.forEach(f => now.delete(f.name)); // 改過名字的人，以前種的也算在新名字
-  [shared ? [...S.lab].sort((a, b) => b.p - a.p).slice(0, SHOW_LAB) : S.lab, ...[...friends.values()].map(f => f.lab || [])].forEach(list => list.forEach(q => {
+  [sharedLab(S.lab.length < 100 ? 0 : JSON.stringify(helloBase()).length), ...[...friends.values()].map(f => f.lab || [])].forEach(list => list.forEach(q => {
     const b = now.get(q.b) || q.b, key = q.m + '\n' + b, o = all.get(key); if (!o) all.set(key, { ...q, b }); else { o.n += q.n; if (q.p > o.p) { o.p = q.p; o.g = q.g; } } }));
   return [...all.values()].sort((a, b) => b.p - a.p || (a.b < b.b ? -1 : a.b > b.b ? 1 : 0));
 }
 function labRank() { // 每個人在圖鑑裡佔有幾種：同一種突變，收購價最高的那一顆是誰種的，就算誰的
   const out = new Map([S, ...friends.values()].map(q => [q.name, { name: q.name, top: 0, kinds: 0, n: 0 }])), of = b => { if (!out.has(b)) out.set(b, { name: b, top: 0, kinds: 0, n: 0 }); return out.get(b); };
-  labBook(true).forEach(q => { const o = of(q.b); o.kinds++; o.n += q.n; }); bestLab().forEach(q => of(q.b).top++);
+  labBook().forEach(q => { const o = of(q.b); o.kinds++; o.n += q.n; }); bestLab().forEach(q => of(q.b).top++);
   const list = [...out.values()].sort((a, b) => b.top - a.top || b.kinds - a.kinds || b.n - a.n); list.forEach((q, i) => { const p = list[i - 1]; q.rank = p && p.top === q.top && p.kinds === q.kinds && p.n === q.n ? p.rank : i + 1; }); return list;
 }
+let labAt = null, labTimer = 0; // 圖鑑正開著的那一頁
+function freshLab() { clearTimeout(labTimer); labTimer = setTimeout(() => { if (sheet.open && $('labBook')) openLab(...labAt); }, 300); } // 家人有新紀錄，開著的圖鑑跟著更新
 function openLab(id = 'trade', who = '', show = 30) { // 圖鑑：收到哪些突變作物、數值，還有是誰種的
   const title = storeOf(id), same = sheet.open && $('sheetTitle').textContent === title && sheet.dataset.tab === 'book' + who, top = same ? sheet.scrollTop : 0, all = labBook(), list = who ? all.filter(q => q.b === who) : all, names = [...new Set(all.map(q => q.b))];
   const total = bestLab().length, pick = (name, b) => { const q = button(name, () => openLab(id, b)); q.setAttribute('aria-pressed', b === who); return q; };
-  sheet.dataset.tab = 'book' + who; open(title, labTabs(id, 'book'), el('p', { textContent: all.length ? L`一共收到 ${new Set(list.map(q => q.m)).size} 種突變作物，總共 ${list.reduce((a, q) => a + q.n, 0)} 個。兩間研究所收到的都記在這裡，家人賣的也算。` : L('還沒有收到突變作物。賣一個到研究所，就會記在這裡。') }),
+  labAt = [id, who, show]; sheet.dataset.tab = 'book' + who; open(title, labTabs(id, 'book'), el('p', { id: 'labBook', textContent: all.length ? L`一共收到 ${new Set(list.map(q => q.m)).size} 種突變作物，總共 ${list.reduce((a, q) => a + q.n, 0)} 個。兩間研究所收到的都記在這裡，家人賣的也算。` : L('還沒有收到突變作物。賣一個到研究所，就會記在這裡。') }),
     ...(all.length && !who ? [el('h2', { textContent: L('排名') }), el('p', { textContent: L('同一種突變作物，收購價最高的那一顆是誰種的，那一種就由誰佔有。') }),
       ...labRank().map(q => { const r = plain(`${q.rank}. ` + (q.name === S.name ? L`${q.name || L('島民')}（你）` : q.name || L('島民')), L`佔有 ${q.top} 種，圖鑑的 ${Math.round(q.top / total * 100)}%`); r.querySelector('.info').append(el('small', { textContent: q.n ? L`種出過 ${q.kinds} 種，一共 ${q.n} 個` : L('還沒有賣過突變作物') })); return r; })] : []),
     ...(names.length > 1 ? [el('h2', { textContent: L('看誰種的') }), el('div', { className: 'quick picks' }, pick(L('全部'), ''), ...names.map(n => pick(n || L('島民'), n)))] : []),
@@ -2206,7 +2211,7 @@ let inside = null, fix = null; // inside：{ key 哪一間（帳號或 castle）
 const ro = { x: 0, y: 0, dir: 'up', phase: 0, path: [], then: null, sit: false, back: null };
 const deedCount = () => Object.values(S.claim).reduce((a, n) => a + n, 0);
 let museum = null; // 展示室算好的內容，有新的突變作物時清掉重算
-const bestLab = () => { const out = new Map(); labBook(true).forEach(q => { if (!out.has(q.m)) out.set(q.m, q); }); return [...out.values()]; }; // 每一種突變只留最高價的那一顆
+const bestLab = () => { const out = new Map(); labBook().forEach(q => { if (!out.has(q.m)) out.set(q.m, q); }); return [...out.values()]; }; // 每一種突變只留最高價的那一顆
 const labRoom = () => museum = museum || ROOM.museum(bestLab(), Object.keys(ITEMS), q => MUT.parse(q.m).k); // 冰屋的展示長廊
 const inView = q => !inside.lab || Math.abs(q.y - cam.y) < low.height / 32 + 6; // 長廊很長，只算畫面附近的
 const inner = () => inside.lab ? labRoom() : inside.hall ? ROOM.HALL : inside.id ? friends.get(inside.id).inner : S.inner;
@@ -2405,7 +2410,7 @@ function openTank(q) { // 魚缸：把釣到的魚放進去
     el('h2', { textContent: L('背包裡的魚') }), ...(have.length ? have.map(k => row(k, `${nameOf(k)} × ${S.bag[k]}`, '', button(L('放進去'), () => { q.f.push(k); if (!--S.bag[k]) delete S.bag[k]; SFX.play('water'); save(); openTank(q); }, { disabled: q.f.length >= ROOM.FISHES }))) : [el('p', { textContent: L('沒有魚，先去水邊釣魚吧。') })]));
 }
 function openExhibit(q) { // 展示台上的突變作物
-  const got = labBook(true).filter(o => o.m === q.m), n = got.reduce((a, o) => a + o.n, 0);
+  const got = labBook().filter(o => o.m === q.m), n = got.reduce((a, o) => a + o.n, 0);
   open(MUT.name(q.m), el('img', { src: MUT.icon(q.m), alt: '', className: 'big' }), el('p', {}, el('b', { textContent: L`種植者：${q.b || L('島民')}` })), el('p', { textContent: L`重 ${MUT.kilos(q.m, q.g)}，最高收購價 ${q.p}$` }), el('p', { textContent: L`${MUTS(q.m)}，收到 ${n} 個` }),
     ...(got.length > 1 ? [el('h2', { textContent: L('其他人種的') }), ...got.filter(o => o.b !== q.b).map(o => plain(o.b || L('島民'), L`重 ${MUT.kilos(o.m, o.g)}，最高收購價 ${o.p}$`))] : []));
 }
