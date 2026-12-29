@@ -26,12 +26,23 @@ const RECIPES = {
   farm: { label: L('農田設備'), items: {
     sprinkler: { name: L('灑水器'), cost: { ingot: 2, glass: 1 }, note: L('裝在一塊農田上，土會一直是濕的。每人限 1 組'), max: 1 },
   } },
+  charm: { label: L('花盆和突變道具'), items: { // 突變道具只影響周圍 1 格，效果在 garden.js 的 FACTORS。coins 是製作時另外要付的島幣
+    pot:       { name: L('培育花盆'), cost: { sand: 12, stone: 8, wood: 6 }, max: 12, note: L('可以種 1 株作物，草地、沙灘、沙漠和雪地都能放。也能把田裡的作物挖進來，帶到別的地形') },
+    prism:     { name: L('彩虹稜鏡'), coins: 20000, cost: { glass: 12, ingot: 6, nautilus: 2, glowshroom: 1 }, charm: true, note: L('周圍 1 格的作物容易變成彩虹，也容易變色') },
+    icebox:    { name: L('冰晶座'), coins: 4000, cost: { stone: 40, glass: 8, squid: 3, watermelon: 1 }, charm: true, note: L('周圍 1 格的作物容易變成寒冰') },
+    brazier:   { name: L('小火盆'), coins: 4000, cost: { stone: 40, ingot: 4, lionfish: 2, goldcactus: 1 }, charm: true, light: 1.5, note: L('周圍 1 格的作物容易變成烈焰') },
+    pinwheel:  { name: L('造型風車'), coins: 2000, cost: { plank: 10, rope: 3, puffer: 2, bamboo: 1 }, charm: true, note: L('周圍 1 格的作物容易變形、變大或變小') },
+    moonmirror: { name: L('月光鏡'), coins: 8000, cost: { ingot: 10, glass: 5, eleceel: 2, mushroom: 1 }, charm: true, note: L('周圍 1 格的作物容易變成銀或金') },
+    starlamp:  { name: L('星光燈'), coins: 20000, cost: { glass: 10, ingot: 8, angler: 3, sunflower: 3 }, charm: true, light: 2.2, note: L('周圍 1 格的作物可能變成聖光') },
+    boltrod:   { name: L('避雷針'), coins: 6000, cost: { ingot: 10, rope: 4, eleceel: 3, bamboo: 2 }, charm: true, note: L('打雷時，雷會打中周圍 1 格的作物，變成轟雷') },
+    hive:      { name: L('蜜蜂箱'), coins: 10000, cost: { plank: 14, rope: 4, redrose: 3, kiwifruit: 3 }, charm: true, note: L('周圍 1 格的作物，配種成功的機率變成 2 倍') },
+  } },
   place: { label: L('擺設'), items: {
     stall:    { name: L('攤位'), cost: { plank: 6, rope: 2, ingot: 1 }, w: 3, note: L('擺在島上賣自己的東西，家人會來買。每人限 1 攤'), max: 1 },
     path:     { name: L('石板'), cost: { stone: 2 }, flat: true },
     sign:     { name: L('告示牌'), cost: { wood: 8 }, note: L('插在地上，可以寫 20 個字') },
     fence:    { name: L('木柵欄'), cost: { wood: 4 } },
-    planter:  { name: L('花盆'), cost: { wood: 6, sand: 4 } },
+    planter:  { name: L('裝飾花盆'), cost: { wood: 6, sand: 4 } },
     sandcastle: { name: L('沙堡'), cost: { sand: 16 } },
     bench:    { name: L('長椅'), cost: { plank: 3 }, w: 2, seat: true },
     chair:    { name: L('木椅'), cost: { plank: 2 }, seat: true },
@@ -60,7 +71,7 @@ const BREW = {
 };
 const EXTRA = { wool: { name: L('羊毛'), from: L('綿羊牧場') } }; // 不是用採的材料
 const ALL = { ...RES, ...EXTRA }; Object.assign(ALL, BREW); Object.values(RECIPES).forEach(g => Object.assign(ALL, g.items));
-const has = (group, k) => Object.prototype.hasOwnProperty.call(RECIPES[group].items, k);
+const has = (group, k) => Object.prototype.hasOwnProperty.call(RECIPES[group].items, k) || (group === 'place' && has('charm', k)); // 花盆和突變道具也是可以擺在島上的東西
 const isMat = k => Object.prototype.hasOwnProperty.call(RES, k) || Object.prototype.hasOwnProperty.call(EXTRA, k) || has('part', k);
 
 /* ---------- 圖 ---------- */
@@ -94,6 +105,17 @@ const PICS = {
   chime: sprite(20, 32, () => { R(3, 4, 2, 26, PLANK[1]); R(15, 4, 2, 26, PLANK[1]); R(1, 3, 18, 3, PLANK[2]); for (const [x, h] of [[6, 10], [9, 13], [12, 8]]) { R(x, 7, 2, h, STEEL[2]); R(x, 7, 1, h, STEEL[3]); } }, INK),
   statue: sprite(24, 38, () => { R(3, 29, 18, 7, ROCK[1]); R(3, 29, 18, 1, ROCK[3]); ball(12, 21, 7, 8, ROCK); ball(12, 10, 6, 6, ROCK); R(6, 1, 3, 6, ROCK[2]); R(15, 1, 3, 6, ROCK[2]); R(9, 9, 2, 2, INK); R(14, 9, 2, 2, INK); R(11, 12, 3, 1, INK); }, INK),
 };
+Object.assign(PICS, {
+  pot: sprite(16, 14, () => { R(1, 1, 14, 4, '#d9794a'); R(1, 1, 14, 1, '#f3a676'); R(3, 2, 10, 2, '#5a3420'); for (let y = 5; y < 13; y++) { const n = Math.floor((y - 5) / 3); R(2 + n, y, 12 - n * 2, 1, '#c4623a'); R(2 + n, y, 2, 1, '#e8935f'); R(12 - n, y, 2, 1, '#8f4226'); } R(5, 8, 6, 1, '#f3c08a'); }, INK),
+  prism: sprite(20, 26, () => { R(4, 21, 12, 4, STEEL[1]); R(4, 21, 12, 1, STEEL[3]); for (let y = 2; y < 20; y++) { const w = (y - 1) * .45; R(10 - w, y, w * 2, 1, '#bfeaf6'); R(10 - w, y, w * .7, 1, '#f4fdff'); } ['#ef4f4f', '#f8a33a', '#f6e04a', '#5cc45a', '#4a90e0', '#9a5ad0'].forEach((col, i) => R(9, 11 + i, 2 + i * .8, 1, col)); }, INK),
+  icebox: sprite(20, 26, () => { R(3, 20, 14, 5, ROCK[1]); R(3, 20, 14, 1, ROCK[3]); for (const [x, top, w] of [[8, 2, 5], [4, 9, 4], [13, 7, 4]]) { R(x, top + 2, w, 20 - top - 2, '#8fd6f2'); R(x + 1, top, w - 2, 2, '#c8f2ff'); R(x, top + 2, 1, 18 - top, '#ffffff'); R(x + w - 1, top + 3, 1, 17 - top, '#4a9fd0'); } }, INK),
+  brazier: sprite(20, 26, () => { line(6, 17, 3, 24, STEEL[0], 2); line(13, 17, 16, 24, STEEL[0], 2); R(9, 17, 2, 7, STEEL[0]); R(3, 13, 14, 5, STEEL[1]); R(2, 12, 16, 2, STEEL[2]); blob(10, 9, 5, 5, '#e8602c'); R(7, 2, 2, 5, '#e8602c'); R(12, 3, 2, 4, '#e8602c'); blob(10, 10, 3.4, 3.4, '#ffa83a'); blob(10, 11, 1.8, 2, '#fff0a0'); }, INK),
+  pinwheel: sprite(22, 30, () => { R(10, 12, 2, 17, PLANK[1]); R(10, 12, 1, 17, PLANK[3]); for (const [x, y, a, b, col, lit] of [[4, 3, 7, 7, '#ef5a6a', '#ffb0b8'], [12, 3, 6, 7, '#f6c63a', '#fff0a0'], [12, 11, 7, 6, '#4aa0e0', '#b8e4ff'], [4, 11, 7, 6, '#62bf52', '#c8f2a8']]) { R(x, y, a, b, col); R(x, y, a, 1, lit); } R(10, 9, 3, 3, '#fff8e0'); }, INK),
+  moonmirror: sprite(20, 28, () => { R(9, 19, 2, 6, STEEL[1]); R(5, 25, 10, 2, STEEL[0]); blob(10, 10, 8.5, 8.5, STEEL[1]); blob(10, 10, 6.8, 6.8, '#3a4a86'); blob(10, 10, 4.6, 4.6, '#fff3b8'); blob(12, 8.6, 4, 4, '#3a4a86'); R(5, 6, 1, 1, '#fff'); R(14, 13, 1, 1, '#fff'); R(4, 4, 3, 1, STEEL[3]); }, INK),
+  starlamp: sprite(20, 32, () => { R(9, 17, 2, 12, STEEL[0]); R(5, 28, 10, 3, STEEL[1]); R(5, 28, 10, 1, STEEL[3]); R(9, 1, 2, 3, '#ffe27a'); R(7, 4, 6, 3, '#ffe27a'); R(1, 7, 18, 4, '#ffe27a'); R(4, 11, 12, 3, '#f8c83a'); R(3, 14, 5, 3, '#f8c83a'); R(12, 14, 5, 3, '#f8c83a'); R(8, 6, 3, 5, '#fffbd6'); }, INK),
+  boltrod: sprite(16, 40, () => { R(3, 34, 10, 5, ROCK[1]); R(3, 34, 10, 1, ROCK[3]); R(7, 5, 2, 29, STEEL[2]); R(7, 5, 1, 29, STEEL[3]); R(7, 1, 2, 4, '#f7c62f'); R(4, 9, 8, 2, STEEL[1]); R(5, 15, 6, 2, '#c98a12'); R(5, 21, 6, 2, '#c98a12'); }, INK),
+  hive: sprite(22, 26, () => { R(3, 22, 3, 3, PLANK[0]); R(16, 22, 3, 3, PLANK[0]); planks(2, 7, 18, 15, PLANK); R(1, 4, 20, 3, '#c98a12'); R(1, 4, 20, 1, '#ffd76a'); R(8, 16, 6, 2, INK); for (const [x, y] of [[5, 11], [15, 13], [12, 9]]) { R(x, y, 3, 2, '#ffd23a'); R(x + 1, y, 1, 2, INK); R(x + 1, y - 1, 2, 1, '#ffffff'); } }, INK),
+});
 const sack = (col, mark) => sprite(18, 20, () => { R(3, 6, 12, 12, '#d9c39a'); R(3, 6, 2, 12, '#f6e6c4'); R(13, 6, 2, 12, '#a98c5c'); R(5, 2, 8, 4, '#c4aa78'); R(4, 6, 10, 1, '#7d5a30'); R(5, 9, 8, 7, col); mark(); }, INK);
 Object.assign(PICS, {
   grow: sack('#4f9a38', () => { R(8, 10, 2, 5, '#eaffc8'); R(7, 11, 4, 1, '#eaffc8'); }), dye: sack('#e8639a', () => { R(6, 10, 2, 2, '#ffe04f'); R(10, 10, 2, 2, '#7fc0f8'); R(8, 13, 2, 2, '#b8f07a'); }),

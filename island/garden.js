@@ -171,6 +171,15 @@ const FACTORS = {
   shore:    { name: L('水邊'), tip: L('離河、湖或海 3 格以內，比較容易變形和變成彩虹'), odds: { shape: .12, rainbow: .006 }, mul: { shape: 1.6, rainbow: 3, fire: .5 }, easy: L('變形、彩虹') },
   dry:   { name: L('沒澆水'), tip: L('土是乾的'), odds: { shape: .1, fire: .02 }, size: 'mini' },
   fire:  { name: L('旁邊有營火'), tip: L('離營火 3 格以內'), odds: { fire: .16, color: .04 } },
+  // 突變道具：只影響周圍 1 格的作物。同一種擺再多個，效果都一樣
+  prism:      { name: L('彩虹稜鏡'), tip: L('放在作物旁邊 1 格'), odds: { rainbow: .06, color: .2 } },
+  icebox:     { name: L('冰晶座'), tip: L('放在作物旁邊 1 格'), odds: { ice: .3 } },
+  brazier:    { name: L('小火盆'), tip: L('放在作物旁邊 1 格'), odds: { fire: .3 } },
+  pinwheel:   { name: L('造型風車'), tip: L('放在作物旁邊 1 格'), odds: { shape: .4 } },
+  moonmirror: { name: L('月光鏡'), tip: L('放在作物旁邊 1 格'), odds: { silver: .2, gold: .07 } },
+  starlamp:   { name: L('星光燈'), tip: L('放在作物旁邊 1 格'), odds: { holy: .08 } },
+  boltrod:    { name: L('避雷針'), tip: L('放在作物旁邊 1 格，打雷時會打中旁邊的作物'), odds: {} },
+  hive:       { name: L('蜜蜂箱'), tip: L('放在作物旁邊 1 格，配種成功的機率變成 2 倍'), odds: {} },
   grow:  { name: L('快長肥料'), odds: { shape: .1 }, size: 'giant' },
   dye:   { name: L('彩色肥料'), odds: { color: .5, rainbow: .012 } },
   frost: { name: L('冰霜肥料'), odds: { ice: .35 } },
@@ -192,12 +201,40 @@ function nature(k, id, list, part, boost = 1) { // 過了一小段生長時間�
   return [id, why];
 }
 const weigh = id => { const { s } = parse(id), [a, b] = s ? SIZE[s].w : [.85, 1.2]; return Math.round((a + Math.random() * (b - a)) * 100) / 100; };
-const name = id => { const all = [...traits(id).map(t => TRAITS[t].name), ALL[parse(id).k].name]; return EN ? all.map((s, i) => i ? s.toLowerCase() : s).join(' ') : all.join(''); };
+/* ---------- 隔壁配種：兩株相鄰的同一種突變作物都成熟時，採收其中一株，有機率掉「混合種子」 ---------- */
+const CROSS = .15, HIVE = 2; // 配種成功的機率；旁邊有蜜蜂箱時變幾倍
+function mix(a, b) { // 把兩邊的突變合在一起。沒有比兩邊都多，就回傳空白
+  const p = parse(a), q = parse(b); if (!p || !q || p.k !== q.k) return ''; const both = (u, v) => u && v ? one([u, v]) : u || v, rank = Object.keys(METAL);
+  const id = join({ k: p.k, s: both(p.s, q.s), c: both(p.c, q.c), f: both(p.f, q.f), m: rank.indexOf(p.m) > rank.indexOf(q.m) ? p.m : q.m, g: Object.keys(MAGIC).filter(t => p.g.includes(t) || q.g.includes(t)) });
+  return traits(id).length > Math.max(traits(a).length, traits(b).length) ? id : '';
+}
+/* ---------- 組合配方：同時有這幾種突變，就有專屬的名字和外觀，價錢再乘 x 倍。符合好幾種時，用需要最多種的那一個 ---------- */
+const COMBOS = {
+  aurora:  { name: L('極光'), need: ['ice', 'fire'], x: 1.8, pal: ['#6affc8', '#b88aff'] },
+  thunder: { name: L('雷神'), need: ['gold', 'bolt'], x: 2, pal: ['#fff27a', '#ffb02a'] },
+  angel:   { name: L('天使'), need: ['silver', 'holy'], x: 1.8, pal: ['#ffffff', '#ffe9a0'] },
+  unicorn: { name: L('獨角獸'), need: ['rainbow', 'holy'], x: 2, pal: ['#ffb4e6', '#b4e6ff'] },
+  sun:     { name: L('太陽'), need: ['gold', 'fire'], x: 1.8, pal: ['#ffd23a', '#ff6a1f'] },
+  blizzard: { name: L('暴風雪'), need: ['ice', 'bolt'], x: 1.8, pal: ['#d8f6ff', '#5a9cff'] },
+  crystal: { name: L('水晶'), need: ['silver', 'ice'], x: 1.5, pal: ['#c8f2ff', '#e6d8ff'] },
+  phantom: { name: L('幽靈'), need: ['shadow', 'ice'], x: 1.6, pal: ['#a08aff', '#e0f4ff'] },
+  galaxy:  { name: L('銀河'), need: ['shadow', 'silver'], x: 1.6, pal: ['#8a5ae0', '#ffffff'] },
+  treasure: { name: L('藏寶箱'), need: ['mini', 'gold'], x: 1.6, pal: ['#ffe27a', '#5fd8a8'] },
+  king:    { name: L('國王'), need: ['titan', 'gold'], x: 2, pal: ['#ffd23a', '#c8324a'] },
+  candy:   { name: L('糖果屋'), need: ['mini', 'rainbow'], x: 1.7, pal: ['#ff8ac8', '#8af0d0'] },
+  dragon:  { name: L('火龍'), need: ['titan', 'fire'], x: 1.7, pal: ['#ff4a2a', '#ffc83a'] },
+  demon:   { name: L('魔王'), need: ['shadow', 'fire', 'bolt'], x: 2, pal: ['#c81e4a', '#7a2ae0'] },
+  myth:    { name: L('創世'), need: ['ice', 'fire', 'holy', 'bolt'], x: 2, pal: ['#fff6c0', '#ff9ad8'] },
+};
+const combos = new Map(), ORDER = Object.keys(COMBOS).sort((a, b) => COMBOS[b].need.length - COMBOS[a].need.length || COMBOS[b].x - COMBOS[a].x);
+const combo = id => { if (!combos.has(id)) { const list = traits(id); combos.set(id, list.length > 1 && ORDER.find(q => COMBOS[q].need.every(t => list.includes(t))) || ''); } return combos.get(id); }; // 是哪一種組合，沒有就空白
+const sample = q => { const has2 = t => COMBOS[q].need.includes(t), pick = o => Object.keys(o).find(has2) || ''; return join({ k: 'pumpkin', s: pick(SIZE), c: pick(COLOR), f: pick(SHAPE), m: pick(METAL), g: Object.keys(MAGIC).filter(has2) }); }; // 圖鑑用的樣子
+const name = id => { const q = combo(id), rest = q ? traits(id).filter(t => !COMBOS[q].need.includes(t)) : traits(id), all = [...(q ? [COMBOS[q].name] : []), ...rest.map(t => TRAITS[t].name), ALL[parse(id).k].name]; return EN ? all.map((s, i) => i ? s.toLowerCase() : s).join(' ') : all.join(''); };
 const times = id => 2 ** Math.max(0, traits(id).length - 1); // 突變越多越值錢：第 2 種開始，每多一種就翻一倍
-// 價錢 = 一株的賣價 × 重量倍率的平方 × 形狀倍率 × 其他突變加起來的倍率 × 翻倍。迷你的反過來，越輕越值錢
+// 價錢 = 一株的賣價 × 重量倍率的平方 × 形狀倍率 × 其他突變加起來的倍率 × 翻倍 × 組合的倍率。迷你的反過來，越輕越值錢
 function value(id, w) {
   const { k, s, c, f, m, g } = parse(id), d = ALL[k], size = s === 'mini' ? 1 / w : w * w, more = [c, m, ...g].filter(Boolean).reduce((a, t) => a + TRAITS[t].x - 1, 1);
-  return Math.max(1, Math.round(d.price * d.n * size * more * (f ? SHAPE[f].x : 1) * times(id)));
+  return Math.max(1, Math.round(d.price * d.n * size * more * (f ? SHAPE[f].x : 1) * times(id) * (combo(id) ? COMBOS[combo(id)].x : 1)));
 }
 const kilos = (id, w) => { const n = STD[parse(id).k] * w; return n < 1 ? L`${Math.max(1, Math.round(n * 1000))} 公克` : L`${n.toFixed(1)} 公斤`; };
 
@@ -235,6 +272,13 @@ function magic(im, g) { // 寒冰、烈焰、聖光：畫在作物外圍，可�
   if (g.includes('bolt')) [[4, 0, 3], [3, 1, 3], [2, 2, 3], [1, 3, 5], [3, 4, 2], [2, 5, 2], [1, 6, 2], [1, 7, 1]].forEach(([a, b, n]) => { const x = w - 9 + a, y = Math.max(0, first - 5) + b; px(x - 1, y, '#4a2f9a', n + 2); px(x, y, b < 3 ? '#fffbd0' : '#ffe14a', n); }); // 右上角的閃電
   return cv;
 }
+function crown(im, id) { // 組合配方的外觀：雙色外框和閃亮的星星
+  const q = combo(id); if (!q) return im; const [a, b] = COMBOS[q].pal, w = im.width + 6, h = im.height + 3, cv = canvas(w, h), g = cv.getContext('2d'); g.drawImage(im, 3, 3);
+  const src = g.getImageData(0, 0, w, h).data, full = (x, y) => x >= 0 && y >= 0 && x < w && y < h && src[(y * w + x) * 4 + 3] > 120;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (!full(x, y) && (full(x - 1, y) || full(x + 1, y) || full(x, y - 1) || full(x, y + 1))) { g.fillStyle = (x + y >> 1) % 3 ? a : b; g.fillRect(x, y, 1, 1); }
+  for (const [x, y] of [[2, Math.round(h * .55)], [w - 3, Math.round(h * .35)], [Math.round(w * .3), 2]]) { g.fillStyle = b; g.fillRect(x - 2, y, 5, 1); g.fillRect(x, y - 2, 1, 5); g.fillStyle = '#ffffff'; g.fillRect(x, y, 1, 1); }
+  return cv;
+}
 function zoom(im, n) { if (n === 1) return im; const cv = canvas(Math.max(6, Math.round(im.width * n)), Math.max(6, Math.round(im.height * n))), q = cv.getContext('2d'); q.imageSmoothingEnabled = false; q.drawImage(im, 0, 0, cv.width, cv.height); return cv; }
 function shaped(k, f) {
   if (!f) return ART.produce(k);
@@ -255,9 +299,9 @@ function shaped(k, f) {
     if (f !== 'cat') { R(9, 1, 2, 4, GREEN[1]); R(5, 2, 4, 2, GREEN[3]); R(11, 2, 4, 2, GREEN[2]); }
   }, INK);
 }
-const pic = id => keep('p' + id, () => { const { k, s, c, f, m, g } = parse(id); return magic(zoom(tint(shaped(k, f), c, m), s ? SIZE[s].scale : 1), g); });
-const icon = id => keep('i' + id, () => { const { k, c, f, m, g } = parse(id); return magic(tint(shaped(k, f), c, m), g).toDataURL(); });
+const pic = id => keep('p' + id, () => { const { k, s, c, f, m, g } = parse(id); return crown(magic(zoom(tint(shaped(k, f), c, m), s ? SIZE[s].scale : 1), g), id); });
+const icon = id => keep('i' + id, () => { const { k, c, f, m, g } = parse(id); return crown(magic(tint(shaped(k, f), c, m), g), id).toDataURL(); });
 const plant = (id, stage) => keep('c' + id + stage, () => { const { k, s, c, m, g } = parse(id); return magic(zoom(tint(ART.crop(k, Math.min(3, stage)), c, m), stage < 2 ? 1 : s === 'mini' ? .75 : s ? 1.25 : 1), stage < 4 ? g : []); });
 const fruit = id => keep('f' + id, () => { const im = pic(id), { s } = parse(id); return zoom(im, Math.min(1, ({ mini: 10, giant: 21, titan: 25 }[s] || 16) / Math.max(im.width, im.height))); }); // 掛在樹上或植株上的突變果實
-return { fruit, FEW, RARITY, RESTOCK, CROPS, TREES, block, stock, DROP, INHERIT, FACTORS, RATE, TONIC, ELDER, LUCKY, FAST, NEAR, SIZE, COLOR, SHAPE, METAL, MAGIC, TRAITS, TYPES, LIST, has, parse, fix, traits, types, typeOf, only, add, nature, roll, weigh, name, value, times, kilos, pic, icon, plant, PAL };
+return { fruit, FEW, CROSS, HIVE, mix, COMBOS, combo, sample, RARITY, RESTOCK, CROPS, TREES, block, stock, DROP, INHERIT, FACTORS, RATE, TONIC, ELDER, LUCKY, FAST, NEAR, SIZE, COLOR, SHAPE, METAL, MAGIC, TRAITS, TYPES, LIST, has, parse, fix, traits, types, typeOf, only, add, nature, roll, weigh, name, value, times, kilos, pic, icon, plant, PAL };
 })();
