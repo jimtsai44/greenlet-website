@@ -1,124 +1,151 @@
-/* 小屋的造型、顏色和裝飾，以及它們的價格。
-   小屋佔地 7×6 格：房子在上面 4 列的中間 5 格，下面 2 列是前院。 */
+/* 小屋：大中小三種房子，屋頂、門窗和裝飾都是可以自由擺放的零件。
+   座標用像素（一格 16）：x 是離房子正中間多遠，y 是零件底部離房子底線多遠，往上是負的，正的在前院。
+   style = { v: 2, size, wall, parts: [{ k 種類, x, y, c 顏色 }] }，越後面的疊在越上面。擺上去的作物是 { k: 'crop', i 作物 } 或 { k: 'crop', m 突變編號, g 重量 } */
 const HOUSE = (() => {
 'use strict';
-const { sprite, R, blob, ball, line, planks, roof, shingle, pane, foliage, tone, BARK, PLANK, GREEN, LIME } = ART.tools, hash = ART.hash, INK = '#2a1a1f';
+const { sprite, R, blob, ball, line, planks, roof, shingle, pane, foliage, BARK, PLANK, GREEN, LIME } = ART.tools, hash = ART.hash, INK = '#2a1a1f';
 
-/* ---------- 商品：想調整價格，改 cost 就好 ---------- */
-const CATALOG = {
-  form: { label: '造型', items: { cabin: { name: '小木屋', cost: 0 }, villa: { name: '兩層樓房', cost: 1500 }, mushroom: { name: '蘑菇屋', cost: 2500 }, castle: { name: '小城堡', cost: 6000 } } },
+/* ---------- 房子大小：w、h 佔地幾格（最下面 2 列是前院）, rows 房子本體幾列, wall 牆的寬高, top 上面可以擺多高。想調整價格，改 cost 就好 ---------- */
+const SIZES = {
+  s: { name: '小房子', cost: 0, w: 5, h: 5, rows: 3, wall: [52, 32], top: 96 },
+  m: { name: '中房子', cost: 800, w: 7, h: 6, rows: 4, wall: [76, 40], top: 144 },
+  l: { name: '大房子', cost: 2500, w: 9, h: 7, rows: 5, wall: [108, 66], top: 176 },
+};
+const YARD = 32, MAX = 60; // 前院的高度；一間房子最多擺幾個零件
+const COLORS = {
   roof: { label: '屋頂', items: {
-    red: { name: '紅色屋頂', cost: 0, pal: ['#5f1a24', '#8c2a2a', '#b8402f', '#dc6a3e'] }, blue: { name: '藍色屋頂', cost: 200, pal: ['#1d3560', '#2c5590', '#3f78bd', '#78aee0'] },
-    green: { name: '綠色屋頂', cost: 200, pal: ['#1c4a35', '#2c6e45', '#449658', '#86c874'] }, pink: { name: '粉紅屋頂', cost: 300, pal: ['#7d2f58', '#b14d7c', '#dc7da2', '#f8b4c8'] },
-    violet: { name: '紫色屋頂', cost: 300, pal: ['#2b1d4a', '#453070', '#624795', '#8a6cc0'] }, gold: { name: '金色屋頂', cost: 2000, pal: ['#8a5210', '#c08420', '#edb932', '#fff08a'] } } },
+    red: { name: '紅色', cost: 0, pal: ['#5f1a24', '#8c2a2a', '#b8402f', '#dc6a3e'] }, blue: { name: '藍色', cost: 200, pal: ['#1d3560', '#2c5590', '#3f78bd', '#78aee0'] },
+    green: { name: '綠色', cost: 200, pal: ['#1c4a35', '#2c6e45', '#449658', '#86c874'] }, pink: { name: '粉紅色', cost: 300, pal: ['#7d2f58', '#b14d7c', '#dc7da2', '#f8b4c8'] },
+    violet: { name: '紫色', cost: 300, pal: ['#2b1d4a', '#453070', '#624795', '#8a6cc0'] }, gold: { name: '金色', cost: 2000, pal: ['#8a5210', '#c08420', '#edb932', '#fff08a'] } } },
   wall: { label: '牆面', items: {
     wood: { name: '原木牆', cost: 0, pal: PLANK }, white: { name: '白木牆', cost: 250, pal: ['#a59a94', '#d5ccc0', '#f3ebdb', '#fffdf5'] }, pink: { name: '粉紅木牆', cost: 350, pal: ['#b06a72', '#d99a9b', '#f3c3bd', '#ffe0d6'] },
     brick: { name: '紅磚牆', cost: 500, pal: ['#6f2f28', '#9c4a38', '#bd6248', '#dd8a64'] }, stone: { name: '石牆', cost: 600, pal: ['#5d5868', '#85808c', '#a39da6', '#c9c4c6'] } } },
-  door: { label: '門', items: { teal: { name: '青綠門', cost: 0, pal: ['#2f7f86', '#56a9a8'] }, red: { name: '紅門', cost: 80, pal: ['#a8322f', '#d8574a'] }, yellow: { name: '黃門', cost: 80, pal: ['#d09a26', '#f5cc55'] }, blue: { name: '藍門', cost: 80, pal: ['#2f5aa0', '#5b8ad0'] } } },
-  deco: { label: '裝飾', many: true, items: {
-    mailbox: { name: '信箱', cost: 100 }, flowerbox: { name: '窗邊花台', cost: 120 }, path: { name: '石板小徑', cost: 150 }, lamp: { name: '門口路燈', cost: 180 }, bench: { name: '木長椅', cost: 200 }, garden: { name: '門前花圃', cost: 250 },
-    vine: { name: '爬牆藤蔓', cost: 300 }, smoke: { name: '煙囪炊煙', cost: 350 }, flags: { name: '彩色旗串', cost: 400 }, doghouse: { name: '狗屋', cost: 800 }, windmill: { name: '大風車', cost: 900 }, fountain: { name: '噴水池', cost: 2500 } } },
+  door: { label: '門', items: { teal: { name: '青綠色', cost: 0, pal: ['#2f7f86', '#56a9a8'] }, red: { name: '紅色', cost: 80, pal: ['#a8322f', '#d8574a'] }, yellow: { name: '黃色', cost: 80, pal: ['#d09a26', '#f5cc55'] }, blue: { name: '藍色', cost: 80, pal: ['#2f5aa0', '#5b8ad0'] } } },
 };
-const PARTS = ['form', 'roof', 'wall', 'door'];
-const basic = () => ({ form: 'cabin', roof: 'red', wall: 'wood', door: 'teal', deco: [] });
-const has = (group, id) => Object.prototype.hasOwnProperty.call(CATALOG[group].items, id);
-function clean(d) { // 只留下目錄裡真的有的東西（存檔和別人傳來的資料都會經過這裡）
-  const s = basic(); if (!d || typeof d !== 'object') return s;
-  PARTS.forEach(p => { if (typeof d[p] === 'string' && has(p, d[p])) s[p] = d[p]; });
-  if (Array.isArray(d.deco)) s.deco = Object.keys(CATALOG.deco.items).filter(id => d.deco.includes(id));
-  return s;
-}
+const TABS = { roof: '屋頂', wall: '樓層', open: '門窗', deco: '牆飾', yard: '院子' };
 
-/* ---------- 房子本體 ---------- */
 function tex(id, x, y) { // 牆面紋理
-  const p = CATALOG.wall.items[id].pal, mod = (a, n) => ((a % n) + n) % n;
+  const p = COLORS.wall.items[id].pal, mod = (a, n) => ((a % n) + n) % n;
   if (id === 'brick') { const row = Math.floor(y / 4); return p[mod(y, 4) === 3 || mod(x + (row % 2) * 4, 8) === 0 ? 0 : mod(y, 4) === 0 ? 3 : hash(Math.floor((x + (row % 2) * 4) / 8), row, 5) > .6 ? 1 : 2]; }
   if (id === 'stone') { const row = Math.floor(y / 6), o = hash(row, 1, 6) * 9 | 0, c = Math.floor((x + o) / 9); return p[mod(y, 6) === 5 || mod(x + o, 9) === 0 ? 0 : mod(y, 6) === 0 ? 3 : hash(c, row, 7) > .5 ? 2 : 1]; }
   return p[mod(y, 5) === 4 ? 0 : mod(y, 5) === 0 ? 3 : hash(x >> 2, y, 8) > .93 ? 1 : 2];
 }
-function fill(id, x, y, w, h) { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) R(x + i, y + j, 1, 1, tex(id, x + i, y + j)); R(x, y, 1, h, CATALOG.wall.items[id].pal[3]); R(x + w - 2, y, 2, h, CATALOG.wall.items[id].pal[1]); }
-function door(x, y, pal, h = 22) { R(x - 2, y - 2, 15, h + 2, '#5a2f1a'); R(x, y, 11, h, pal[0]); R(x + 1, y + 1, 4, 8, pal[1]); R(x + 6, y + 1, 4, 8, pal[1]); R(x + 8, y + 12, 2, 2, '#ffd75e'); }
-// 每種造型回傳：w,h 畫布大小；chim 煙囪口；wins 窗戶 [x,y,寬]；vine 藤蔓 [x,y,rx,ry]；flags [x0,x1,y]
-const FORMS = {
-  cabin: { w: 92, h: 100, chim: [71, 4], wins: [[15, 64, 12], [66, 64, 12]], vine: [[12, 56, 6, 12], [14, 72, 5, 10]], flags: [6, 86, 56], draw(s, r, d) {
-    R(66, 6, 10, 24, '#8d8791'); for (let y = 6; y < 30; y += 4) { R(66, y, 10, 1, '#5d5868'); R(68 + y % 8, y, 1, 4, '#5d5868'); } R(64, 4, 14, 3, '#b5afb5');
-    fill(s.wall, 8, 50, 76, 36); roof(2, 89, 16, 54, 16, r);
-    for (let y = 26; y < 58; y++) { const w = Math.round((y - 26) * .72) + 2; for (let x = 46 - w; x <= 46 + w; x++) { const e = Math.abs(x - 46); R(x, y, 1, 1, e > w - 5 ? r[e > w - 1 ? 0 : x < 46 ? 3 : 1] : tex(s.wall, x, y)); } }
-    blob(46, 44, 4, 4, '#6b3a1e'); blob(46, 44, 3, 3, '#8fd0ea'); R(46, 41, 1, 7, '#f3d391'); R(43, 44, 7, 1, '#f3d391');
-    door(41, 65, d); porch(86);
-  } },
-  villa: { w: 96, h: 132, chim: [74, 4], wins: [[13, 58, 12], [42, 58, 12], [71, 58, 12], [15, 96, 12], [69, 96, 12]], vine: [[12, 78, 6, 16], [14, 100, 5, 12], [20, 56, 6, 6]], flags: [8, 88, 88], draw(s, r, d) {
-    R(69, 6, 10, 24, '#8d8791'); for (let y = 6; y < 30; y += 4) { R(69, y, 10, 1, '#5d5868'); R(71 + y % 8, y, 1, 4, '#5d5868'); } R(67, 4, 14, 3, '#b5afb5');
-    fill(s.wall, 8, 46, 80, 72); roof(2, 93, 14, 50, 20, r);
-    R(4, 80, 88, 4, PLANK[2]); R(4, 83, 88, 2, PLANK[0]); for (let x = 5; x < 90; x += 6) { R(x, 73, 2, 8, '#fff6e0'); R(x + 1, 73, 1, 8, '#cdbda0'); } R(4, 72, 88, 2, '#fff6e0'); // 陽台
-    door(43, 96, d); porch(118);
-  } },
-  mushroom: { w: 100, h: 112, chim: [70, 12], wins: [[25, 74, 10], [65, 74, 10]], vine: [[24, 78, 5, 12], [28, 92, 5, 8]], flags: [20, 80, 66], draw(s, r, d) {
-    for (let y = 54; y < 108; y++) { const w = Math.round(28 + ((y - 60) / 22) ** 2 * 1.6); for (let x = 50 - w; x <= 50 + w; x++) R(x, y, 1, 1, x > 48 + w ? '#8a7a70' : tex(s.wall, x, y)); }
-    R(66, 10, 8, 16, '#8d8791'); R(64, 9, 12, 3, '#b5afb5');
-    for (let y = 8; y <= 62; y++) { const v = (62 - y) / 54, w = Math.round(47 * Math.sqrt(Math.max(0, 1 - v * v))); for (let x = 50 - w; x <= 50 + w; x++) { const l = -((x - 50) / 47) * .6 + v * .9 - .1 + (hash(x >> 1, y >> 1, 4) - .5) * .12; R(x, y, 1, 1, y > 57 ? '#f3dfba' : r[l > .85 ? 3 : l > .25 ? 2 : l > -.2 ? 1 : 0]); } }
-    for (const [x, y, a] of [[30, 30, 6], [54, 20, 7], [72, 40, 6], [47, 44, 5], [18, 48, 4], [84, 52, 3]]) { blob(x, y + 1, a, a * .8, '#d9cbb0'); blob(x, y, a, a * .75, '#fff8e6'); }
-    door(45, 84, d, 24); R(38, 106, 25, 4, '#a39da6'); R(38, 106, 25, 1, '#d5d0d2');
-  } },
-  castle: { w: 112, h: 140, chim: [40, 58], wins: [[14, 78, 9], [89, 78, 9], [35, 84, 10], [67, 84, 10]], vine: [[32, 90, 5, 16], [12, 110, 6, 12]], flags: [28, 84, 76], draw(s, r, d) {
-    const p = CATALOG.wall.items[s.wall].pal;
-    fill(s.wall, 26, 66, 60, 70); for (let x = 26; x < 86; x += 12) { fill(s.wall, x, 58, 7, 9); R(x, 58, 7, 1, p[3]); }
-    for (const x of [6, 82]) {
-      fill(s.wall, x, 50, 24, 86); R(x - 2, 48, 28, 5, p[2]); R(x - 2, 48, 28, 1, p[3]); R(x - 2, 52, 28, 1, p[0]);
-      for (let y = 10; y < 48; y++) { const w = Math.round((y - 9) * .4); for (let i = -w; i <= w; i++) R(x + 12 + i, y, 1, 1, i < -w * .4 ? r[3] : shingle(x + 12 + i, y, 10, r)); }
-      R(x + 12, 2, 1, 9, '#5d5868'); R(x + 13, 2, 8, 4, r[2]); R(x + 13, 2, 8, 1, r[3]);
-    }
-    for (let y = 104; y < 136; y++) { const w = y < 114 ? Math.sqrt(100 - (114 - y) ** 2) : 10; R(56 - w - 2, y - 2, w * 2 + 5, 3, '#5a2f1a'); }
-    door(51, 114, d); R(26, 132, 23, 4, p[0]); R(64, 132, 22, 4, p[0]);
-  } },
+function fill(id, x, y, w, h) { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) R(x + i, y + j, 1, 1, tex(id, x + i, y + j)); R(x, y, 1, h, COLORS.wall.items[id].pal[3]); R(x + w - 2, y, 2, h, COLORS.wall.items[id].pal[1]); }
+
+/* ---------- 零件：tab 分類, cost 價錢, tint 可以換哪一組顏色, at 剛買來時放在哪裡, light 晚上會亮, solid 擋路, flat 可以踩, img(d 房子大小, p 顏色, w 牆面) 畫圖 ---------- */
+const box = (w, h, f) => sprite(w, h, f, INK), above = d => -d.wall[1] - 1;
+const doorway = (x, y, w, h) => R(x, y, w, h, '#5a2f1a'), panel = (x, y, w, h, p) => { R(x, y, w, h, p[0]); R(x + 1, y + 1, w - 2, Math.floor(h * .4), p[1]); };
+const flower = (x, y, i) => { R(x, y + 1, 2, 2, GREEN[3]); R(x, y, 2, 2, ['#ff7d9c', '#ffe16b', '#ffffff'][i % 3]); };
+const stack = () => { R(3, 4, 10, 25, '#8d8791'); for (let y = 6; y < 29; y += 4) { R(3, y, 10, 1, '#5d5868'); R(5 + y % 8, y, 1, 4, '#5d5868'); } R(1, 1, 14, 4, '#b5afb5'); };
+const PARTS = {
+  longroof: { tab: 'roof', name: '長屋頂', cost: 150, tint: 'roof', at: d => [0, above(d) + 3], img: (d, p) => { const w = d.wall[0] + 16, h = { 52: 32, 76: 40, 108: 46 }[d.wall[0]]; return box(w, h, () => roof(1, w - 2, 1, h - 2, Math.round(w * .16), p)); } },
+  bigroof: { tab: 'roof', name: '大三角屋頂', cost: 250, tint: 'roof', at: d => [0, above(d) + 3], img: (d, p) => { const w = d.wall[0] + 16, h = Math.round(w * .55), m = w / 2; return box(w, h, () => { for (let y = 1; y < h - 1; y++) { const e = (y / (h - 2)) * (m - 2); for (let x = Math.ceil(m - e); x < m + e; x++) R(x, y, 1, 1, x < m - e + 3 ? p[3] : x > m + e - 3 ? p[0] : shingle(x, y, 1, p)); } R(2, h - 3, w - 4, 2, p[0]); }); } },
+  gable: { tab: 'roof', name: '尖角小屋頂', cost: 120, tint: 'roof', at: d => [0, above(d) + 5], img: (d, p, w) => { const n = { 52: 38, 76: 52, 108: 60 }[d.wall[0]], h = Math.round(n * .66), m = n >> 1; return box(n, h, () => { for (let y = 1; y < h - 1; y++) { const e = Math.min(m - 1, Math.round((y / (h - 2)) * (m - 1)) + 1); for (let x = m - e; x <= m + e; x++) { const q = Math.abs(x - m); R(x, y, 1, 1, q > e - 5 ? p[q > e - 1 ? 0 : x < m ? 3 : 1] : tex(w, x, y)); } } }); } },
+  dome: { tab: 'roof', name: '蘑菇屋頂', cost: 600, tint: 'roof', at: d => [0, above(d) + 5], img: (d, p) => { const w = d.wall[0] + 18, r = w / 2 - 1, h = Math.round(w * .58); return box(w, h, () => {
+    for (let y = 1; y < h - 1; y++) { const v = (h - 2 - y) / (h - 2), q = Math.round(r * Math.sqrt(Math.max(0, 1 - v * v))); for (let i = -q; i < q; i++) { const l = -(i / r) * .6 + v * .9 - .1 + (hash((i + 99) >> 1, y >> 1, 4) - .5) * .12; R(w / 2 + i, y, 1, 1, y > h - 7 ? '#f3dfba' : p[l > .85 ? 3 : l > .25 ? 2 : l > -.2 ? 1 : 0]); } }
+    for (const [a, b, z] of [[.3, .42, 6], [.55, .22, 7], [.76, .55, 6], [.48, .68, 5], [.17, .74, 4]]) { const k = z * w / 100; blob(a * w, b * h + 1, k, k * .8, '#d9cbb0'); blob(a * w, b * h, k, k * .75, '#fff8e6'); } }); } },
+  cone: { tab: 'roof', name: '尖塔頂', cost: 200, tint: 'roof', at: d => [0, above(d)], img: (d, p) => box(34, 50, () => { for (let y = 10; y < 49; y++) { const w = Math.round((y - 9) * .4); for (let i = -w; i <= w; i++) R(16 + i, y, 1, 1, i < -w * .4 ? p[3] : shingle(16 + i, y, 10, p)); } R(16, 2, 1, 9, '#5d5868'); R(17, 2, 8, 4, p[2]); R(17, 2, 8, 1, p[3]); }) },
+  crenel: { tab: 'roof', name: '城垛', cost: 200, at: d => [0, above(d) + 3], img: (d, p, w) => { const n = d.wall[0] + 2; return box(n, 16, () => { fill(w, 1, 8, n - 2, 7); for (let x = 1; x + 7 < n; x += 12) fill(w, x, 1, 8, 8); }); } },
+  storey: { tab: 'wall', name: '加蓋一層樓', cost: 500, at: d => [0, above(d) + 2], img: (d, p, w) => { const [n, h] = [d.wall[0] + 2, { 52: 28, 76: 36, 108: 42 }[d.wall[0]]]; return box(n, h, () => { fill(w, 1, 1, n - 2, h - 2); R(1, h - 4, n - 2, 3, PLANK[1]); R(1, h - 4, n - 2, 1, PLANK[3]); }); } },
+  tower: { tab: 'wall', name: '塔樓', cost: 500, at: d => [d.wall[0] / 2 - 8, -3], img: (d, p, w) => { const h = { 52: 58, 76: 88, 108: 112 }[d.wall[0]], q = COLORS.wall.items[w].pal; return box(30, h, () => { fill(w, 3, 5, 24, h - 6); R(1, 1, 28, 5, q[2]); R(1, 1, 28, 1, q[3]); R(1, 5, 28, 1, q[0]); }); } },
+  balcony: { tab: 'wall', name: '陽台', cost: 250, at: d => [0, above(d) + 4], img: d => { const n = d.wall[0] + 10; return box(n, 16, () => { R(1, 9, n - 2, 4, PLANK[2]); R(1, 12, n - 2, 3, PLANK[0]); for (let x = 2; x < n - 3; x += 6) { R(x, 2, 2, 8, '#fff6e0'); R(x + 1, 2, 1, 8, '#cdbda0'); } R(1, 1, n - 2, 2, '#fff6e0'); }); } },
+  porch: { tab: 'wall', name: '木平台', cost: 80, at: () => [0, 1], img: d => { const n = d.wall[0] + 12, m = Math.round(n / 2) - 9; return box(n, 13, () => { planks(1, 1, n - 2, 11, PLANK); R(1, 10, n - 2, 2, PLANK[0]); R(m, 1, 18, 11, '#c98544'); for (const q of [3, 7, 10]) R(m, 1 + q, 18, 1, PLANK[0]); }); } },
+  door: { tab: 'open', name: '木門', cost: 60, tint: 'door', at: () => [0, -9], img: (d, p) => box(17, 26, () => { doorway(1, 1, 15, 24); R(3, 3, 11, 22, p[0]); R(4, 4, 4, 8, p[1]); R(9, 4, 4, 8, p[1]); R(11, 15, 2, 2, '#ffd75e'); }) },
+  archdoor: { tab: 'open', name: '拱門', cost: 150, tint: 'door', at: () => [0, -3], img: (d, p) => box(23, 34, () => { for (let y = 1; y < 33; y++) { const w = y < 11 ? Math.round(Math.sqrt(100 - (11 - y) ** 2)) : 10; R(11 - w, y, w * 2 + 1, 1, '#5a2f1a'); if (y > 2 && w > 2) R(13 - w, y, w * 2 - 3, 1, (y - 3) % 7 === 6 ? p[0] : 11 - w ? p[1] : y % 9 < 5 ? p[1] : p[0]); } R(11, 3, 1, 30, '#5a2f1a'); R(8, 19, 2, 2, '#ffd75e'); R(13, 19, 2, 2, '#ffd75e'); }) },
+  glassdoor: { tab: 'open', name: '玻璃門', cost: 200, tint: 'door', at: () => [0, -9], img: (d, p) => box(27, 28, () => { doorway(1, 1, 25, 26); for (const x of [3, 14]) { R(x, 3, 10, 24, p[0]); R(x + 2, 5, 6, 16, '#7cc4dc'); line(x + 3, 14, x + 6, 8, '#e4fbff', 1); R(x + 2, 12, 6, 1, p[1]); } R(11, 15, 1, 3, '#ffd75e'); R(15, 15, 1, 3, '#ffd75e'); }) },
+  window: { tab: 'open', name: '方窗', cost: 40, glow: true, at: d => [d.wall[0] * .3, -19], img: () => box(18, 17, () => pane(3, 3, 12, 11)) },
+  widewin: { tab: 'open', name: '大窗戶', cost: 90, glow: true, at: d => [d.wall[0] * .3, -17], img: () => box(32, 20, () => { pane(3, 3, 26, 14); R(11, 3, 1, 14, '#f3d391'); R(20, 3, 1, 14, '#f3d391'); }) },
+  roundwin: { tab: 'open', name: '圓窗', cost: 70, glow: true, at: d => [0, above(d) - 6], img: () => box(15, 15, () => { blob(7, 7, 6, 6, '#6b3a1e'); blob(7, 7, 5, 5, '#f3d391'); blob(7, 7, 4, 4, '#8fd0ea'); R(7, 3, 1, 9, '#f3d391'); R(3, 7, 9, 1, '#f3d391'); }) },
+  archwin: { tab: 'open', name: '拱窗', cost: 90, glow: true, at: d => [d.wall[0] * .3, -17], img: () => box(17, 24, () => { for (let y = 1; y < 23; y++) { const w = y < 8 ? Math.round(Math.sqrt(49 - (8 - y) ** 2)) : 7; R(8 - w, y, w * 2 + 1, 1, y > 20 ? '#6b3a1e' : '#f3d391'); if (y > 2 && y < 20 && w > 2) R(10 - w, y, w * 2 - 3, 1, '#4a8fc4'); } line(5, 16, 11, 8, '#bdeaf5', 2); R(8, 3, 1, 17, '#f3d391'); R(3, 11, 11, 1, '#f3d391'); }) },
+  stained: { tab: 'open', name: '彩繪玻璃', cost: 250, glow: true, at: d => [0, above(d) - 6], img: () => box(21, 21, () => { blob(10, 10, 9, 9, '#5d5868'); for (let y = 2; y < 19; y++) for (let x = 2; x < 19; x++) { const a = x - 10, b = y - 10, r = Math.hypot(a, b); if (r < 7.6) R(x, y, 1, 1, r < 2.4 ? '#ffe04f' : a === 0 || b === 0 || Math.abs(a) === Math.abs(b) ? '#3a3448' : ['#e8544a', '#4fa3e0', '#67b957', '#b48cff'][Math.floor((Math.atan2(b, a) + Math.PI) / Math.PI * 4) % 4]); } }) },
+  chimney: { tab: 'deco', name: '煙囪', cost: 100, at: d => [d.wall[0] * .32, above(d) - 14], img: () => box(16, 30, stack) },
+  smoker: { tab: 'deco', name: '冒煙的煙囪', cost: 350, smoke: true, at: d => [d.wall[0] * .32, above(d) - 14], img: () => box(16, 30, stack) },
+  flowerbox: { tab: 'deco', name: '窗邊花台', cost: 60, at: d => [d.wall[0] * .3, -13], img: () => box(22, 11, () => { R(1, 5, 20, 5, '#8c4a24'); R(1, 5, 20, 1, '#c98544'); for (let i = 0; i < 6; i++) flower(2 + i * 3, 2 + i % 2, i); }) },
+  vine: { tab: 'deco', name: '爬牆藤蔓', cost: 150, at: d => [-d.wall[0] * .42, -10], img: () => box(18, 34, () => { foliage([[9, 9, 7, 8]], GREEN, 40); foliage([[8, 22, 6, 10]], LIME, 41); for (const [x, y] of [[5, 7], [11, 12], [6, 20], [10, 27]]) R(x, y, 2, 2, x > 8 ? '#fff' : '#ff9ac0'); }) },
+  flags: { tab: 'deco', name: '彩色旗串', cost: 400, at: d => [0, above(d) + 14], img: d => { const n = d.wall[0] + 4; return box(n, 17, () => { for (let x = 1; x < n - 1; x++) { const q = Math.round(2 + Math.sin(x / n * Math.PI) * 6); R(x, q, 1, 1, '#fff6e0'); if (x % 9 === 3 && x < n - 6) for (let k = 0; k < 5; k++) R(x + k / 2, q + 1 + k, 5 - k, 1, ['#e8544a', '#ffd34d', '#4fa3e0', '#67b957'][Math.floor(x / 9) % 4]); } }); } },
+  awning: { tab: 'deco', name: '遮雨棚', cost: 120, tint: 'roof', at: () => [0, -33], img: (d, p) => box(34, 13, () => { for (let i = 0; i < 8; i++) { const col = i % 2 ? '#fff6dc' : p[2]; R(1 + i * 4, 1, 4, 9, col); R(2 + i * 4, 10, 2, 2, col); } R(1, 1, 32, 2, p[3]); R(1, 8, 32, 1, p[1]); }) },
+  walllamp: { tab: 'deco', name: '壁燈', cost: 120, light: 2, at: () => [13, -22], img: () => box(11, 16, () => { R(5, 1, 1, 3, '#3f3a4a'); R(2, 4, 7, 2, '#3f3a4a'); R(3, 6, 5, 6, '#ffe89a'); R(4, 7, 2, 4, '#fffbd6'); R(2, 12, 7, 2, '#3f3a4a'); }) },
+  starlamp: { tab: 'deco', name: '星星燈', cost: 180, light: 2.2, at: d => [0, above(d)], img: () => box(17, 17, () => { for (let y = 1; y < 16; y++) for (let x = 1; x < 16; x++) { const a = Math.atan2(y - 8.5, x - 8), r = Math.hypot(x - 8, y - 8.5), k = Math.abs(((a + Math.PI / 2) / (Math.PI * .4) % 1 + 1) % 1 - .5) * 2; if (r < 3.4 + k * k * 4.4) R(x, y, 1, 1, r < 3 ? '#fffbd6' : x < 8 ? '#ffe04f' : '#f0b62c'); } }) },
+  wreath: { tab: 'deco', name: '花圈', cost: 90, at: () => [0, -19], img: () => box(15, 15, () => { for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; blob(7 + Math.cos(a) * 4.4, 7 + Math.sin(a) * 4.4, 1.8, 1.8, GREEN[1 + i % 3]); } for (let i = 0; i < 5; i++) { const a = i * Math.PI * .4 + .3; R(6.5 + Math.cos(a) * 4.4, 6.5 + Math.sin(a) * 4.4, 2, 2, ['#ff7d9c', '#ffe16b', '#fff'][i % 3]); } R(5, 11, 5, 2, '#d8382f'); }) },
+  clock: { tab: 'deco', name: '大時鐘', cost: 200, at: d => [0, above(d) - 5], img: () => box(17, 17, () => { blob(8, 8, 7, 7, '#a4622f'); blob(8, 8, 5.6, 5.6, '#fffdf4'); for (const [x, y] of [[8, 3], [8, 13], [3, 8], [13, 8]]) R(x, y, 1, 1, INK); R(8, 5, 1, 4, INK); R(8, 8, 4, 1, INK); }) },
+  board: { tab: 'deco', name: '木招牌', cost: 80, at: d => [0, above(d) + 12], img: () => box(26, 13, () => { planks(1, 2, 24, 10, PLANK); R(1, 2, 24, 1, PLANK[3]); R(6, 1, 1, 2, '#5d5868'); R(19, 1, 1, 2, '#5d5868'); ball(8, 7, 2, 2, ['#8c2a2a', '#d8382f', '#ff8a6b']); R(12, 6, 9, 1, '#5a2f1a'); R(12, 8, 6, 1, '#5a2f1a'); }) },
+  mailbox: { tab: 'yard', name: '信箱', cost: 100, at: d => [-d.w * 3, 28], img: () => sprite(14, 24, () => { R(6, 12, 3, 11, BARK[2]); R(2, 4, 10, 8, '#3f78bd'); R(3, 3, 8, 1, '#78aee0'); R(2, 4, 10, 2, '#78aee0'); R(4, 7, 5, 1, '#1d3560'); R(12, 3, 1, 5, '#e8544a'); }, INK) },
+  path: { tab: 'yard', name: '石板小徑', cost: 150, flat: true, at: () => [0, 32], img: () => sprite(22, 32, () => { for (const [x, y] of [[7, 5], [15, 11], [7, 18], [14, 25]]) { blob(x, y + 1, 5, 3, '#6f6258'); blob(x, y, 5, 3, '#b1a392'); R(x - 3, y - 2, 5, 1, '#d6cbb5'); } }) },
+  lamp: { tab: 'yard', name: '路燈', cost: 180, light: 2.6, at: () => [18, 27], img: () => ART.props.lamp },
+  bench: { tab: 'yard', name: '木長椅', cost: 200, solid: true, at: d => [d.w * 5, 30], img: () => sprite(26, 18, () => { R(2, 3, 22, 4, PLANK[2]); R(2, 3, 22, 1, PLANK[3]); R(2, 9, 22, 4, PLANK[2]); R(2, 9, 22, 1, PLANK[3]); for (const x of [4, 19]) R(x, 3, 3, 14, PLANK[1]); }, INK) },
+  garden: { tab: 'yard', name: '花圃', cost: 125, at: d => [-d.w * 4, 15], img: () => sprite(32, 18, () => { R(1, 9, 30, 7, '#7d4a28'); R(1, 14, 30, 2, '#5f3829'); for (let i = 0; i < 9; i++) { const x = 3 + i * 3; R(x, 7, 1, 6, GREEN[1]); R(x - 1, 9, 3, 1, GREEN[3]); const c = ['#ff7d9c', '#ffe04f', '#ffffff', '#b48cff'][i % 4]; R(x - 1, 4 + i % 2 * 2, 3, 3, c); R(x, 5 + i % 2 * 2, 1, 1, '#c4641f'); } }, INK) },
+  planter: { tab: 'yard', name: '花盆', cost: 40, at: d => [d.w * 3, 14], img: () => CRAFT.PICS.planter },
+  gnome: { tab: 'yard', name: '小矮人', cost: 150, at: d => [-d.w * 3, 24], img: () => box(15, 23, () => { for (let y = 1; y < 10; y++) R(7 - y * .5, y, y + 1, 1, y < 4 ? '#ff7a5a' : '#d8382f'); ball(7, 11, 3.4, 3, ['#c98f6a', '#f0c49a', '#ffe0c0']); R(4, 12, 7, 5, '#fff'); R(6, 17, 3, 1, '#fff'); R(3, 16, 2, 5, '#3f78bd'); R(10, 16, 2, 5, '#3f78bd'); R(5, 17, 5, 4, '#3f78bd'); R(6, 16, 3, 2, '#fff'); R(3, 21, 4, 1, '#5a2f1a'); R(8, 21, 4, 1, '#5a2f1a'); R(5, 10, 1, 1, INK); R(9, 10, 1, 1, INK); }) },
+  doghouse: { tab: 'yard', name: '狗屋', cost: 800, solid: true, at: d => [d.w * 5, 14], img: () => sprite(26, 26, () => { for (let y = 3; y < 14; y++) { const w = (y - 2) * 1.05; for (let i = -w; i <= w; i++) R(13 + i, y, 1, 1, Math.abs(i) > w - 3 ? '#b8402f' : PLANK[2]); } planks(4, 13, 18, 11, PLANK); blob(13, 17, 4, 4, '#3a2118'); R(9, 17, 9, 7, '#3a2118'); ball(13, 19, 3, 3, ['#8a5a35', '#c98f55', '#eec28a']); R(12, 18, 1, 1, INK); R(15, 18, 1, 1, INK); R(13, 20, 2, 1, INK); }, INK) },
+  windmill: { tab: 'yard', name: '大風車', cost: 900, solid: true, at: d => [-d.w * 5, 14], img: () => [0, 1, 2].map(f => sprite(40, 60, () => { for (let y = 20; y < 58; y++) { const w = 3 + (y - 20) * .13; R(20 - w, y, w * 2, 1, y % 5 === 4 ? '#b9ae9c' : '#f3ebdb'); R(20 + w - 2, y, 2, 1, '#b9ae9c'); } ball(20, 20, 5, 5, ['#8c2a2a', '#b8402f', '#dc6a3e']); R(17, 50, 6, 8, '#5a2f1a'); for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + f * Math.PI / 6, X = Math.cos(a), Y = Math.sin(a); line(20, 20, 20 + X * 17, 20 + Y * 17, PLANK[0]); for (let q = 5; q < 17; q++) line(20 + X * q, 20 + Y * q, 20 + X * q - Y * 5, 20 + Y * q + X * 5, q % 4 ? '#fff6e0' : '#d5ccc0'); } }, INK)) },
+  fountain: { tab: 'yard', name: '噴水池', cost: 2500, solid: true, at: d => [-d.w * 4, 31], img: () => [0, 1].map(f => sprite(36, 32, () => { blob(17.5, 23, 16, 7, '#85808c'); blob(17.5, 21, 16, 7, '#c9c4c6'); blob(17.5, 21, 13, 5, '#4489d8'); blob(17.5, 20, 9, 3, '#7cc4ea'); R(16, 9, 4, 12, '#a39da6'); blob(17.5, 9, 6, 2, '#c9c4c6'); for (const d of [-1, 1]) for (let i = 0; i < 6; i++) R(17 + d * (i + 1), 4 + i * i * .4 + (f && i % 2), 2, 2, i % 2 ? '#dff5fc' : '#9fd8f0'); R(17, 2 + f, 2, 5, '#dff5fc'); }, INK)) },
 };
-function porch(y) { const w = y > 100 ? 88 : 84; planks(4, y, w, 11, PLANK); R(4, y + 9, w, 2, PLANK[0]); const c = w / 2 - 4; R(c, y, 17, 12, '#c98544'); for (const q of [3, 7, 11]) R(c, y + q, 17, 1, PLANK[0]); }
-const cache = new Map();
-function body(style) {
-  const key = PARTS.map(p => style[p]).join() + ['flowerbox', 'vine', 'flags'].map(d => +style.deco.includes(d)).join('');
-  if (!cache.has(key)) {
-    const f = FORMS[style.form], r = CATALOG.roof.items[style.roof].pal, d = CATALOG.door.items[style.door].pal;
-    cache.set(key, sprite(f.w, f.h, () => {
-      f.draw(style, r, d);
-      if (style.deco.includes('vine')) f.vine.forEach((v, i) => { foliage([v], i % 2 ? LIME : GREEN, 40 + i); R(v[0], v[1], 2, 2, '#ff9ac0'); R(v[0] - 3, v[1] + 5, 2, 2, '#fff'); });
-      f.wins.forEach(([x, y, w]) => {
-        pane(x, y, w, 11);
-        if (style.deco.includes('flowerbox')) { R(x - 3, y + 14, w + 6, 4, '#8c4a24'); for (let i = 0; i < w / 2; i++) { R(x - 2 + i * 2.6, y + 12, 2, 2, GREEN[3]); R(x - 2 + i * 2.6, y + 11, 2, 2, ['#ff7d9c', '#ffe16b', '#fff'][i % 3]); } }
-      });
-      if (style.deco.includes('flags')) { const [a, b, y] = f.flags; for (let x = a; x < b; x++) { const q = Math.round(y + Math.sin((x - a) / (b - a) * Math.PI) * 6); R(x, q, 1, 1, '#fff6e0'); if ((x - a) % 9 === 2) for (let k = 0; k < 5; k++) R(x + k / 2, q + 1 + k, 5 - k, 1, ['#e8544a', '#ffd34d', '#4fa3e0', '#67b957'][Math.floor((x - a) / 9) % 4]); } }
-    }, INK));
-  }
-  return cache.get(key);
+const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k), FIRST = { roof: 'red', door: 'teal' }, dims = style => SIZES[style.size];
+const cache = new Map(), memo = (key, make) => { if (!cache.has(key)) cache.set(key, make()); return cache.get(key); };
+function frames(q, style) { // 零件的圖，會動的有好幾張
+  if (q.k === 'crop') return [q.m ? GARDEN.pic(q.m) : ART.produce(q.i)];
+  const d = PARTS[q.k], pal = d.tint ? COLORS[d.tint].items[q.c || FIRST[d.tint]].pal : null;
+  return memo([q.k, style.size, d.tint ? q.c : '', style.wall].join(), () => [].concat(d.img(dims(style), pal, style.wall)));
+}
+const pic = (q, style, t = 0) => { const f = frames(q, style); return f[Math.floor(t / 180) % f.length]; };
+function hold(q, style) { // 不能超出房子的範圍
+  const d = dims(style), im = pic(q, style), a = Math.max(0, d.w * 8 - im.width / 2); q.x = Math.round(Math.max(-a, Math.min(a, q.x))); q.y = Math.round(Math.max(Math.min(YARD, im.height - d.top), Math.min(YARD, q.y))); return q;
+}
+const make = (size, wall, list) => { const s = { v: 2, size, wall, parts: [] }; s.parts = list.map(([k, x, y, c]) => hold({ k, x, y, ...(PARTS[k].tint ? { c: c || FIRST[PARTS[k].tint] } : {}) }, s)); return s; };
+const basic = () => make('s', 'wood', [['longroof', 0, -31], ['porch', 0, 1], ['door', 0, -9], ['window', -17, -15], ['window', 17, -15]]);
+function clean(d) { // 只留下真的有的東西（存檔和別人傳來的資料都會經過這裡）
+  if (!d || typeof d !== 'object') return basic(); if (d.v !== 2) return upgrade(d).style;
+  const s = { v: 2, size: own(SIZES, d.size) ? d.size : 's', wall: own(COLORS.wall.items, d.wall) ? d.wall : 'wood', parts: [] };
+  (Array.isArray(d.parts) ? d.parts : []).slice(0, MAX).forEach(q => {
+    if (!q || typeof q !== 'object' || !Number.isFinite(q.x) || !Number.isFinite(q.y)) return; let o = null;
+    if (q.k === 'crop') { if (typeof q.m === 'string') { if (GARDEN.parse(q.m) && q.g >= .1 && q.g <= 5) o = { k: 'crop', m: GARDEN.fix(q.m), g: q.g }; } else if (typeof q.i === 'string' && (own(GARDEN.CROPS, q.i) || own(GARDEN.TREES, q.i))) o = { k: 'crop', i: q.i }; }
+    else if (typeof q.k === 'string' && own(PARTS, q.k)) { const t = PARTS[q.k].tint; o = { k: q.k, ...(t ? { c: own(COLORS[t].items, q.c) ? q.c : FIRST[t] } : {}) }; }
+    if (o) s.parts.push(hold(Object.assign(o, { x: q.x, y: q.y }), s));
+  });
+  return s;
 }
 
-/* ---------- 前院的物件：x, y 是在 7×6 範圍裡的位置（底部中央） ---------- */
-const bed = sprite(32, 18, () => { R(1, 9, 30, 7, '#7d4a28'); R(1, 14, 30, 2, '#5f3829'); for (let i = 0; i < 9; i++) { const x = 3 + i * 3; R(x, 7, 1, 6, GREEN[1]); R(x - 1, 9, 3, 1, GREEN[3]); const c = ['#ff7d9c', '#ffe04f', '#ffffff', '#b48cff'][i % 4]; R(x - 1, 4 + i % 2 * 2, 3, 3, c); R(x, 5 + i % 2 * 2, 1, 1, '#c4641f'); } }, INK);
-const ITEMS = {
-  mailbox: { x: 2.35, y: 5.8, img: sprite(14, 24, () => { R(6, 12, 3, 11, BARK[2]); R(2, 4, 10, 8, '#3f78bd'); R(3, 3, 8, 1, '#78aee0'); R(2, 4, 10, 2, '#78aee0'); R(4, 7, 5, 1, '#1d3560'); R(12, 3, 1, 5, '#e8544a'); }, INK) },
-  path: { x: 3.5, y: 6, flat: true, img: sprite(22, 32, () => { for (const [x, y] of [[7, 5], [15, 11], [7, 18], [14, 25]]) { blob(x, y + 1, 5, 3, '#6f6258'); blob(x, y, 5, 3, '#b1a392'); R(x - 3, y - 2, 5, 1, '#d6cbb5'); } }) },
-  lamp: { x: 4.6, y: 5.7, light: true, img: ART.props.lamp },
-  bench: { x: 6.1, y: 5.9, solid: [[6, 5]], img: sprite(26, 18, () => { R(2, 3, 22, 4, PLANK[2]); R(2, 3, 22, 1, PLANK[3]); R(2, 9, 22, 4, PLANK[2]); R(2, 9, 22, 1, PLANK[3]); for (const x of [4, 19]) R(x, 3, 3, 14, PLANK[1]); }, INK) },
-  garden: { x: 1.8, y: 4.95, img: bed, x2: 5.35 },
-  doghouse: { x: 6.5, y: 4.3, solid: [[6, 3]], img: sprite(26, 26, () => { for (let y = 3; y < 14; y++) { const w = (y - 2) * 1.05; for (let i = -w; i <= w; i++) R(13 + i, y, 1, 1, Math.abs(i) > w - 3 ? '#b8402f' : PLANK[2]); } planks(4, 13, 18, 11, PLANK); blob(13, 17, 4, 4, '#3a2118'); R(9, 17, 9, 7, '#3a2118'); ball(13, 19, 3, 3, ['#8a5a35', '#c98f55', '#eec28a']); R(12, 18, 1, 1, INK); R(15, 18, 1, 1, INK); R(13, 20, 2, 1, INK); }, INK) },
-  windmill: { x: .45, y: 4, solid: [[0, 3]], img: [0, 1, 2].map(f => sprite(40, 60, () => { for (let y = 20; y < 58; y++) { const w = 3 + (y - 20) * .13; R(20 - w, y, w * 2, 1, y % 5 === 4 ? '#b9ae9c' : '#f3ebdb'); R(20 + w - 2, y, 2, 1, '#b9ae9c'); } ball(20, 20, 5, 5, ['#8c2a2a', '#b8402f', '#dc6a3e']); R(17, 50, 6, 8, '#5a2f1a'); for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + f * Math.PI / 6, X = Math.cos(a), Y = Math.sin(a); line(20, 20, 20 + X * 17, 20 + Y * 17, PLANK[0]); for (let q = 5; q < 17; q++) line(20 + X * q, 20 + Y * q, 20 + X * q - Y * 5, 20 + Y * q + X * 5, q % 4 ? '#fff6e0' : '#d5ccc0'); } }, INK)) },
-  fountain: { x: 1.05, y: 5.95, solid: [[0, 5], [1, 5]], img: [0, 1].map(f => sprite(36, 32, () => { blob(17.5, 23, 16, 7, '#85808c'); blob(17.5, 21, 16, 7, '#c9c4c6'); blob(17.5, 21, 13, 5, '#4489d8'); blob(17.5, 20, 9, 3, '#7cc4ea'); R(16, 9, 4, 12, '#a39da6'); blob(17.5, 9, 6, 2, '#c9c4c6'); for (const d of [-1, 1]) for (let i = 0; i < 6; i++) R(17 + d * (i + 1), 4 + i * i * .4 + (f && i % 2), 2, 2, i % 2 ? '#dff5fc' : '#9fd8f0'); R(17, 2 + f, 2, 5, '#dff5fc'); }, INK)) },
+/* ---------- 舊的造型換成零件：樣子盡量一樣，買過的裝飾也都換成對應的零件 ---------- */
+const OLD = {
+  cabin: (r, d) => [['longroof', 0, -40, r], ['gable', 0, -38, r], ['roundwin', 0, -47], ['porch', 0, 1], ['door', 0, -9, d], ['window', -25, -18], ['window', 25, -18]],
+  villa: (r, d) => [['storey', 0, -41], ['longroof', 0, -74, r], ['window', -28, -54], ['window', 0, -54], ['window', 28, -54], ['balcony', 0, -39], ['porch', 0, 1], ['door', 0, -9, d], ['window', -27, -17], ['window', 27, -17]],
+  mushroom: (r, d) => [['dome', 0, -36, r], ['archdoor', 0, -3, d], ['window', -24, -15], ['window', 24, -15]],
+  castle: (r, d) => [['crenel', 0, -41], ['tower', -40, -3], ['tower', 40, -3], ['cone', -40, -88, r], ['cone', 40, -88, r], ['archwin', -40, -50], ['archwin', 40, -50], ['archdoor', 0, -3, d], ['window', -18, -17], ['window', 18, -17]],
 };
-// 前院物件清單：[{ img, x, y, flat, light }]，t 用來播動畫
-function yard(style, t = 0) {
-  const out = [];
-  style.deco.forEach(id => { const q = ITEMS[id]; if (!q) return; const img = Array.isArray(q.img) ? q.img[Math.floor(t / 180) % q.img.length] : q.img; out.push({ img, x: q.x, y: q.y, flat: q.flat, light: q.light }); if (q.x2) out.push({ img, x: q.x2, y: q.y }); });
+const DECO = { mailbox: [['mailbox', -18, 29]], flowerbox: [['flowerbox', -26, -11], ['flowerbox', 26, -11]], path: [['path', 0, 32]], lamp: [['lamp', 18, 27]], bench: [['bench', 41, 30]], garden: [['garden', -27, 15], ['garden', 30, 15]], vine: [['vine', -33, -8]], smoke: [['smoker', 26, -56]], flags: [['flags', 0, -28]], doghouse: [['doghouse', 48, 5]], windmill: [['windmill', -49, 4]], fountain: [['fountain', -39, 31]] };
+function upgrade(d, owned = {}) { // 回傳 { style, spare 買過但沒擺出來的零件, owned }
+  const pick = (g, or) => typeof d[g] === 'string' && own(COLORS[g].items, d[g]) ? d[g] : or, form = own(OLD, d.form) ? d.form : 'cabin', on = Array.isArray(d.deco) ? d.deco : [], r = pick('roof', 'red'), c = pick('door', 'teal');
+  const list = OLD[form](r, c), up = { villa: -34, castle: 0, mushroom: -10 }[form] || 0, smoke = { ...DECO, smoke: [['smoker', 26, -56 + up]] };
+  if (form !== 'castle' && (form !== 'mushroom' || on.includes('smoke'))) list.unshift(on.includes('smoke') ? smoke.smoke[0] : ['chimney', 26, -56 + up]); else if (on.includes('smoke')) list.unshift(['smoker', 0, -44]);
+  Object.keys(DECO).forEach(k => { if (k !== 'smoke' && on.includes(k)) list.push(...DECO[k]); });
+  const spare = {}, give = k => { spare[k] = (spare[k] || 0) + 1; }, keep = { 'size:m': 1 };
+  Object.keys(owned).forEach(key => { const [g, k] = key.split(':'); if (g === 'deco') { if (own(DECO, k) && !on.includes(k)) DECO[k].forEach(q => give(q[0])); } else if (g === 'form') { if (k === 'villa' || k === 'castle') keep['size:l'] = 1; if (own(OLD, k) && k !== form) OLD[k](r, c).forEach(q => { if (!['window', 'door', 'porch'].includes(q[0])) give(q[0]); }); } else keep[key] = 1; });
+  if (form === 'villa' || form === 'castle') keep['size:l'] = 1;
+  return { style: make('m', pick('wall', 'wood'), list), spare, owned: keep };
+}
+function resize(style, size) { // 換大小：屋頂跟著牆的高度走，左右照比例挪
+  const a = dims(style), b = SIZES[size], s = { ...style, size, parts: [] }, lift = b.wall[1] - a.wall[1];
+  s.parts = style.parts.map(q => hold({ ...q, x: q.y > 3 ? q.x * b.w / a.w : q.x * b.wall[0] / a.wall[0], y: q.y < 6 - a.wall[1] ? q.y - lift : q.y }, s)); return s;
+}
+
+/* ---------- 給遊戲用的：牆、每個零件的位置、擋路的格子 ---------- */
+const wall = style => memo('wall' + style.size + style.wall, () => { const [w, h] = dims(style).wall; return box(w + 2, h + 2, () => { fill(style.wall, 1, 1, w, h); R(1, h - 3, w, 4, '#85808c'); R(1, h - 3, w, 1, '#b5afb5'); }); });
+const GROUND = 3; // y 超過這裡就算在前院，會依前後順序和人物互相遮住
+function solid(style) { // 擋路的東西。門前那一直排永遠留給人走
+  const d = dims(style), out = []; style.parts.forEach(q => { if (q.k === 'crop' || !PARTS[q.k].solid || q.y < -8) return; const w = pic(q, style).width / 2 - 5, ty = Math.min(d.h - 1, Math.floor(d.rows + (q.y - 4) / 16));
+    for (let tx = Math.floor(d.w / 2 + (q.x - w) / 16); tx <= Math.floor(d.w / 2 + (q.x + w) / 16); tx++) if (tx >= 0 && tx < d.w && tx !== d.w >> 1) out.push([tx, ty]); }); return out;
+}
+function paint(g, style, t, pickOne) { // 佈置畫面：把整間房子畫在 g 上，回傳每個零件的方框（照畫的順序）
+  const d = dims(style), W = d.w * 16, H = d.top + YARD, base = d.top, out = [];
+  g.fillStyle = '#8fd0ea'; g.fillRect(0, 0, W, H); g.fillStyle = '#c4ecf6'; for (const [x, y, w] of [[.1, .12, 26], [.62, .07, 34]]) { g.fillRect(x * W, y * H, w, 5); g.fillRect(x * W + 5, y * H - 3, w - 12, 3); }
+  g.fillStyle = '#4fad37'; g.fillRect(0, base - 26, W, H); for (let i = 0; i < 70; i++) { g.fillStyle = i % 3 ? '#43a035' : '#86d44a'; g.fillRect(Math.floor(hash(i, 1, 3) * W), base - 24 + Math.floor(hash(i, 2, 3) * 56), 2, 1); }
+  const put = i => { const q = style.parts[i], im = pic(q, style, t), x = Math.round(W / 2 + q.x - im.width / 2), y = base + q.y - im.height; g.drawImage(im, x, y); out.push({ i, im, x, y }); };
+  const all = [...style.parts.keys()], flat = i => style.parts[i].k !== 'crop' && PARTS[style.parts[i].k].flat && style.parts[i].y > GROUND, front = all.filter(i => style.parts[i].y > GROUND && !flat(i)).sort((a, b) => style.parts[a].y - style.parts[b].y);
+  all.filter(flat).forEach(put); const w = wall(style); g.drawImage(w, W / 2 - w.width / 2, base - 2 - w.height); all.filter(i => style.parts[i].y <= GROUND).forEach(put); front.forEach(put);
+  const s = out.find(q => q.i === pickOne); if (s) { g.strokeStyle = '#2a1a1f'; g.lineWidth = 1; g.strokeRect(s.x - .5, s.y - .5, s.im.width + 1, s.im.height + 1); g.strokeStyle = '#fff06a'; g.setLineDash([3, 3]); g.strokeRect(s.x - .5, s.y - .5, s.im.width + 1, s.im.height + 1); g.setLineDash([]); }
   return out;
 }
-const solid = style => style.deco.flatMap(id => (ITEMS[id] && ITEMS[id].solid) || []);
-const chimney = style => { const f = FORMS[style.form]; return [3.5 + (f.chim[0] - f.w / 2) / 16, 4 - (f.h - f.chim[1]) / 16]; };
-function preview(style) { // 佈置畫面裡的預覽圖
-  const cv = document.createElement('canvas'); cv.width = 152; cv.height = 182;
-  const g = cv.getContext('2d'), put = (img, x, y) => g.drawImage(img, Math.round(20 + x * 16 - img.width / 2), Math.round(78 + y * 16 - img.height));
-  g.fillStyle = '#8fd0ea'; g.fillRect(0, 0, 152, 100); g.fillStyle = '#4fad37'; g.fillRect(0, 100, 152, 82);
-  for (let i = 0; i < 60; i++) { g.fillStyle = i % 3 ? '#43a035' : '#86d44a'; g.fillRect(Math.floor(hash(i, 1, 3) * 150), 102 + Math.floor(hash(i, 2, 3) * 78), 2, 1); }
-  const list = yard(style); list.filter(q => q.flat).forEach(q => put(q.img, q.x, q.y));
-  list.filter(q => !q.flat).concat({ img: body(style), x: 3.5, y: 4 }).sort((a, b) => a.y - b.y).forEach(q => put(q.img, q.x, q.y));
-  return cv;
-}
-return { W: 7, H: 6, CATALOG, PARTS, basic, clean, has, body, yard, solid, chimney, preview };
+const icon = (k, style) => { const q = PARTS[k], c = q.tint && FIRST[q.tint]; return memo(['icon', k, style.size, style.wall].join(), () => frames({ k, c }, style)[0].toDataURL()); };
+const spot = (k, style, n) => { const [x, y] = k === 'crop' ? [0, -2] : PARTS[k].at(dims(style)); return { x: x + (n % 5) * 5 * (x > 0 ? -1 : 1), y }; }; // 剛擺上去的位置，好幾個一樣的會錯開
+return { SIZES, COLORS, TABS, PARTS, MAX, YARD, GROUND, FIRST, dims, basic, clean, upgrade, resize, hold, pic, wall, solid, paint, icon, spot };
 })();

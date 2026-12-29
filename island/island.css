@@ -90,7 +90,14 @@ input[type=text], input[type=password], input[type=number] { width: 100%; min-he
 .chip[aria-pressed=true] { background: var(--green); box-shadow: none; color: #fff; }
 @media (prefers-reduced-motion: reduce) { #toast { transition: none; } .touch #menu { animation: none; } }
 .map { display: block; width: 100%; image-rendering: pixelated; border: 3px solid var(--edge); }
-.house { display: block; width: 228px; height: 273px; margin: 0 auto 6px; border: 3px solid var(--edge); image-rendering: pixelated; }
+.stage { text-align: center; flex: none; }
+@media (min-width: 600px) { .decor { display: flex; gap: 18px; } #decoTools { flex: 1; min-width: 0; } dialog:has(#stage) { width: min(720px, calc(100% - 24px)); } }
+#stage { display: inline-block; box-sizing: content-box; border: 3px solid var(--edge); image-rendering: pixelated; touch-action: none; cursor: grab; }
+#stage:active { cursor: grabbing; }
+#stage:focus-visible { outline: 3px solid #1d4f8c; outline-offset: 2px; }
+#decoTools { margin: 8px 0 4px; min-height: 60px; } #decoTools p { margin: 4px 0 8px; } #decoTools b { display: block; font-size: 19px; }
+.nudge { display: flex; gap: 8px; margin-top: 8px; } .nudge button { flex: 1; min-height: 48px; padding: 0; }
+#decoTools .swatches { margin: 14px 4px 4px; } #decoTools .swatches button { color: #fff; font-size: 14px; text-shadow: 0 1px 2px #000, 0 0 3px #000; }
 .owned { background: #f0b25c; box-shadow: inset 0 3px 0 #ffd58a, inset 0 -3px 0 #c57a30; color: var(--ink); }
 .swatch { width: 34px; height: 34px; flex: none; border: 3px solid var(--edge); }
 .code { font-size: 30px; font-weight: 800; letter-spacing: 4px; text-align: center; margin: 4px 0 8px; user-select: all; }
