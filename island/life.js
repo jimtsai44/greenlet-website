@@ -67,10 +67,12 @@ function catchFish(zone, hour, lure) {
   return list[0][0];
 }
 
-/* ---------- 特別的魚：釣起來的時候決定。x 是價格幾倍，odds 是機率。背包裡的代號是「魚_種類」，例如 tuna_gold ---------- */
+/* ---------- 特別的魚：釣起來的時候決定。x 是價格幾倍，odds 是機率。背包裡的代號是「魚_種類」，例如 tuna_gold、tuna_big_gold ---------- */
 const GRADE = { big: { name: L('巨大'), x: 2, odds: .05 }, gold: { name: L('黃金'), x: 4, odds: .005 }, holy: { name: L('聖光'), x: 10, odds: .001 } };
-const grade = (r = Math.random()) => Object.keys(GRADE).find(g => (r -= GRADE[g].odds) < 0) || '';
-const GRAND = Object.fromEntries(Object.entries(FISH).flatMap(([k, d]) => [['big', L`巨大${d.name}`], ['gold', L`黃金${d.name}`], ['holy', L`聖光${d.name}`]].map(([g, name]) => [`${k}_${g}`, { name, price: d.price * GRADE[g].x, of: k, grade: g }])));
+const MIXES = ['big', 'gold', 'holy', 'big_gold', 'big_holy', 'gold_holy', 'big_gold_holy'], times = g => g.split('_').reduce((a, q) => a * GRADE[q].x, 1); // 可以疊加，價格把倍率相乘
+const grade = () => Object.keys(GRADE).filter(g => Math.random() < GRADE[g].odds).join('_'); // 每一種各自抽，都抽中就疊在一起
+const titled = (g, name) => g.split('_').reverse().reduce((a, q) => q === 'big' ? L`巨大${a}` : q === 'gold' ? L`黃金${a}` : L`聖光${a}`, name);
+const GRAND = Object.fromEntries(Object.entries(FISH).flatMap(([k, d]) => MIXES.map(g => [`${k}_${g}`, { name: titled(g, d.name), price: d.price * times(g), of: k, grade: g }])));
 const CATCH = { ...FISH, ...GRAND };
 
 /* ---------- 食物店：boost 吃了的效果, mins 維持幾分鐘 ---------- */
@@ -201,14 +203,14 @@ const ACTS = {
   broom: sprite(18, 28, () => { line(14, 2, 7, 19, BARK[2], 2); for (let y = 18; y < 27; y++) R(7 - (y - 17) * .6, y, 5 + (y - 18) * .5, 1, y % 2 ? '#e0b04a' : '#c08a30'); R(5, 18, 6, 2, '#a4532f'); }, INK),
 };
 /* 特別的魚用原本的圖改：巨大放大，黃金和聖光換顏色。用到的時候才畫 */
-const TINT = { gold: ['#7a4a08', '#c4860f', '#f4c22e', '#fff3a0'], holy: ['#8a7ac8', '#c8c0f4', '#f4f0ff', '#ffffff'] };
+const TINT = { gold: ['#7a4a08', '#c4860f', '#f4c22e', '#fff3a0'], holy: ['#8a7ac8', '#c8c0f4', '#f4f0ff', '#ffffff'], gold_holy: ['#c4860f', '#f8cf4a', '#fff6c0', '#ffffff'] };
 function dressed(k, g) {
-  const im = PICS[k], big = g === 'big' ? 1.6 : 1, cv = document.createElement('canvas'); cv.width = Math.round(im.width * big); cv.height = Math.round(im.height * big);
-  const c = cv.getContext('2d', { willReadFrequently: true }); c.imageSmoothingEnabled = false; c.drawImage(im, 0, 0, cv.width, cv.height); if (g === 'big') return cv;
-  const rgb = TINT[g].map(q => [1, 3, 5].map(i => parseInt(q.slice(i, i + 2), 16))), d = c.getImageData(0, 0, cv.width, cv.height);
+  const im = PICS[k], big = /big/.test(g) ? 1.6 : 1, hue = g.replace(/^big_?/, ''), cv = document.createElement('canvas'); cv.width = Math.round(im.width * big); cv.height = Math.round(im.height * big);
+  const c = cv.getContext('2d', { willReadFrequently: true }); c.imageSmoothingEnabled = false; c.drawImage(im, 0, 0, cv.width, cv.height); if (!hue) return cv;
+  const rgb = TINT[hue].map(q => [1, 3, 5].map(i => parseInt(q.slice(i, i + 2), 16))), d = c.getImageData(0, 0, cv.width, cv.height);
   for (let i = 0; i < d.data.length; i += 4) { const l = d.data[i] * .3 + d.data[i + 1] * .59 + d.data[i + 2] * .11; if (d.data[i + 3] && !(d.data[i] === 42 && d.data[i + 1] === 26 && d.data[i + 2] === 31)) rgb[l < 80 ? 0 : l < 125 ? 1 : l < 190 ? 2 : 3].forEach((v, j) => { d.data[i + j] = v; }); }
   c.putImageData(d, 0, 0); return cv;
 }
 Object.keys(GRAND).forEach(k => { let im; Object.defineProperty(PICS, k, { get: () => im = im || dressed(GRAND[k].of, GRAND[k].grade) }); });
-return { GRADE, grade, GRAND, CATCH, GONE, LAY, FARMED, FISH, ZONES, catchFish, BOOST, MEALS, SNACKS, DISHES, EATS, ALL, TRADE, WORK, JOBS, PICS, ACTS };
+return { GRADE, MIXES, grade, GRAND, CATCH, GONE, LAY, FARMED, FISH, ZONES, catchFish, BOOST, MEALS, SNACKS, DISHES, EATS, ALL, TRADE, WORK, JOBS, PICS, ACTS };
 })();
