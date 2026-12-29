@@ -195,7 +195,7 @@ function clean(d) { // 只留下真的有的東西（存檔和別人傳來的資
   (Array.isArray(d.items) ? d.items : []).slice(0, MAX).forEach(q => {
     if (!q || typeof q !== 'object' || !Number.isInteger(q.x) || !Number.isInteger(q.y) || typeof q.k !== 'string') return; let o = null;
     if (q.k === 'crop') { if (typeof q.m === 'string') { if (GARDEN.parse(q.m) && q.g >= .1 && q.g <= 5) o = { k: 'crop', m: GARDEN.fix(q.m), g: q.g, ...(typeof q.b === 'string' && q.b ? { b: q.b.slice(0, 10) } : {}) }; } else if (typeof q.i === 'string' && (own(GARDEN.CROPS, q.i) || own(GARDEN.TREES, q.i))) o = { k: 'crop', i: q.i }; }
-    else if (own(ITEMS, q.k) && !ITEMS[q.k].hall) { o = { k: q.k }; if (q.k === 'tank') o.f = (Array.isArray(q.f) ? q.f : []).filter(k => typeof k === 'string' && own(LIFE.FISH, k)).slice(0, FISHES); }
+    else if (own(ITEMS, q.k) && !ITEMS[q.k].hall) { o = { k: q.k }; if (q.k === 'tank') o.f = (Array.isArray(q.f) ? q.f : []).filter(k => typeof k === 'string' && own(LIFE.CATCH, k)).slice(0, FISHES); }
     if (o) out.items.push(Object.assign(o, { x: q.x, y: q.y, r: q.k !== 'crop' && Number.isInteger(q.r) && q.r > 0 ? q.r % views(ITEMS[q.k]) : 0 }));
   });
   return out;

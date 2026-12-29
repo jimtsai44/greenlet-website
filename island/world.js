@@ -221,12 +221,12 @@ function reach() { // 從廣場出發走得到的格子
   return seen;
 }
 
-/* ---------- 海中地形：礁岩、漩渦、海草、沈船。放在走得到的岸邊或碼頭附近，竿子才搆得到 ---------- */
-const SIZE = { reef: 3, whirl: 2.8, grass: 3, wreck: 3 };
+/* ---------- 海中地形：礁岩、漩渦、海草、沈船、海底遺跡。放在走得到的岸邊或碼頭附近，竿子才搆得到 ---------- */
+const SIZE = { reef: 3, whirl: 2.8, grass: 3, wreck: 3, ruin: 4 };
 const near = (x, y, r) => { for (let i = 0; i < 16; i++) { const a = x + Math.cos(i * Math.PI / 8) * r, b = y + Math.sin(i * Math.PI / 8) * r; if (coast(a, b) > .9 && walkable(Math.floor(a), Math.floor(b))) return true; } return false; }; // 附近有沒有可以站的岸
 const PIER_N = BRIDGES[BRIDGES.length - 1][1];
 const SEABED = [['reef', -15, 0], ['grass', -14, 24], ['wreck', -18, -18], ['reef', -38, -46], ['grass', -8, -96], ['whirl', 19, PIER_N - 3.6], ['reef', 40, -68], ['wreck', 62, -76], ['grass', 92, -80],
-  ['reef', 128, -56], ['wreck', 130, -30], ['grass', 122, -12], ['reef', 114, 16], ['wreck', 96, 26], ['reef', 94, 55], ['grass', 72, 48], ['wreck', 55, 49], ['reef', 45, 60], ['grass', 24, 55], ['wreck', 12, 51], ['reef', -12, 41]].map(([k, tx, ty], seed) => {
+  ['reef', 128, -56], ['wreck', 130, -30], ['grass', 122, -12], ['reef', 114, 16], ['wreck', 96, 26], ['reef', 94, 55], ['grass', 72, 48], ['wreck', 55, 49], ['reef', 45, 60], ['grass', 24, 55], ['wreck', 12, 51], ['reef', -12, 41], ['ruin', 112, -78]].map(([k, tx, ty], seed) => {
   let best = [tx, ty], bd = 1e9; if (k !== 'whirl') for (let y = ty - 14; y <= ty + 14; y += .5) for (let x = tx - 14; x <= tx + 14; x += .5) { // 找離岸剛好的地方，避開碼頭
     const d = Math.hypot(x - tx, y - ty), sea = d < bd ? coast(x, y) : 0; if (sea > -2.4 || sea < -4.6 || !near(x, y, SIZE[k] + 1.6) || BRIDGES.some(b => x > b[0] - 3.4 && x < b[0] + b[2] + 3.4 && y > b[1] - 2.6 && y < b[1] + b[3] + 3)) continue; bd = d; best = [x, y]; }
   return { k, x: best[0], y: best[1], r: SIZE[k], seed };
@@ -255,7 +255,7 @@ function map() { // 小地圖，1 格 1 像素
   DECOR.forEach(o => { if (o.tree && !cleared(o)) { g.fillStyle = '#2b7a34'; g.fillRect(Math.floor(o.x) - X0, Math.floor(o.y) - 1 - Y0, 1, 1); } });
   for (let i = 0; i < 9; i++) { g.fillStyle = '#c98a3a'; g.fillRect(Math.round(PYRAMID[0] - i / 2) - X0, PYRAMID[1] - 9 + i - Y0, i + 1, 1); } g.fillStyle = '#0f7a3a'; for (let i = 0; i < 6; i++) g.fillRect(Math.round(XMAS[0] - .5 - i / 2) - X0, XMAS[1] - 6 + i - Y0, i + 1, 1); g.fillStyle = '#ffe03a'; g.fillRect(16 - X0, XMAS[1] - 7 - Y0, 1, 2);
   g.fillStyle = '#ffffff'; g.fillRect(LIGHT[0] - X0, LIGHT[1] - 4 - Y0, 3, 6); g.fillStyle = '#d9483e'; g.fillRect(LIGHT[0] - X0, LIGHT[1] - 2 - Y0, 3, 2);
-  SEABED.forEach(z => { g.fillStyle = { reef: '#ff9a8a', whirl: '#ffffff', grass: '#2f9a78', wreck: '#6a4a3a' }[z.k]; g.fillRect(Math.round(z.x - 1.5) - X0, Math.round(z.y - 1) - Y0, 3, 2); });
+  SEABED.forEach(z => { g.fillStyle = { reef: '#ff9a8a', whirl: '#ffffff', grass: '#2f9a78', wreck: '#6a4a3a', ruin: '#ffd23c' }[z.k]; g.fillRect(Math.round(z.x - 1.5) - X0, Math.round(z.y - 1) - Y0, 3, 2); });
   VILLAGE.forEach(([x, y]) => { g.fillStyle = '#4288b4'; g.fillRect(Math.round(x - 1.5) - X0, Math.ceil(y) - 2 - Y0, 3, 2); });
   for (const [q, w, h, col] of [[[87, 39], 5, 3, '#1fb0b8'], [[-19, -75], 4, 3, '#7a6ad8'], [[78, 1], 13, 5, '#8f8c9e'], [[80, -1], 9, 2, '#33509a'], [[37, 7], 5, 3, '#ef8a3a'], [[44, 7], 5, 3, '#4f8fc0'], [[38, 19], 10, 7, '#c9e08e'], [[38, 16], 4, 3, '#b8402f'], [[21, -10], 10, 7, '#f3dc8a'], [[21, -13], 4, 3, '#33689a'], [[20, 5], 5, 4, '#7ce0e8'], [[25, 22], 6, 3, '#8a5a35']]) { g.fillStyle = col; g.fillRect(q[0] - X0, q[1] - Y0, w, h); }
   g.fillStyle = '#c0392b'; g.fillRect(3 - X0, 20 - Y0, 5, 3); g.fillStyle = '#fff'; g.fillRect(26 - X0, 6 - Y0, 5, 3);

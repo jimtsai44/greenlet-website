@@ -33,6 +33,19 @@ const wreck = sprite(112, 92, () => { // 斜斜沉在水裡的木船，破了一
   line(76, 40, 82, 16, '#5a4438', 3); for (const x of [60, 70, 80]) { R(x, 46 - (x - 60) * .2, 2, 7, '#8a6a4c'); } R(58, 45, 28, 2, '#8a6a4c');
   for (let x = 2; x < 108; x++) if (hash(x, 5, 50) > .22) R(x, 81 + (x % 6 ? 0 : 1), 1, 2 + (x % 3), x % 4 ? '#bfe8f4' : '#f0fbfe');
 }, INK);
+// 海底遺跡：沉在水裡的石板廣場，柱子和石門露出水面
+const SAND = ['#5a5470', '#8c8494', '#c4b8a8', '#efe4c8'];
+const ruinBed = sprite(140, 104, () => {
+  for (let y = 0; y < 104; y++) for (let x = 0; x < 140; x++) { const d = Math.hypot((x - 70) / 66, (y - 52) / 48) + (noise(x / 9, y / 9, 56) - .5) * .5; if (d > 1) continue; const row = Math.floor(y / 8), o = row % 2 * 7, gap = y % 8 === 0 || (x + o) % 14 === 0, v = hash(Math.floor((x + o) / 14), row, 57); if (v < .16 && d > .4) continue; R(x, y, 1, 1, gap ? '#23558c' : v > .8 ? '#6aa8b8' : v > .5 ? '#5a98b0' : '#4a88a8'); }
+  for (let a = 0; a < 200; a++) for (const r of [17, 25]) { const t = a / 200 * Math.PI * 2; if (hash(a >> 3, r, 58) > .2) R(70 + Math.cos(t) * r, 54 + Math.sin(t) * r * .7, 2, 1, '#bfe8d8'); }
+});
+const foam = (a, b, y) => { for (let x = a; x < b; x++) if (hash(x, y, 59) > .22) R(x, y + (x % 5 ? 0 : 1), 1, 2, x % 4 ? '#bfe8f4' : '#f0fbfe'); };
+const shaft = (x, y, h) => { R(x, y, 12, h, SAND[2]); R(x, y, 3, h, SAND[3]); R(x + 9, y, 3, h, SAND[1]); for (const i of [4, 7]) R(x + i, y, 1, h, SAND[1]); for (let i = 0; i < 6; i++) if (hash(x, i, 60) > .4) R(x + 1 + hash(i, x, 61) * 8, y + h - 3 - i * 3, 3, 2, '#5c9a6c'); };
+const ruins = [
+  sprite(76, 78, () => { shaft(8, 26, 46); shaft(56, 26, 46); R(3, 19, 22, 8, SAND[2]); R(3, 19, 22, 2, SAND[3]); R(51, 19, 22, 8, SAND[2]); R(51, 19, 22, 2, SAND[3]); R(1, 8, 48, 11, SAND[2]); R(1, 8, 48, 2, SAND[3]); R(1, 17, 48, 2, SAND[1]); R(54, 10, 20, 9, SAND[2]); R(54, 10, 20, 2, SAND[3]); for (let x = 5; x < 46; x += 8) { R(x, 12, 4, 1, SAND[0]); R(x + 3, 12, 1, 4, SAND[0]); R(x, 15, 4, 1, SAND[0]); } blob(26, 6, 7, 5, SAND[2]); blob(26, 6, 4, 3, '#f0c850'); R(25, 5, 2, 2, INK); for (const [x, y] of [[4, 19], [12, 19], [44, 19], [66, 19]]) line(x, y, x + 1, y + 6, '#5c9a6c', 2); foam(2, 74, 72); }, INK), // 石門，上面有一隻金色的眼睛
+  sprite(26, 56, () => { shaft(7, 12, 38); R(2, 5, 22, 8, SAND[2]); R(2, 5, 22, 2, SAND[3]); R(4, 11, 18, 2, SAND[1]); foam(1, 25, 50); }, INK),
+  sprite(30, 32, () => { shaft(9, 9, 18); R(9, 7, 4, 3, SAND[2]); R(17, 5, 3, 5, SAND[2]); foam(3, 28, 27); }, INK),
+];
 const wreckShade = sprite(124, 34, () => { for (let y = 0; y < 34; y++) for (let x = 0; x < 124; x++) if (Math.hypot((x - 62) / 60, (y - 15) / 16) + noise(x / 7, y / 5, 51) * .3 < 1) R(x, y, 1, 1, '#1f4a80'); });
 const FRAMES = 14, spin = [];
 function whirl(f) { // 兩條旋臂慢慢轉
@@ -49,6 +62,10 @@ function bed(z, c, X, Y, t, calm) {
   const x = Math.round(z.x * 16) - X, y = Math.round(z.y * 16) - Y, mid = im => c.drawImage(im, x - Math.round(im.width / 2), y - Math.round(im.height / 2));
   if (z.k === 'whirl') { c.globalAlpha = .88; mid(whirl(calm ? 0 : Math.floor(t / 85) % FRAMES)); }
   if (z.k === 'reef') { c.globalAlpha = .82; mid(reefBed); }
+  if (z.k === 'ruin') { // 石板上的圓陣慢慢發光，氣泡從裡面冒上來
+    c.globalAlpha = .8; mid(ruinBed); const v = calm ? .5 : .5 + Math.sin(t / 900) * .5; for (const [r, a] of [[26, .1], [18, .14], [9, .2]]) { c.globalAlpha = a * (.5 + v); c.fillStyle = '#8affea'; c.beginPath(); c.ellipse(x, y + 2, r, r * .7, 0, 0, 7); c.fill(); }
+    for (let i = 0; i < 12; i++) { const a = calm ? .4 : (t / 2600 + hash(i, 1, 62)) % 1, s = i % 3 ? 1 : 2; c.globalAlpha = .85 * (1 - a); c.fillStyle = '#e4fbff'; c.fillRect(Math.round(x + (hash(i, 2, 62) - .5) * 84 + (calm ? 0 : Math.sin(t / 300 + i) * 2)), Math.round(y + 12 + (hash(i, 3, 62) - .5) * 40 - a * 26), s, s); }
+  }
   if (z.k === 'wreck') { c.globalAlpha = .55; c.drawImage(wreckShade, x - 62, y + 2); }
   if (z.k === 'grass') for (let i = 0; i < 46; i++) { // 海草隨著水流擺動
     const a = hash(i, z.seed, 53) * 6.28, r = Math.sqrt(hash(i, z.seed, 54)), bx = x + Math.cos(a) * r * 48, by = y + 8 + Math.sin(a) * r * 30, h = 8 + hash(i, z.seed, 55) * 10, p = i % 4 ? ['#1f6a5c', '#2f9470', '#6cc890'] : ['#4a6a2c', '#7a9a38', '#b4cc60'];
@@ -56,7 +73,7 @@ function bed(z, c, X, Y, t, calm) {
   }
   c.globalAlpha = 1;
 }
-const STICK = { reef: [[-1.7, .5, 0], [1.5, -.5, 1], [.5, 1.6, 2]], wreck: [[0, 1.3]] }; // 突出水面的東西：[x, 底部 y, 哪一張]
-const parts = z => (STICK[z.k] || []).map(([a, b, i]) => ({ img: z.k === 'wreck' ? wreck : rocks[i], x: z.x + a, y: z.y + b }));
+const STICK = { reef: [[-1.7, .5, 0], [1.5, -.5, 1], [.5, 1.6, 2]], wreck: [[0, 1.3]], ruin: [[-.3, -.5, 0], [-3, .9, 1], [2.9, .7, 1], [-1.6, 2.4, 2], [1.7, 2.3, 2]] }; // 突出水面的東西：[x, 底部 y, 哪一張]
+const parts = z => (STICK[z.k] || []).map(([a, b, i]) => ({ img: z.k === 'ruin' ? ruins[i] : z.k === 'wreck' ? wreck : rocks[i], x: z.x + a, y: z.y + b }));
 return { house, boat, rack, net, crate, buoy, anchor, bed, parts };
 })();
