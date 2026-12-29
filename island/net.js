@@ -38,11 +38,11 @@ async function mailOf(name) {
 }
 const cleanName = s => String(s || '').normalize('NFKC').replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, '').trim().slice(0, 12);
 const WHY = {
-  'auth/invalid-credential': '帳號或密碼不對。', 'auth/wrong-password': '帳號或密碼不對。', 'auth/user-not-found': '帳號或密碼不對。', 'auth/invalid-login-credentials': '帳號或密碼不對。',
-  'auth/email-already-in-use': '這個帳號有人用了，換一個名字，或改按「登入」。', 'auth/weak-password': '密碼至少要 6 個字。', 'auth/password-does-not-meet-requirements': '密碼至少要 6 個字。',
-  'auth/too-many-requests': '試太多次了，過幾分鐘再試。', 'auth/network-request-failed': '連不上網路，請檢查後再試一次。', 'island/code': '家人邀請碼不對，請再確認一次。',
+  'auth/invalid-credential': L('帳號或密碼不對。'), 'auth/wrong-password': L('帳號或密碼不對。'), 'auth/user-not-found': L('帳號或密碼不對。'), 'auth/invalid-login-credentials': L('帳號或密碼不對。'),
+  'auth/email-already-in-use': L('這個帳號有人用了，換一個名字，或改按「登入」。'), 'auth/weak-password': L('密碼至少要 6 個字。'), 'auth/password-does-not-meet-requirements': L('密碼至少要 6 個字。'),
+  'auth/too-many-requests': L('試太多次了，過幾分鐘再試。'), 'auth/network-request-failed': L('連不上網路，請檢查後再試一次。'), 'island/code': L('家人邀請碼不對，請再確認一次。'),
 };
-const why = e => WHY[e && e.code] || (/permission/i.test(String(e && (e.code || e.message))) ? '伺服器不同意這個動作，請重新整理再試一次。' : '沒有成功，請再試一次。');
+const why = e => WHY[e && e.code] || (/permission/i.test(String(e && (e.code || e.message))) ? L('伺服器不同意這個動作，請重新整理再試一次。') : L('沒有成功，請再試一次。'));
 const remember = keep => auth.setPersistence(keep ? firebase.auth.Auth.Persistence.LOCAL : firebase.auth.Auth.Persistence.SESSION);
 async function join(name, family) { // 加入家人名單。第一個註冊的人輸入的邀請碼，就是全家的邀請碼
   const mine = { name: cleanName(name), code: family, t: now };

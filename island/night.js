@@ -58,7 +58,7 @@ function lair(n) { // 找一個從岸邊看得到的海面
 function tickKraken(tell) { // 每 20 分鐘換一次；tell(方向) 在剛出現時叫一次
   const n = Math.floor(Date.now() / KRAKEN.every), dark = night(), key = dark ? n : -2; if (kraken.turn === key) return; kraken.turn = key;
   const at = dark && hash(n % 9973, 5, 820) < KRAKEN.odds ? lair(n % 9973) : null; kraken.away = !at; if (!at) return; [kraken.x, kraken.y] = at;
-  const dx = (kraken.x - WORLD.X0) / WORLD.W - .5, dy = (kraken.y - WORLD.Y0) / WORLD.H - .5; kraken.where = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? '西邊' : '東邊') : (dy < 0 ? '北邊' : '南邊'); tell(kraken.where);
+  const dx = (kraken.x - WORLD.X0) / WORLD.W - .5, dy = (kraken.y - WORLD.Y0) / WORLD.H - .5; kraken.where = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? L('西邊') : L('東邊')) : (dy < 0 ? L('北邊') : L('南邊')); tell(kraken.where);
 }
 const rise = () => { const p = (Date.now() % KRAKEN.cycle) / 1000; return p < 3 ? p / 3 : p < 24 ? 1 : p < 27 ? (27 - p) / 3 : 0; }; // 浮上來、待一陣子、沉下去
 
@@ -94,10 +94,10 @@ function lights(view, t, wet, calm) { // 晚上會發光的地方：[x, y, 半�
   return out;
 }
 function find(x, y, gone) { // 點到了哪一種
-  if (bats.some(b => Math.hypot(b.x - x, b.y - .5 - y) < 1)) return { say: '是蝙蝠！牠們天黑才出來找蟲吃。', sound: 'bat' };
+  if (bats.some(b => Math.hypot(b.x - x, b.y - .5 - y) < 1)) return { say: L('是蝙蝠！牠們天黑才出來找蟲吃。'), sound: 'bat' };
   if (!night()) return null;
-  if (!kraken.away && rise() > .3 && Math.abs(x - kraken.x) < 3.8 && y < kraken.y + 1 && y > kraken.y - 3.4) return { say: '是大章魚怪！牠揮揮觸手，好像在跟你打招呼。', sound: 'kraken' };
-  return trees.some(o => { if (Math.abs(o.x - x) > .7 || !owlIn(o) || gone(o)) return false; const b = owlAt(o)[1]; return y < b + .1 && y > b - 1.5; }) ? { say: '貓頭鷹轉過頭來看你：「咕——咕——」', sound: 'owl' } : null;
+  if (!kraken.away && rise() > .3 && Math.abs(x - kraken.x) < 3.8 && y < kraken.y + 1 && y > kraken.y - 3.4) return { say: L('是大章魚怪！牠揮揮觸手，好像在跟你打招呼。'), sound: 'kraken' };
+  return trees.some(o => { if (Math.abs(o.x - x) > .7 || !owlIn(o) || gone(o)) return false; const b = owlAt(o)[1]; return y < b + .1 && y > b - 1.5; }) ? { say: L('貓頭鷹轉過頭來看你：「咕——咕——」'), sound: 'owl' } : null;
 }
 return { BATS, OWL, FLY, KRAKEN, kraken, start, tickKraken, rise, update, draw, lights, find, owlIn, owlAt, get bats() { return bats; }, set batWait(v) { batWait = v; } };
 })();

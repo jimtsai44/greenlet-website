@@ -6,59 +6,59 @@ const ROCK = ['#4f4b5e', '#77717f', '#a29ca3', '#cfcac8'], SAND = ['#b98b4a', '#
 
 /* ---------- 四種資源：secs 要花幾秒, hand 空手採到幾個, tool 有工具時採到幾個, back 多久長回來 ---------- */
 const RES = {
-  wood:  { name: '木頭', from: '樹木、樹樁和漂流木', hand: 2, tool: 5, with: 'axe', secs: 3, back: 60 * MIN },
-  stone: { name: '石頭', from: '灰色的石頭', hand: 2, tool: 5, with: 'pick', secs: 5, back: 60 * MIN },
-  sand:  { name: '沙', from: '海灘上的沙堆', hand: 2, tool: 5, with: 'shovel', back: 20 * MIN },
-  metal: { name: '金屬', from: '有亮點的礦石，要先做十字鎬', hand: 0, tool: 3, with: 'pick', secs: 5, back: 90 * MIN },
+  wood:  { name: L('木頭'), from: L('樹木、樹樁和漂流木'), hand: 2, tool: 5, with: 'axe', secs: 3, back: 60 * MIN },
+  stone: { name: L('石頭'), from: L('灰色的石頭'), hand: 2, tool: 5, with: 'pick', secs: 5, back: 60 * MIN },
+  sand:  { name: L('沙'), from: L('海灘上的沙堆'), hand: 2, tool: 5, with: 'shovel', back: 20 * MIN },
+  metal: { name: L('金屬'), from: L('有亮點的礦石，要先做十字鎬'), hand: 0, tool: 3, with: 'pick', secs: 5, back: 90 * MIN },
 };
 /* ---------- 配方。max 每人最多幾個。place 是可以擺在島上的東西：w 寬幾格, flat 可以踩過去, light 晚上會亮 ---------- */
 const RECIPES = {
-  tool: { label: '工具', items: {
-    axe:    { name: '石斧', cost: { wood: 10, stone: 6 }, note: '砍樹一次拿 5 個木頭' },
-    pick:   { name: '十字鎬', cost: { wood: 10, stone: 12 }, note: '敲石頭一次拿 5 個，還能採金屬' },
-    shovel: { name: '鏟子', cost: { wood: 8, stone: 4 }, note: '挖沙一次拿 5 個' },
-    rod:    { name: '釣竿', cost: { wood: 10, rope: 2 }, note: '點河、湖或海就能釣魚' },
+  tool: { label: L('工具'), items: {
+    axe:    { name: L('石斧'), cost: { wood: 10, stone: 6 }, note: L('砍樹一次拿 5 個木頭') },
+    pick:   { name: L('十字鎬'), cost: { wood: 10, stone: 12 }, note: L('敲石頭一次拿 5 個，還能採金屬') },
+    shovel: { name: L('鏟子'), cost: { wood: 8, stone: 4 }, note: L('挖沙一次拿 5 個') },
+    rod:    { name: L('釣竿'), cost: { wood: 10, rope: 2 }, note: L('點河、湖或海就能釣魚') },
   } },
-  part: { label: '加工材料', items: {
-    plank: { name: '木板', cost: { wood: 6 } }, glass: { name: '玻璃', cost: { sand: 6, wood: 2 } }, ingot: { name: '金屬錠', cost: { metal: 4, wood: 2 } },
-    rope: { name: '繩子', cost: { wool: 2 }, note: '做釣竿一定要有' },
+  part: { label: L('加工材料'), items: {
+    plank: { name: L('木板'), cost: { wood: 6 } }, glass: { name: L('玻璃'), cost: { sand: 6, wood: 2 } }, ingot: { name: L('金屬錠'), cost: { metal: 4, wood: 2 } },
+    rope: { name: L('繩子'), cost: { wool: 2 }, note: L('做釣竿一定要有') },
   } },
-  farm: { label: '農田設備', items: {
-    sprinkler: { name: '灑水器', cost: { ingot: 2, glass: 1 }, note: '裝在一塊農田上，土會一直是濕的。每人限 1 組', max: 1 },
+  farm: { label: L('農田設備'), items: {
+    sprinkler: { name: L('灑水器'), cost: { ingot: 2, glass: 1 }, note: L('裝在一塊農田上，土會一直是濕的。每人限 1 組'), max: 1 },
   } },
-  place: { label: '擺設', items: {
-    stall:    { name: '攤位', cost: { plank: 6, rope: 2, ingot: 1 }, w: 3, note: '擺在島上賣自己的東西，家人會來買。每人限 1 攤', max: 1 },
-    path:     { name: '石板', cost: { stone: 2 }, flat: true },
-    sign:     { name: '告示牌', cost: { wood: 8 }, note: '插在地上，可以寫 20 個字' },
-    fence:    { name: '木柵欄', cost: { wood: 4 } },
-    planter:  { name: '花盆', cost: { wood: 6, sand: 4 } },
-    sandcastle: { name: '沙堡', cost: { sand: 16 } },
-    bench:    { name: '長椅', cost: { plank: 3 }, w: 2, seat: true },
-    chair:    { name: '木椅', cost: { plank: 2 }, seat: true },
-    campfire: { name: '營火', cost: { wood: 12, stone: 8 }, light: 3.2, note: '可以做料理、調配肥料。放在田旁邊，作物可能變成烈焰' },
-    lantern:  { name: '玻璃燈', cost: { glass: 1, ingot: 1 }, light: 2.8 },
-    well:     { name: '水井', cost: { stone: 24, plank: 3 }, w: 2 },
-    chime:    { name: '金屬風鈴架', cost: { ingot: 2, plank: 1 } },
-    statue:   { name: '石像', cost: { stone: 40, ingot: 1 } },
+  place: { label: L('擺設'), items: {
+    stall:    { name: L('攤位'), cost: { plank: 6, rope: 2, ingot: 1 }, w: 3, note: L('擺在島上賣自己的東西，家人會來買。每人限 1 攤'), max: 1 },
+    path:     { name: L('石板'), cost: { stone: 2 }, flat: true },
+    sign:     { name: L('告示牌'), cost: { wood: 8 }, note: L('插在地上，可以寫 20 個字') },
+    fence:    { name: L('木柵欄'), cost: { wood: 4 } },
+    planter:  { name: L('花盆'), cost: { wood: 6, sand: 4 } },
+    sandcastle: { name: L('沙堡'), cost: { sand: 16 } },
+    bench:    { name: L('長椅'), cost: { plank: 3 }, w: 2, seat: true },
+    chair:    { name: L('木椅'), cost: { plank: 2 }, seat: true },
+    campfire: { name: L('營火'), cost: { wood: 12, stone: 8 }, light: 3.2, note: L('可以做料理、調配肥料。放在田旁邊，作物可能變成烈焰') },
+    lantern:  { name: L('玻璃燈'), cost: { glass: 1, ingot: 1 }, light: 2.8 },
+    well:     { name: L('水井'), cost: { stone: 24, plank: 3 }, w: 2 },
+    chime:    { name: L('金屬風鈴架'), cost: { ingot: 2, plank: 1 } },
+    statue:   { name: L('石像'), cost: { stone: 40, ingot: 1 } },
   } },
 };
 /* ---------- 在營火旁邊調配的肥料和生長劑：一份用在一整塊田。效果在 garden.js 的 FACTORS、FAST、TONIC ---------- */
 const BREW = {
-  grow:  { name: '快長肥料', cost: { anyfish: 1, sand: 4, wood: 2 }, note: '剩下的生長時間減少 35%，也比較容易變大' },
-  dye:   { name: '彩色肥料', cost: { strawberry: 2, lettuce: 1, sand: 2 }, note: '容易變色' },
-  frost: { name: '冰霜肥料', cost: { milk: 1, glass: 1, sand: 4 }, note: '容易變成寒冰' },
-  ember: { name: '火炭肥料', cost: { wood: 8, metal: 2 }, note: '容易變成烈焰' },
-  shine: { name: '閃亮肥料', cost: { ingot: 2, glass: 1 }, note: '容易變成銀或金' },
-  tonic: { name: '突變生長劑', cost: { egg: 2, milk: 1, strawberry: 2, glass: 1 }, note: '所有突變的機率變成 3 倍，可以和肥料一起用', tonic: true },
-  puff:  { name: '鼓鼓肥料', cost: { puffer: 1, milk: 1, sand: 2 }, note: '河豚會膨脹，作物也容易變大、變形' },
-  spiral: { name: '螺旋肥料', cost: { nautilus: 1, sand: 4 }, note: '鸚鵡螺的螺旋，讓作物很容易變形，也可能變色' },
-  coral: { name: '珊瑚肥料', cost: { clown: 1, parrot: 1, sand: 2 }, note: '礁岩魚的鮮豔顏色，容易變色，偶爾變成彩虹' },
-  spike: { name: '火刺肥料', cost: { lionfish: 1, wood: 4 }, note: '獅子魚的毒刺像火焰，很容易變成烈焰' },
-  volt:  { name: '雷電肥料', cost: { eleceel: 1, metal: 2, sand: 2 }, note: '電鰻的電力像打雷，容易變成銀、金，偶爾變成聖光' },
-  deep:  { name: '深海燈油', cost: { angler: 1, glass: 1 }, note: '安康魚的燈光，可能變成聖光或寒冰' },
-  elder: { name: '遠古生長劑', cost: { coelacanth: 1, egg: 2, glass: 1 }, note: '腔棘魚活了四億年的力量，所有突變的機率變成 6 倍，可以和肥料一起用', tonic: 2 },
+  grow:  { name: L('快長肥料'), cost: { anyfish: 1, sand: 4, wood: 2 }, note: L('剩下的生長時間減少 35%，也比較容易變大') },
+  dye:   { name: L('彩色肥料'), cost: { strawberry: 2, lettuce: 1, sand: 2 }, note: L('容易變色') },
+  frost: { name: L('冰霜肥料'), cost: { milk: 1, glass: 1, sand: 4 }, note: L('容易變成寒冰') },
+  ember: { name: L('火炭肥料'), cost: { wood: 8, metal: 2 }, note: L('容易變成烈焰') },
+  shine: { name: L('閃亮肥料'), cost: { ingot: 2, glass: 1 }, note: L('容易變成銀或金') },
+  tonic: { name: L('突變生長劑'), cost: { egg: 2, milk: 1, strawberry: 2, glass: 1 }, note: L('所有突變的機率變成 3 倍，可以和肥料一起用'), tonic: true },
+  puff:  { name: L('鼓鼓肥料'), cost: { puffer: 1, milk: 1, sand: 2 }, note: L('河豚會膨脹，作物也容易變大、變形') },
+  spiral: { name: L('螺旋肥料'), cost: { nautilus: 1, sand: 4 }, note: L('鸚鵡螺的螺旋，讓作物很容易變形，也可能變色') },
+  coral: { name: L('珊瑚肥料'), cost: { clown: 1, parrot: 1, sand: 2 }, note: L('礁岩魚的鮮豔顏色，容易變色，偶爾變成彩虹') },
+  spike: { name: L('火刺肥料'), cost: { lionfish: 1, wood: 4 }, note: L('獅子魚的毒刺像火焰，很容易變成烈焰') },
+  volt:  { name: L('雷電肥料'), cost: { eleceel: 1, metal: 2, sand: 2 }, note: L('電鰻的電力像打雷，容易變成銀、金，偶爾變成聖光') },
+  deep:  { name: L('深海燈油'), cost: { angler: 1, glass: 1 }, note: L('安康魚的燈光，可能變成聖光或寒冰') },
+  elder: { name: L('遠古生長劑'), cost: { coelacanth: 1, egg: 2, glass: 1 }, note: L('腔棘魚活了四億年的力量，所有突變的機率變成 6 倍，可以和肥料一起用'), tonic: 2 },
 };
-const EXTRA = { wool: { name: '羊毛', from: '綿羊牧場' } }; // 不是用採的材料
+const EXTRA = { wool: { name: L('羊毛'), from: L('綿羊牧場') } }; // 不是用採的材料
 const ALL = { ...RES, ...EXTRA }; Object.assign(ALL, BREW); Object.values(RECIPES).forEach(g => Object.assign(ALL, g.items));
 const has = (group, k) => Object.prototype.hasOwnProperty.call(RECIPES[group].items, k);
 const isMat = k => Object.prototype.hasOwnProperty.call(RES, k) || Object.prototype.hasOwnProperty.call(EXTRA, k) || has('part', k);

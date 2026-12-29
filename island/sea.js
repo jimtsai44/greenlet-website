@@ -53,18 +53,18 @@ const glowFish = both(sprite(12, 8, () => { blob(6, 4, 3.4, 2, '#2f7fd0'); R(4, 
 
 /* ---------- 種類：night 是晚上才有，min–max 是離岸距離（負的在海裡），w 是出現機率 ---------- */
 const KINDS = {
-  dolphin: { say: '是海豚！牠跳得好高。', min: -14, max: -3, max1: 4, w: 5, life: [7000, 11000], hit: [1.3, 1.6] },
-  whale:   { say: '哇，是鯨魚在噴水！', min: -16, max: -4.6, max1: 1, w: 3, life: [15000, 19000], hit: [2.4, 1.8] },
-  turtle:  { say: '海龜慢慢地游過去了。', min: -7, max: -1.4, max1: 2, w: 3, life: [16000, 26000], hit: [1, .8] },
-  fish:    { say: '一群小魚游過去了。', min: -12, max: -1.2, max1: 3, w: 4, life: [10000, 18000], hit: [1.6, 1] },
-  jelly:   { say: '水母軟綿綿地漂著。', min: -9, max: -1.6, max1: 3, w: 2, life: [14000, 22000], hit: [.7, 1.2] },
-  ray:     { say: '是魟魚，像在水裡飛。', min: -10, max: -2, max1: 1, w: 2, life: [12000, 18000], hit: [1.3, .9] },
-  glowjelly: { say: '會發光的水母！像一盞漂在海裡的燈。', min: -9, max: -1.6, max1: 4, w: 6, life: [16000, 26000], hit: [.7, 1.2], night: true },
-  glowfish:  { say: '一群發光的小魚，像海裡的星星。', min: -12, max: -1.2, max1: 2, w: 6, life: [12000, 20000], hit: [1.6, 1], night: true },
-  seal:    { say: '海豹拍拍手，跟你打招呼！', min: .4, max: 1.8, max1: 2, w: 3, life: [25000, 45000], hit: [1.2, 1.4], shore: true },
-  hermit:  { say: '寄居蟹揹著牠的家散步。', min: .4, max: 3, max1: 3, w: 4, life: [25000, 45000], hit: [.7, .8], shore: true },
-  crab:    { say: '螃蟹橫著走，跑得好快！', min: .4, max: 3, max1: 3, w: 3, life: [20000, 35000], hit: [.7, .7], shore: true },
-  gull:    { say: '海鷗在找點心吃。', min: .4, max: 3, max1: 3, w: 3, life: [20000, 40000], hit: [.8, 1], shore: true },
+  dolphin: { say: L('是海豚！牠跳得好高。'), min: -14, max: -3, max1: 4, w: 5, life: [7000, 11000], hit: [1.3, 1.6] },
+  whale:   { say: L('哇，是鯨魚在噴水！'), min: -16, max: -4.6, max1: 1, w: 3, life: [15000, 19000], hit: [2.4, 1.8] },
+  turtle:  { say: L('海龜慢慢地游過去了。'), min: -7, max: -1.4, max1: 2, w: 3, life: [16000, 26000], hit: [1, .8] },
+  fish:    { say: L('一群小魚游過去了。'), min: -12, max: -1.2, max1: 3, w: 4, life: [10000, 18000], hit: [1.6, 1] },
+  jelly:   { say: L('水母軟綿綿地漂著。'), min: -9, max: -1.6, max1: 3, w: 2, life: [14000, 22000], hit: [.7, 1.2] },
+  ray:     { say: L('是魟魚，像在水裡飛。'), min: -10, max: -2, max1: 1, w: 2, life: [12000, 18000], hit: [1.3, .9] },
+  glowjelly: { say: L('會發光的水母！像一盞漂在海裡的燈。'), min: -9, max: -1.6, max1: 4, w: 6, life: [16000, 26000], hit: [.7, 1.2], night: true },
+  glowfish:  { say: L('一群發光的小魚，像海裡的星星。'), min: -12, max: -1.2, max1: 2, w: 6, life: [12000, 20000], hit: [1.6, 1], night: true },
+  seal:    { say: L('海豹拍拍手，跟你打招呼！'), min: .4, max: 1.8, max1: 2, w: 3, life: [25000, 45000], hit: [1.2, 1.4], shore: true },
+  hermit:  { say: L('寄居蟹揹著牠的家散步。'), min: .4, max: 3, max1: 3, w: 4, life: [25000, 45000], hit: [.7, .8], shore: true },
+  crab:    { say: L('螃蟹橫著走，跑得好快！'), min: .4, max: 3, max1: 3, w: 3, life: [20000, 35000], hit: [.7, .7], shore: true },
+  gull:    { say: L('海鷗在找點心吃。'), min: .4, max: 3, max1: 3, w: 3, life: [20000, 40000], hit: [.8, 1], shore: true },
 };
 const CHANCE = .03; // 出現機率：1 是最熱鬧，.03 就是原本的 3%
 const list = [];

@@ -373,9 +373,9 @@ const SKINS = ['#ffd9b3', '#eeb488', '#c4834f', '#87532f', '#f8e4d0', '#5f3822']
 const PANTS = ['#3d5a9b', '#5a4034', '#3a3a48', '#4f7a4a', '#a84a5a', '#c9b98a', '#8b58b4', '#e9e4da'];
 // 造型的選項：colors 是顏色，names 是樣式。新選項請加在最後面，舊存檔才不會變
 const LOOK = {
-  skin: { title: '膚色', colors: SKINS }, cut: { title: '髮型', names: ['短髮', '長髮', '馬尾', '雙馬尾', '丸子頭', '捲髮', '刺刺頭', '平頭'] }, hair: { title: '髮色', colors: HAIRS },
-  outfit: { title: '衣服樣式', names: ['吊帶褲', 'T 恤', '條紋衫', '洋裝', '圍巾', '背心'] }, shirt: { title: '衣服顏色', colors: SHIRTS }, pants: { title: '褲子顏色', colors: PANTS },
-  hat: { title: '帽子和頭飾', names: ['不戴', '草帽', '棒球帽', '毛帽', '貓耳朵', '兔耳朵', '花圈', '皇冠'] }, face: { title: '臉上', names: ['沒有', '眼鏡', '墨鏡', '鬍子', '雀斑'] },
+  skin: { title: L('膚色'), colors: SKINS }, cut: { title: L('髮型'), names: [L('短髮'), L('長髮'), L('馬尾'), L('雙馬尾'), L('丸子頭'), L('捲髮'), L('刺刺頭'), L('平頭')] }, hair: { title: L('髮色'), colors: HAIRS },
+  outfit: { title: L('衣服樣式'), names: [L('吊帶褲'), L('T 恤'), L('條紋衫'), L('洋裝'), L('圍巾'), L('背心')] }, shirt: { title: L('衣服顏色'), colors: SHIRTS }, pants: { title: L('褲子顏色'), colors: PANTS },
+  hat: { title: L('帽子和頭飾'), names: [L('不戴'), L('草帽'), L('棒球帽'), L('毛帽'), L('貓耳朵'), L('兔耳朵'), L('花圈'), L('皇冠')] }, face: { title: L('臉上'), names: [L('沒有'), L('眼鏡'), L('墨鏡'), L('鬍子'), L('雀斑')] },
 };
 const lookKey = look => Object.keys(LOOK).map(k => look[k] || 0).join('-');
 const TOP = 4; // 頭上多留 4 格像素給帽子

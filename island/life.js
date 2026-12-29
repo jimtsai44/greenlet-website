@@ -18,41 +18,41 @@ const { sprite, R, blob, ball, line, BARK, PLANK } = ART.tools, INK = '#2a1a1f',
 /* ---------- 牧場：every 平均多久掉一個；掉在地上 GONE 之後會消失 ---------- */
 const GONE = 10 * MIN;
 const LAY = { chicken: { k: 'egg', every: 25 * MIN }, cow: { k: 'milk', every: 40 * MIN }, sheep: { k: 'wool', every: 40 * MIN } };
-const FARMED = { egg: { name: '雞蛋', price: 8, cost: 20 }, milk: { name: '牛奶', price: 14, cost: 35 } }; // cost：食物店賣的價錢
+const FARMED = { egg: { name: L('雞蛋'), price: 8, cost: 20 }, milk: { name: L('牛奶'), price: 14, cost: 35 } }; // cost：食物店賣的價錢
 
 /* ---------- 魚：at 在哪些地方釣得到和機率比重（open 一般海面, reef 礁岩區, whirl 漩渦, grass 海草區, wreck 沈船, fresh 河和湖）, night 只在晚上 ---------- */
-const ZONES = { open: '一般海面', reef: '礁岩區', whirl: '漩渦', grass: '海草區', wreck: '沈船', fresh: '河和湖' };
+const ZONES = { open: L('一般海面'), reef: L('礁岩區'), whirl: L('漩渦'), grass: L('海草區'), wreck: L('沈船'), fresh: L('河和湖') };
 const FISH = {
-  sardine:  { name: '沙丁魚', price: 5, at: { open: 40, grass: 16 } },
-  mackerel: { name: '竹筴魚', price: 8, at: { open: 28, whirl: 24, reef: 12 } },
-  shrimp:   { name: '蝦子', price: 10, at: { grass: 32, open: 8 } },
-  bream:    { name: '鯛魚', price: 16, at: { open: 14, reef: 22, wreck: 14 } },
-  squid:    { name: '花枝', price: 20, at: { open: 12, grass: 10, whirl: 8 }, night: true },
-  clown:    { name: '小丑魚', price: 22, at: { reef: 24 } },
-  crab:     { name: '梭子蟹', price: 26, at: { grass: 16, wreck: 18 } },
-  seahorse: { name: '海馬', price: 28, at: { grass: 14 } },
-  puffer:   { name: '河豚', price: 30, at: { reef: 10, grass: 10 } },
-  parrot:   { name: '鸚哥魚', price: 35, at: { reef: 14 } },
-  octopus:  { name: '章魚', price: 40, at: { wreck: 24, reef: 5 } },
-  lionfish: { name: '獅子魚', price: 45, at: { reef: 10 } },
-  grouper:  { name: '石斑魚', price: 55, at: { wreck: 16, reef: 4 } },
-  tuna:     { name: '鮪魚', price: 60, at: { open: 3, whirl: 18 } },
-  lobster:  { name: '龍蝦', price: 70, at: { reef: 6, wreck: 8 } },
-  sunfish:  { name: '翻車魚', price: 90, at: { whirl: 12, open: .8 } },
-  nautilus: { name: '鸚鵡螺', price: 120, at: { wreck: 5, whirl: 5 } },
-  angler:   { name: '安康魚', price: 130, at: { whirl: 8, wreck: 7 }, night: true },
-  marlin:   { name: '旗魚', price: 150, at: { whirl: 8 } },
-  oarfish:  { name: '皇帶魚', price: 300, at: { whirl: 1.5 } },
-  coelacanth: { name: '腔棘魚', price: 500, at: { wreck: 1 } },
-  crucian:  { name: '鯽魚', price: 5, at: { fresh: 34 } },
-  carp:     { name: '鯉魚', price: 9, at: { fresh: 24 } },
-  crayfish: { name: '小龍蝦', price: 12, at: { fresh: 14 } },
-  catfish:  { name: '鯰魚', price: 14, at: { fresh: 12 } },
-  trout:    { name: '鱒魚', price: 16, at: { fresh: 12 } },
-  ayu:      { name: '香魚', price: 20, at: { fresh: 9 } },
-  eel:      { name: '鰻魚', price: 24, at: { fresh: 12 }, night: true },
-  eleceel:  { name: '電鰻', price: 75, at: { fresh: 4 } },
-  gold:     { name: '黃金鯉', price: 80, at: { fresh: 2 } },
+  sardine:  { name: L('沙丁魚'), price: 5, at: { open: 40, grass: 16 } },
+  mackerel: { name: L('竹筴魚'), price: 8, at: { open: 28, whirl: 24, reef: 12 } },
+  shrimp:   { name: L('蝦子'), price: 10, at: { grass: 32, open: 8 } },
+  bream:    { name: L('鯛魚'), price: 16, at: { open: 14, reef: 22, wreck: 14 } },
+  squid:    { name: L('花枝'), price: 20, at: { open: 12, grass: 10, whirl: 8 }, night: true },
+  clown:    { name: L('小丑魚'), price: 22, at: { reef: 24 } },
+  crab:     { name: L('梭子蟹'), price: 26, at: { grass: 16, wreck: 18 } },
+  seahorse: { name: L('海馬'), price: 28, at: { grass: 14 } },
+  puffer:   { name: L('河豚'), price: 30, at: { reef: 10, grass: 10 } },
+  parrot:   { name: L('鸚哥魚'), price: 35, at: { reef: 14 } },
+  octopus:  { name: L('章魚'), price: 40, at: { wreck: 24, reef: 5 } },
+  lionfish: { name: L('獅子魚'), price: 45, at: { reef: 10 } },
+  grouper:  { name: L('石斑魚'), price: 55, at: { wreck: 16, reef: 4 } },
+  tuna:     { name: L('鮪魚'), price: 60, at: { open: 3, whirl: 18 } },
+  lobster:  { name: L('龍蝦'), price: 70, at: { reef: 6, wreck: 8 } },
+  sunfish:  { name: L('翻車魚'), price: 90, at: { whirl: 12, open: .8 } },
+  nautilus: { name: L('鸚鵡螺'), price: 120, at: { wreck: 5, whirl: 5 } },
+  angler:   { name: L('安康魚'), price: 130, at: { whirl: 8, wreck: 7 }, night: true },
+  marlin:   { name: L('旗魚'), price: 150, at: { whirl: 8 } },
+  oarfish:  { name: L('皇帶魚'), price: 300, at: { whirl: 1.5 } },
+  coelacanth: { name: L('腔棘魚'), price: 500, at: { wreck: 1 } },
+  crucian:  { name: L('鯽魚'), price: 5, at: { fresh: 34 } },
+  carp:     { name: L('鯉魚'), price: 9, at: { fresh: 24 } },
+  crayfish: { name: L('小龍蝦'), price: 12, at: { fresh: 14 } },
+  catfish:  { name: L('鯰魚'), price: 14, at: { fresh: 12 } },
+  trout:    { name: L('鱒魚'), price: 16, at: { fresh: 12 } },
+  ayu:      { name: L('香魚'), price: 20, at: { fresh: 9 } },
+  eel:      { name: L('鰻魚'), price: 24, at: { fresh: 12 }, night: true },
+  eleceel:  { name: L('電鰻'), price: 75, at: { fresh: 4 } },
+  gold:     { name: L('黃金鯉'), price: 80, at: { fresh: 2 } },
 };
 const LURE = 2.5; // 吃了容易釣到稀有魚的食物時，40 島幣以上的魚機率變幾倍
 function catchFish(zone, hour, lure) {
@@ -63,31 +63,31 @@ function catchFish(zone, hour, lure) {
 }
 
 /* ---------- 食物店：boost 吃了的效果, mins 維持幾分鐘 ---------- */
-const BOOST = { walk: '走路變快', gather: '採集每次多 1 個', fish: '魚比較快上鉤', lure: '容易釣到稀有的魚', mutate: '作物容易突變', glow: '晚上身邊會發光' };
+const BOOST = { walk: L('走路變快'), gather: L('採集每次多 1 個'), fish: L('魚比較快上鉤'), lure: L('容易釣到稀有的魚'), mutate: L('作物容易突變'), glow: L('晚上身邊會發光') };
 const MEALS = {
-  bread: { name: '麵包', cost: 20, boost: ['walk'], mins: 10 },
-  soup:  { name: '蔬菜湯', cost: 35, boost: ['gather'], mins: 10 },
-  bento: { name: '烤魚飯', cost: 45, boost: ['fish'], mins: 10 },
-  cake:  { name: '草莓蛋糕', cost: 90, boost: ['walk', 'gather', 'fish'], mins: 15 },
+  bread: { name: L('麵包'), cost: 20, boost: ['walk'], mins: 10 },
+  soup:  { name: L('蔬菜湯'), cost: 35, boost: ['gather'], mins: 10 },
+  bento: { name: L('烤魚飯'), cost: 45, boost: ['fish'], mins: 10 },
+  cake:  { name: L('草莓蛋糕'), cost: 90, boost: ['walk', 'gather', 'fish'], mins: 15 },
 };
-const SNACKS = { onigiri: { name: '海苔飯糰', cost: 60, boost: ['lure'], mins: 15 } }; // 只有漁市場賣
+const SNACKS = { onigiri: { name: L('海苔飯糰'), cost: 60, boost: ['lure'], mins: 15 } }; // 只有漁市場賣
 /* ---------- 營火料理：cost 材料（anyfish 是任何一種漁獲）, price 拿到食物店的賣價 ---------- */
 const DISHES = {
-  grillfish: { name: '烤魚', cost: { anyfish: 1, wood: 2 }, price: 14, boost: ['fish'], mins: 15 },
-  omelet:    { name: '蘿蔔煎蛋', cost: { egg: 2, radish: 2 }, price: 48, boost: ['walk'], mins: 15 },
-  jampie:    { name: '草莓派', cost: { strawberry: 4, egg: 1, milk: 1 }, price: 80, boost: ['walk', 'gather'], mins: 20 },
-  grillcorn: { name: '烤玉米', cost: { corn: 1, wood: 2 }, price: 105, boost: ['gather'], mins: 20 },
-  stew:      { name: '海鮮濃湯', cost: { anyfish: 2, milk: 1, carrot: 2 }, price: 85, boost: ['fish', 'gather'], mins: 20 },
-  applepie:  { name: '蘋果派', cost: { apple: 3, egg: 1, milk: 1 }, price: 155, boost: ['walk', 'fish'], mins: 25 },
-  pumpkinpie: { name: '南瓜派', cost: { pumpkin: 1, egg: 2, milk: 1 }, price: 400, boost: ['walk', 'gather', 'fish'], mins: 30 },
-  friedshrimp: { name: '炸蝦', cost: { shrimp: 3, egg: 1 }, price: 60, boost: ['walk'], mins: 20 },
-  takoyaki:  { name: '章魚燒', cost: { octopus: 1, egg: 1, lettuce: 1 }, price: 85, boost: ['gather'], mins: 25 },
-  unagi:     { name: '蒲燒鰻魚', cost: { eel: 1, wood: 2 }, price: 42, boost: ['walk', 'gather'], mins: 20 },
-  sashimi:   { name: '綜合生魚片', cost: { tuna: 1, bream: 1 }, price: 115, boost: ['fish', 'lure'], mins: 25 },
-  marlinsteak: { name: '旗魚排', cost: { marlin: 1, wood: 2 }, price: 210, boost: ['walk', 'fish', 'lure'], mins: 30 },
-  seafoodrice: { name: '海鮮燉飯', cost: { shrimp: 2, crab: 1, tomato: 2 }, price: 130, boost: ['mutate'], mins: 30 },
-  lobsterfeast: { name: '焗烤龍蝦', cost: { lobster: 1, milk: 1 }, price: 130, boost: ['mutate', 'gather'], mins: 60 },
-  lanternpot: { name: '安康魚燈籠鍋', cost: { angler: 1, carrot: 2 }, price: 230, boost: ['glow', 'lure', 'mutate'], mins: 60 },
+  grillfish: { name: L('烤魚'), cost: { anyfish: 1, wood: 2 }, price: 14, boost: ['fish'], mins: 15 },
+  omelet:    { name: L('蘿蔔煎蛋'), cost: { egg: 2, radish: 2 }, price: 48, boost: ['walk'], mins: 15 },
+  jampie:    { name: L('草莓派'), cost: { strawberry: 4, egg: 1, milk: 1 }, price: 80, boost: ['walk', 'gather'], mins: 20 },
+  grillcorn: { name: L('烤玉米'), cost: { corn: 1, wood: 2 }, price: 105, boost: ['gather'], mins: 20 },
+  stew:      { name: L('海鮮濃湯'), cost: { anyfish: 2, milk: 1, carrot: 2 }, price: 85, boost: ['fish', 'gather'], mins: 20 },
+  applepie:  { name: L('蘋果派'), cost: { apple: 3, egg: 1, milk: 1 }, price: 155, boost: ['walk', 'fish'], mins: 25 },
+  pumpkinpie: { name: L('南瓜派'), cost: { pumpkin: 1, egg: 2, milk: 1 }, price: 400, boost: ['walk', 'gather', 'fish'], mins: 30 },
+  friedshrimp: { name: L('炸蝦'), cost: { shrimp: 3, egg: 1 }, price: 60, boost: ['walk'], mins: 20 },
+  takoyaki:  { name: L('章魚燒'), cost: { octopus: 1, egg: 1, lettuce: 1 }, price: 85, boost: ['gather'], mins: 25 },
+  unagi:     { name: L('蒲燒鰻魚'), cost: { eel: 1, wood: 2 }, price: 42, boost: ['walk', 'gather'], mins: 20 },
+  sashimi:   { name: L('綜合生魚片'), cost: { tuna: 1, bream: 1 }, price: 115, boost: ['fish', 'lure'], mins: 25 },
+  marlinsteak: { name: L('旗魚排'), cost: { marlin: 1, wood: 2 }, price: 210, boost: ['walk', 'fish', 'lure'], mins: 30 },
+  seafoodrice: { name: L('海鮮燉飯'), cost: { shrimp: 2, crab: 1, tomato: 2 }, price: 130, boost: ['mutate'], mins: 30 },
+  lobsterfeast: { name: L('焗烤龍蝦'), cost: { lobster: 1, milk: 1 }, price: 130, boost: ['mutate', 'gather'], mins: 60 },
+  lanternpot: { name: L('安康魚燈籠鍋'), cost: { angler: 1, carrot: 2 }, price: 230, boost: ['glow', 'lure', 'mutate'], mins: 60 },
 };
 const EATS = { ...MEALS, ...SNACKS, ...DISHES }, ALL = { ...FARMED, ...FISH, ...EATS };
 
@@ -97,21 +97,21 @@ const TRADE = { wood: [8, 3], stone: [8, 3], sand: [8, 3], metal: [30, 12], wool
 /* ---------- 村民的工作：白天會隨機去做；也可以由玩家拜託，WORK 之後帶回 give ---------- */
 const WORK = 30 * MIN;
 const JOBS = {
-  water:  { at: 'yourField', act: 'water', doing: '幫你的田澆水', tell: '我把水壺裝得滿滿的。澆水要慢慢來，土才喝得到。', give: { coins: 20 } },
-  wood:   { at: 'southWood', act: 'chop', doing: '劈柴', tell: '這根木頭的年輪好漂亮，我數到二十三圈。', give: { wood: 8 } },
-  stone:  { at: 'cliff', act: 'mine', doing: '在山崖下敲石頭', tell: '敲石頭要聽聲音，清脆的那種最好用。', give: { stone: 7 } },
-  sand:   { at: 'southPier', act: 'dig', doing: '在海灘挖沙', tell: '我剛挖到一個貝殼，又把它埋回去了。', give: { sand: 8 } },
-  milk:   { at: 'ranch', act: 'basket', doing: '在牧場擠牛奶', tell: '乳牛說今天的草特別甜，所以牛奶也特別甜。', give: { milk: 2 } },
-  trade:  { at: 'trade', act: 'sell', doing: '在研究所幫作物量體重', tell: '這顆好重！等一下，是我的手也放上去了。', give: { coins: 60 } },
-  egg:    { at: 'coop', act: 'basket', doing: '在雞舍撿雞蛋', tell: '撿雞蛋的時候要先跟母雞說謝謝。', give: { egg: 4 } },
-  wool:   { at: 'sheep', act: 'shear', doing: '幫綿羊梳毛', tell: '綿羊被梳毛的時候會瞇眼睛，你看。', give: { wool: 3 } },
-  fish:   { at: 'eastPier', act: 'fish', doing: '釣今天的晚餐', tell: '噓，浮標剛剛動了一下。', give: { mackerel: 3 } },
-  harbor: { at: 'harbor', act: 'basket', doing: '在漁港幫忙搬漁獲', tell: '每一箱都好重，可是螃蟹會自己動，不知道算不算幫忙。', give: { shrimp: 2, mackerel: 2 } },
-  cook:   { at: 'foodShop', act: 'sell', doing: '在食物店當店員', tell: '歡迎光臨！麵包剛出爐，小心燙。', give: { bread: 1, soup: 1 } },
-  store:  { at: 'matShop', act: 'sell', doing: '在材料店整理貨架', tell: '木頭放左邊，石頭放右邊，我站中間。', give: { plank: 3 } },
-  castle: { at: 'castle', act: 'broom', doing: '打掃城堡前面的庭院', tell: '城堡好大，掃完一圈，第一片葉子又掉下來了。', give: { coins: 60 } },
-  plaza:  { at: 'plaza', act: 'broom', doing: '打掃廣場', tell: '掃乾淨一點，大家走起來才舒服。', give: { coins: 40 } },
-  flower: { at: 'eastLake', act: 'water', doing: '照顧湖邊的花', tell: '這些花沒有人種，可是總要有人照顧。', give: { coins: 50 } },
+  water:  { at: 'yourField', act: 'water', doing: L('幫你的田澆水'), tell: L('我把水壺裝得滿滿的。澆水要慢慢來，土才喝得到。'), give: { coins: 20 } },
+  wood:   { at: 'southWood', act: 'chop', doing: L('劈柴'), tell: L('這根木頭的年輪好漂亮，我數到二十三圈。'), give: { wood: 8 } },
+  stone:  { at: 'cliff', act: 'mine', doing: L('在山崖下敲石頭'), tell: L('敲石頭要聽聲音，清脆的那種最好用。'), give: { stone: 7 } },
+  sand:   { at: 'southPier', act: 'dig', doing: L('在海灘挖沙'), tell: L('我剛挖到一個貝殼，又把它埋回去了。'), give: { sand: 8 } },
+  milk:   { at: 'ranch', act: 'basket', doing: L('在牧場擠牛奶'), tell: L('乳牛說今天的草特別甜，所以牛奶也特別甜。'), give: { milk: 2 } },
+  trade:  { at: 'trade', act: 'sell', doing: L('在研究所幫作物量體重'), tell: L('這顆好重！等一下，是我的手也放上去了。'), give: { coins: 60 } },
+  egg:    { at: 'coop', act: 'basket', doing: L('在雞舍撿雞蛋'), tell: L('撿雞蛋的時候要先跟母雞說謝謝。'), give: { egg: 4 } },
+  wool:   { at: 'sheep', act: 'shear', doing: L('幫綿羊梳毛'), tell: L('綿羊被梳毛的時候會瞇眼睛，你看。'), give: { wool: 3 } },
+  fish:   { at: 'eastPier', act: 'fish', doing: L('釣今天的晚餐'), tell: L('噓，浮標剛剛動了一下。'), give: { mackerel: 3 } },
+  harbor: { at: 'harbor', act: 'basket', doing: L('在漁港幫忙搬漁獲'), tell: L('每一箱都好重，可是螃蟹會自己動，不知道算不算幫忙。'), give: { shrimp: 2, mackerel: 2 } },
+  cook:   { at: 'foodShop', act: 'sell', doing: L('在食物店當店員'), tell: L('歡迎光臨！麵包剛出爐，小心燙。'), give: { bread: 1, soup: 1 } },
+  store:  { at: 'matShop', act: 'sell', doing: L('在材料店整理貨架'), tell: L('木頭放左邊，石頭放右邊，我站中間。'), give: { plank: 3 } },
+  castle: { at: 'castle', act: 'broom', doing: L('打掃城堡前面的庭院'), tell: L('城堡好大，掃完一圈，第一片葉子又掉下來了。'), give: { coins: 60 } },
+  plaza:  { at: 'plaza', act: 'broom', doing: L('打掃廣場'), tell: L('掃乾淨一點，大家走起來才舒服。'), give: { coins: 40 } },
+  flower: { at: 'eastLake', act: 'water', doing: L('照顧湖邊的花'), tell: L('這些花沒有人種，可是總要有人照顧。'), give: { coins: 50 } },
 };
 
 /* ---------- 圖 ---------- */

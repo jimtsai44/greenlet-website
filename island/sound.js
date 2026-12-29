@@ -2,7 +2,7 @@
 const SFX = (() => {
 'use strict';
 const VOLUME = .5, KEY = 'family-island-sound';
-const NAMES = { sfx: '動作音效', nature: '動物和大自然', music: '背景音樂' }; // 音量 0–100，50 是預設
+const NAMES = { sfx: L('動作音效'), nature: L('動物和大自然'), music: L('背景音樂') }; // 音量 0–100，50 是預設
 let ctx = null, noiseBuf = null, bus = null, level = 1, last = {}, sea = null, rain = null, fire = null, ember = 0, nextBar = 0, bar = 0;
 const vol = { sfx: 50, nature: 50, music: 50 }, buses = {};
 try {

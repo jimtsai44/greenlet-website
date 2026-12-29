@@ -5,47 +5,47 @@ const { sprite, R, ball, line, GREEN } = ART.tools, MIN = 60e3, HOUR = 60 * MIN,
 
 /* ---------- 稀有度：odds 每次補貨有貨的機率, lo–hi 有貨時的數量 ---------- */
 const RARITY = [
-  { name: '普通', col: '#6b5a4a', odds: 1, lo: 20, hi: 40 },
-  { name: '優良', col: '#2f6b24', odds: 1, lo: 8, hi: 16 },
-  { name: '稀有', col: '#1f5fa0', odds: .6, lo: 4, hi: 8 },
-  { name: '傳說', col: '#8a5600', odds: .25, lo: 2, hi: 4 },
-  { name: '神話', col: '#7a3aa8', odds: .1, lo: 1, hi: 3 },
-  { name: '神聖', col: '#a8281f', odds: .05, lo: 1, hi: 2 },
-  { name: '稜彩', col: '#a02a74', odds: .02, lo: 1, hi: 1 },
-  { name: '超凡', col: '#23233f', odds: .007, lo: 1, hi: 1 },
+  { name: L('普通'), col: '#6b5a4a', odds: 1, lo: 20, hi: 40 },
+  { name: L('優良'), col: '#2f6b24', odds: 1, lo: 8, hi: 16 },
+  { name: L('稀有'), col: '#1f5fa0', odds: .6, lo: 4, hi: 8 },
+  { name: L('傳說'), col: '#8a5600', odds: .25, lo: 2, hi: 4 },
+  { name: L('神話'), col: '#7a3aa8', odds: .1, lo: 1, hi: 3 },
+  { name: L('神聖'), col: '#a8281f', odds: .05, lo: 1, hi: 2 },
+  { name: L('稜彩'), col: '#a02a74', odds: .02, lo: 1, hi: 1 },
+  { name: L('超凡'), col: '#23233f', odds: .007, lo: 1, hi: 1 },
 ];
 const RESTOCK = 5 * MIN; // 多久補貨一次
 
 /* ---------- 作物：rare 稀有度, cost 種子價, grow 成長時間（土是濕的時候）, again 有寫的收成後會繼續結果, n 每次數量, times 最多可以採收幾次（果樹沒有上限）, price 單顆賣價 ---------- */
 const CROPS = {
-  radish:     { name: '蘿蔔',   rare: 0, cost: 5,    grow: 15 * MIN,  n: 1, price: 9 },
-  lettuce:    { name: '萵苣',   rare: 0, cost: 10,   grow: 30 * MIN,  n: 1, price: 19 },
-  carrot:     { name: '胡蘿蔔', rare: 0, cost: 15,   grow: 1 * HOUR,  n: 2, price: 16 },
-  strawberry: { name: '草莓',   rare: 0, cost: 60,   grow: 2 * HOUR,  again: 90 * MIN, n: 3, times: 8, price: 8 },
-  pepper:     { name: '辣椒',   rare: 1, cost: 130,  grow: 4 * HOUR,  again: 150 * MIN, n: 3, times: 10, price: 13 },
-  corn:       { name: '玉米',   rare: 1, cost: 60,   grow: 8 * HOUR,  n: 2, price: 85 },
-  blueberry:  { name: '藍莓',   rare: 1, cost: 150,  grow: 3 * HOUR,  again: 2 * HOUR, n: 3, times: 12, price: 10 },
-  pumpkin:    { name: '南瓜',   rare: 2, cost: 90,   grow: 12 * HOUR, n: 1, price: 280 },
-  tomato:     { name: '番茄',   rare: 2, cost: 300,  grow: 4 * HOUR,  again: 3 * HOUR, n: 3, times: 12, price: 20 },
-  asparagus:  { name: '蘆筍',   rare: 2, cost: 240,  grow: 6 * HOUR,  again: 3 * HOUR, n: 3, times: 12, price: 19 },
-  watermelon: { name: '西瓜',   rare: 3, cost: 500,  grow: 12 * HOUR, n: 1, price: 1400 },
-  bamboo:     { name: '竹子',   rare: 3, cost: 800,  grow: 10 * HOUR, n: 2, price: 1100 },
-  goldcactus: { name: '金鯱仙人掌', rare: 3, cost: 600, grow: 14 * HOUR, n: 1, price: 1650 },
-  pearcactus: { name: '梨果仙人掌', rare: 3, cost: 1500, grow: 10 * HOUR, again: 5 * HOUR, n: 3, times: 12, price: 110 },
-  mushroom:   { name: '月光菇', rare: 4, cost: 2000, grow: 12 * HOUR, n: 1, price: 6000 },
-  redrose:    { name: '玫瑰花', rare: 4, cost: 4000, grow: 10 * HOUR, again: 5 * HOUR, n: 3, times: 15, price: 200 },
-  glowshroom: { name: '螢光菇', rare: 5, cost: 6000, grow: 12 * HOUR, n: 1, price: 11000 },
-  grape:      { name: '葡萄',   rare: 5, cost: 8000, grow: 8 * HOUR,  again: 4 * HOUR, n: 3, times: 20, price: 250 },
-  sunflower:  { name: '向日葵', rare: 5, cost: 15000, grow: 10 * HOUR, again: 5 * HOUR, n: 3, times: 25, price: 400 },
-  beanstalk:  { name: '魔豆',   rare: 6, cost: 60000, grow: 12 * HOUR, again: 6 * HOUR, n: 3, times: 30, price: 1200 },
-  starflower: { name: '星光花', rare: 7, cost: 250000, grow: 12 * HOUR, again: 6 * HOUR, n: 3, times: 40, price: 4000 },
+  radish:     { name: L('蘿蔔'),   rare: 0, cost: 5,    grow: 15 * MIN,  n: 1, price: 9 },
+  lettuce:    { name: L('萵苣'),   rare: 0, cost: 10,   grow: 30 * MIN,  n: 1, price: 19 },
+  carrot:     { name: L('胡蘿蔔'), rare: 0, cost: 15,   grow: 1 * HOUR,  n: 2, price: 16 },
+  strawberry: { name: L('草莓'),   rare: 0, cost: 60,   grow: 2 * HOUR,  again: 90 * MIN, n: 3, times: 8, price: 8 },
+  pepper:     { name: L('辣椒'),   rare: 1, cost: 130,  grow: 4 * HOUR,  again: 150 * MIN, n: 3, times: 10, price: 13 },
+  corn:       { name: L('玉米'),   rare: 1, cost: 60,   grow: 8 * HOUR,  n: 2, price: 85 },
+  blueberry:  { name: L('藍莓'),   rare: 1, cost: 150,  grow: 3 * HOUR,  again: 2 * HOUR, n: 3, times: 12, price: 10 },
+  pumpkin:    { name: L('南瓜'),   rare: 2, cost: 90,   grow: 12 * HOUR, n: 1, price: 280 },
+  tomato:     { name: L('番茄'),   rare: 2, cost: 300,  grow: 4 * HOUR,  again: 3 * HOUR, n: 3, times: 12, price: 20 },
+  asparagus:  { name: L('蘆筍'),   rare: 2, cost: 240,  grow: 6 * HOUR,  again: 3 * HOUR, n: 3, times: 12, price: 19 },
+  watermelon: { name: L('西瓜'),   rare: 3, cost: 500,  grow: 12 * HOUR, n: 1, price: 1400 },
+  bamboo:     { name: L('竹子'),   rare: 3, cost: 800,  grow: 10 * HOUR, n: 2, price: 1100 },
+  goldcactus: { name: L('金鯱仙人掌'), rare: 3, cost: 600, grow: 14 * HOUR, n: 1, price: 1650 },
+  pearcactus: { name: L('梨果仙人掌'), rare: 3, cost: 1500, grow: 10 * HOUR, again: 5 * HOUR, n: 3, times: 12, price: 110 },
+  mushroom:   { name: L('月光菇'), rare: 4, cost: 2000, grow: 12 * HOUR, n: 1, price: 6000 },
+  redrose:    { name: L('玫瑰花'), rare: 4, cost: 4000, grow: 10 * HOUR, again: 5 * HOUR, n: 3, times: 15, price: 200 },
+  glowshroom: { name: L('螢光菇'), rare: 5, cost: 6000, grow: 12 * HOUR, n: 1, price: 11000 },
+  grape:      { name: L('葡萄'),   rare: 5, cost: 8000, grow: 8 * HOUR,  again: 4 * HOUR, n: 3, times: 20, price: 250 },
+  sunflower:  { name: L('向日葵'), rare: 5, cost: 15000, grow: 10 * HOUR, again: 5 * HOUR, n: 3, times: 25, price: 400 },
+  beanstalk:  { name: L('魔豆'),   rare: 6, cost: 60000, grow: 12 * HOUR, again: 6 * HOUR, n: 3, times: 30, price: 1200 },
+  starflower: { name: L('星光花'), rare: 7, cost: 250000, grow: 12 * HOUR, again: 6 * HOUR, n: 3, times: 40, price: 4000 },
 };
 const TREES = {
-  apple:  { name: '蘋果', rare: 1, cost: 120, grow: 4 * HOUR,  again: 2 * HOUR, n: 3, price: 30 },
-  orange: { name: '橘子', rare: 2, cost: 200, grow: 8 * HOUR,  again: 4 * HOUR, n: 3, price: 45 },
-  peach:  { name: '桃子', rare: 3, cost: 320, grow: 12 * HOUR, again: 6 * HOUR, n: 3, price: 70 },
-  banana: { name: '香蕉', rare: 3, cost: 400, grow: 12 * HOUR, again: 5 * HOUR, n: 3, price: 65 },
-  kiwifruit: { name: '奇異果', rare: 4, cost: 800, grow: 12 * HOUR, again: 6 * HOUR, n: 3, price: 100 },
+  apple:  { name: L('蘋果'), rare: 1, cost: 120, grow: 4 * HOUR,  again: 2 * HOUR, n: 3, price: 30 },
+  orange: { name: L('橘子'), rare: 2, cost: 200, grow: 8 * HOUR,  again: 4 * HOUR, n: 3, price: 45 },
+  peach:  { name: L('桃子'), rare: 3, cost: 320, grow: 12 * HOUR, again: 6 * HOUR, n: 3, price: 70 },
+  banana: { name: L('香蕉'), rare: 3, cost: 400, grow: 12 * HOUR, again: 5 * HOUR, n: 3, price: 65 },
+  kiwifruit: { name: L('奇異果'), rare: 4, cost: 800, grow: 12 * HOUR, again: 6 * HOUR, n: 3, price: 100 },
 };
 const ALL = { ...CROPS, ...TREES };
 const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
@@ -58,43 +58,43 @@ function stock(k, { odds, lo, hi }) { // 用時間算出來的，所以家人同
 /* ---------- 突變：編號寫成「作物|大小|顏色|形狀|金屬.寒冰.烈焰.聖光.轟雷」，沒有的留空 ---------- */
 const DROP = .1, INHERIT = .1; // 收成一株普通作物，掉隨機突變種子的機率；收成突變作物，掉同一種突變種子的機率
 const SIZE = { // w 重量是一般的幾倍, scale 畫多大
-  mini:  { name: '迷你', odds: 40, w: [.35, .6], scale: .62 },
-  giant: { name: '巨大', odds: 46, w: [1.6, 2.2], scale: 1.7 },
-  titan: { name: '超巨大', odds: 14, w: [2.6, 3.4], scale: 2.5 },
+  mini:  { name: L('迷你'), odds: 40, w: [.35, .6], scale: .62 },
+  giant: { name: L('巨大'), odds: 46, w: [1.6, 2.2], scale: 1.7 },
+  titan: { name: L('超巨大'), odds: 14, w: [2.6, 3.4], scale: 2.5 },
 };
 const COLOR = { // x 價錢倍率
-  jade:   { name: '翡翠', x: 2, pal: ['#0f5a48', '#1f9a76', '#5fd8a8', '#d0ffe6'] },
-  azure:  { name: '天藍', x: 2, pal: ['#1f4f9a', '#3f86d8', '#7fc0f8', '#d8f0ff'] },
-  violet: { name: '紫晶', x: 3, pal: ['#4a1f80', '#7d3fc0', '#b07aec', '#ecd4ff'] },
-  rose:   { name: '玫瑰', x: 2, pal: ['#8a1f52', '#cf3f80', '#f57aac', '#ffd0e4'] },
-  coral:  { name: '珊瑚', x: 2, pal: ['#a03a30', '#e0644c', '#ff9478', '#ffd8c4'] },
-  lemon:  { name: '檸檬', x: 2, pal: ['#8a8010', '#c8c020', '#eeec4a', '#fdffc0'] },
-  snow:   { name: '雪白', x: 3, pal: ['#8f93a8', '#c4c8d6', '#eceef4', '#ffffff'] },
-  mint:   { name: '薄荷', x: 2, pal: ['#3f8f80', '#6fc8b4', '#a8ecd8', '#ecfff8'] },
-  choco:  { name: '巧克力', x: 2, pal: ['#3a1c10', '#6a3a22', '#96603c', '#d0a078'] },
-  ink:    { name: '墨黑', x: 3, pal: ['#23232c', '#3c3c4a', '#5c5c70', '#a8a8c0'] },
-  peachy: { name: '蜜桃', x: 2, pal: ['#b0604a', '#e89a78', '#ffc4a4', '#fff0e0'] },
-  ruby:   { name: '赤紅', x: 2, pal: ['#6a0f1c', '#b01c2c', '#ec3c44', '#ff9c94'] },
-  teal:   { name: '孔雀', x: 3, pal: ['#0c4458', '#14788c', '#2cb4c0', '#a0f0ec'] },
-  lilac:  { name: '丁香', x: 2, pal: ['#6a5a9a', '#9c8ad0', '#ccbcf4', '#f4ecff'] },
-  amber:  { name: '琥珀', x: 2, pal: ['#7a3a08', '#b8641a', '#ec9a3a', '#ffdc9c'] },
-  shadow: { name: '暗夜', x: 5, pal: ['#1d1030', '#4a2a78', '#8a55c4', '#dcb4ff'] },
+  jade:   { name: L('翡翠'), x: 2, pal: ['#0f5a48', '#1f9a76', '#5fd8a8', '#d0ffe6'] },
+  azure:  { name: L('天藍'), x: 2, pal: ['#1f4f9a', '#3f86d8', '#7fc0f8', '#d8f0ff'] },
+  violet: { name: L('紫晶'), x: 3, pal: ['#4a1f80', '#7d3fc0', '#b07aec', '#ecd4ff'] },
+  rose:   { name: L('玫瑰'), x: 2, pal: ['#8a1f52', '#cf3f80', '#f57aac', '#ffd0e4'] },
+  coral:  { name: L('珊瑚'), x: 2, pal: ['#a03a30', '#e0644c', '#ff9478', '#ffd8c4'] },
+  lemon:  { name: L('檸檬'), x: 2, pal: ['#8a8010', '#c8c020', '#eeec4a', '#fdffc0'] },
+  snow:   { name: L('雪白'), x: 3, pal: ['#8f93a8', '#c4c8d6', '#eceef4', '#ffffff'] },
+  mint:   { name: L('薄荷'), x: 2, pal: ['#3f8f80', '#6fc8b4', '#a8ecd8', '#ecfff8'] },
+  choco:  { name: L('巧克力'), x: 2, pal: ['#3a1c10', '#6a3a22', '#96603c', '#d0a078'] },
+  ink:    { name: L('墨黑'), x: 3, pal: ['#23232c', '#3c3c4a', '#5c5c70', '#a8a8c0'] },
+  peachy: { name: L('蜜桃'), x: 2, pal: ['#b0604a', '#e89a78', '#ffc4a4', '#fff0e0'] },
+  ruby:   { name: L('赤紅'), x: 2, pal: ['#6a0f1c', '#b01c2c', '#ec3c44', '#ff9c94'] },
+  teal:   { name: L('孔雀'), x: 3, pal: ['#0c4458', '#14788c', '#2cb4c0', '#a0f0ec'] },
+  lilac:  { name: L('丁香'), x: 2, pal: ['#6a5a9a', '#9c8ad0', '#ccbcf4', '#f4ecff'] },
+  amber:  { name: L('琥珀'), x: 2, pal: ['#7a3a08', '#b8641a', '#ec9a3a', '#ffdc9c'] },
+  shadow: { name: L('暗夜'), x: 5, pal: ['#1d1030', '#4a2a78', '#8a55c4', '#dcb4ff'] },
 };
 const SHAPE = {
-  twin:   { name: '雙胞', odds: 45, x: 2 },
-  square: { name: '方形', odds: 30, x: 3 },
-  round:  { name: '甜甜圈', odds: 26, x: 3 },
-  gem:    { name: '菱形', odds: 24, x: 3 },
-  cloud:  { name: '雲朵', odds: 22, x: 4 },
-  heart:  { name: '愛心', odds: 18, x: 5 },
-  moon:   { name: '月牙', odds: 14, x: 6 },
-  cat:    { name: '貓耳', odds: 12, x: 6 },
-  star:   { name: '星形', odds: 7, x: 9 },
+  twin:   { name: L('雙胞'), odds: 45, x: 2 },
+  square: { name: L('方形'), odds: 30, x: 3 },
+  round:  { name: L('甜甜圈'), odds: 26, x: 3 },
+  gem:    { name: L('菱形'), odds: 24, x: 3 },
+  cloud:  { name: L('雲朵'), odds: 22, x: 4 },
+  heart:  { name: L('愛心'), odds: 18, x: 5 },
+  moon:   { name: L('月牙'), odds: 14, x: 6 },
+  cat:    { name: L('貓耳'), odds: 12, x: 6 },
+  star:   { name: L('星形'), odds: 7, x: 9 },
 };
-const METAL = { silver: { name: '銀色', x: 5, pal: ['#55606e', '#8d9aa8', '#c6d2dc', '#ffffff'] }, gold: { name: '金色', x: 10, pal: ['#7a4a08', '#c98a12', '#f7c62f', '#fff3a0'] }, rainbow: { name: '彩虹', x: 25 } }; // 後面的會蓋過前面的
-const MAGIC = { ice: { name: '寒冰', x: 4 }, fire: { name: '烈焰', x: 4 }, holy: { name: '聖光', x: 14 }, bolt: { name: '轟雷', x: 10 } }; // 這四種可以同時有。轟雷只有被雷打中才會出現
+const METAL = { silver: { name: L('銀色'), x: 5, pal: ['#55606e', '#8d9aa8', '#c6d2dc', '#ffffff'] }, gold: { name: L('金色'), x: 10, pal: ['#7a4a08', '#c98a12', '#f7c62f', '#fff3a0'] }, rainbow: { name: L('彩虹'), x: 25 } }; // 後面的會蓋過前面的
+const MAGIC = { ice: { name: L('寒冰'), x: 4 }, fire: { name: L('烈焰'), x: 4 }, holy: { name: L('聖光'), x: 14 }, bolt: { name: L('轟雷'), x: 10 } }; // 這四種可以同時有。轟雷只有被雷打中才會出現
 const TRAITS = { ...SIZE, ...COLOR, ...SHAPE, ...METAL, ...MAGIC };
-const TYPES = { color: '變色', shape: '變形', silver: '銀', gold: '金', rainbow: '彩虹', ice: '寒冰', fire: '烈焰', holy: '聖光', bolt: '轟雷' };
+const TYPES = { color: L('變色'), shape: L('變形'), silver: L('銀'), gold: L('金'), rainbow: L('彩虹'), ice: L('寒冰'), fire: L('烈焰'), holy: L('聖光'), bolt: L('轟雷') };
 // 每種作物各有 21 種突變：8 種顏色、3 種大小、3 種形狀，加上銀、金、彩虹、寒冰、烈焰、聖光、轟雷
 const OWN = {
   radish:     ['jade azure violet ruby lemon ink teal shadow', 'heart twin moon'],
@@ -159,29 +159,29 @@ function roll(k) { let id = add(k, '', draw(LUCK)); while (Math.random() < .2) i
 /* ---------- 環境：作物生長時，身邊的狀況會造成突變。
    數字是「從種下到成熟都處在這個狀況」時，出現那一類突變的機率；只遇到一半時間，機率就是一半 ---------- */
 const FACTORS = {
-  sun:   { name: '大晴天', tip: '白天沒有下雨', odds: { color: .07, gold: .012, holy: .004 } },
-  night: { name: '夜晚', tip: '島上天黑的時候', odds: { silver: .025, ice: .025, color: .03 } },
-  rain:  { name: '下雨', tip: '下小雨或大雨，下得越多越容易', odds: { shape: .5, color: .3, rainbow: .03, ice: .1 } },
-  storm: { name: '打雷', tip: '下大雨會打雷', odds: { silver: .6, gold: .25, holy: .2 } },
-  snowfall: { name: '下雪', tip: '雪地高原不會下雨，別的地方下雨時，這裡會下雪', odds: { ice: .3, silver: .06, color: .1 } },
+  sun:   { name: L('大晴天'), tip: L('白天沒有下雨'), odds: { color: .07, gold: .012, holy: .004 } },
+  night: { name: L('夜晚'), tip: L('島上天黑的時候'), odds: { silver: .025, ice: .025, color: .03 } },
+  rain:  { name: L('下雨'), tip: L('下小雨或大雨，下得越多越容易'), odds: { shape: .5, color: .3, rainbow: .03, ice: .1 } },
+  storm: { name: L('打雷'), tip: L('下大雨會打雷'), odds: { silver: .6, gold: .25, holy: .2 } },
+  snowfall: { name: L('下雪'), tip: L('雪地高原不會下雨，別的地方下雨時，這裡會下雪'), odds: { ice: .3, silver: .06, color: .1 } },
   // 地形：odds 是地形本身帶來的突變，mul 是把其他原因的機率變成幾倍
-  lawn:     { name: '草原', tip: '一般的草地，比較容易變色', odds: { color: .08 }, mul: { color: 1.3 }, easy: '變色' },
-  desert:   { name: '沙漠', tip: '右上角的沙漠，很容易變成烈焰和金，很難變成寒冰', odds: { fire: .12, gold: .02 }, mul: { fire: 3, gold: 2, shape: .7, ice: .2 }, easy: '烈焰、金' },
-  snowland: { name: '雪原', tip: '左上角的雪地高原，很容易變成寒冰和銀，很難變成烈焰', odds: { ice: .14, silver: .05 }, mul: { ice: 3, silver: 2, color: .7, fire: .2 }, easy: '寒冰、銀' },
-  shore:    { name: '水邊', tip: '離河、湖或海 3 格以內，比較容易變形和變成彩虹', odds: { shape: .12, rainbow: .006 }, mul: { shape: 1.6, rainbow: 3, fire: .5 }, easy: '變形、彩虹' },
-  dry:   { name: '沒澆水', tip: '土是乾的', odds: { shape: .1, fire: .02 }, size: 'mini' },
-  fire:  { name: '旁邊有營火', tip: '離營火 3 格以內', odds: { fire: .16, color: .04 } },
-  grow:  { name: '快長肥料', odds: { shape: .1 }, size: 'giant' },
-  dye:   { name: '彩色肥料', odds: { color: .5, rainbow: .012 } },
-  frost: { name: '冰霜肥料', odds: { ice: .35 } },
-  ember: { name: '火炭肥料', odds: { fire: .35 } },
-  shine: { name: '閃亮肥料', odds: { silver: .2, gold: .06, rainbow: .008 } },
-  puff:  { name: '鼓鼓肥料', odds: { shape: .6 }, size: 'giant' },
-  spiral: { name: '螺旋肥料', odds: { shape: .9, color: .2 } },
-  coral: { name: '珊瑚肥料', odds: { color: .8, rainbow: .035 } },
-  spike: { name: '火刺肥料', odds: { fire: .7, color: .1 } },
-  volt:  { name: '雷電肥料', odds: { silver: .5, gold: .18, holy: .03 } },
-  deep:  { name: '深海燈油', odds: { holy: .12, ice: .2 } },
+  lawn:     { name: L('草原'), tip: L('一般的草地，比較容易變色'), odds: { color: .08 }, mul: { color: 1.3 }, easy: L('變色') },
+  desert:   { name: L('沙漠'), tip: L('右上角的沙漠，很容易變成烈焰和金，很難變成寒冰'), odds: { fire: .12, gold: .02 }, mul: { fire: 3, gold: 2, shape: .7, ice: .2 }, easy: L('烈焰、金') },
+  snowland: { name: L('雪原'), tip: L('左上角的雪地高原，很容易變成寒冰和銀，很難變成烈焰'), odds: { ice: .14, silver: .05 }, mul: { ice: 3, silver: 2, color: .7, fire: .2 }, easy: L('寒冰、銀') },
+  shore:    { name: L('水邊'), tip: L('離河、湖或海 3 格以內，比較容易變形和變成彩虹'), odds: { shape: .12, rainbow: .006 }, mul: { shape: 1.6, rainbow: 3, fire: .5 }, easy: L('變形、彩虹') },
+  dry:   { name: L('沒澆水'), tip: L('土是乾的'), odds: { shape: .1, fire: .02 }, size: 'mini' },
+  fire:  { name: L('旁邊有營火'), tip: L('離營火 3 格以內'), odds: { fire: .16, color: .04 } },
+  grow:  { name: L('快長肥料'), odds: { shape: .1 }, size: 'giant' },
+  dye:   { name: L('彩色肥料'), odds: { color: .5, rainbow: .012 } },
+  frost: { name: L('冰霜肥料'), odds: { ice: .35 } },
+  ember: { name: L('火炭肥料'), odds: { fire: .35 } },
+  shine: { name: L('閃亮肥料'), odds: { silver: .2, gold: .06, rainbow: .008 } },
+  puff:  { name: L('鼓鼓肥料'), odds: { shape: .6 }, size: 'giant' },
+  spiral: { name: L('螺旋肥料'), odds: { shape: .9, color: .2 } },
+  coral: { name: L('珊瑚肥料'), odds: { color: .8, rainbow: .035 } },
+  spike: { name: L('火刺肥料'), odds: { fire: .7, color: .1 } },
+  volt:  { name: L('雷電肥料'), odds: { silver: .5, gold: .18, holy: .03 } },
+  deep:  { name: L('深海燈油'), odds: { holy: .12, ice: .2 } },
 };
 const RATE = .2; // 生長時的突變機率整體倍率：1 是原本的機率，.2 就是 20%
 const TONIC = 3, ELDER = 6, LUCKY = 3, FAST = .35, NEAR = 3, FEW = .5; // FEW：一次結好幾顆的作物，每顆各自突變，機率打對折，所以通常只有少數幾顆會變
@@ -192,13 +192,13 @@ function nature(k, id, list, part, boost = 1) { // 過了一小段生長時間�
   return [id, why];
 }
 const weigh = id => { const { s } = parse(id), [a, b] = s ? SIZE[s].w : [.85, 1.2]; return Math.round((a + Math.random() * (b - a)) * 100) / 100; };
-const name = id => traits(id).map(t => TRAITS[t].name).join('') + ALL[parse(id).k].name;
+const name = id => { const all = [...traits(id).map(t => TRAITS[t].name), ALL[parse(id).k].name]; return EN ? all.map((s, i) => i ? s.toLowerCase() : s).join(' ') : all.join(''); };
 // 價錢 = 一株的賣價 × 重量倍率的平方 × 形狀倍率 × 其他突變加起來的倍率。迷你的反過來，越輕越值錢
 function value(id, w) {
   const { k, s, c, f, m, g } = parse(id), d = ALL[k], size = s === 'mini' ? 1 / w : w * w, more = [c, m, ...g].filter(Boolean).reduce((a, t) => a + TRAITS[t].x - 1, 1);
   return Math.max(1, Math.round(d.price * d.n * size * more * (f ? SHAPE[f].x : 1)));
 }
-const kilos = (id, w) => { const n = STD[parse(id).k] * w; return n < 1 ? `${Math.max(1, Math.round(n * 1000))} 公克` : `${n.toFixed(1)} 公斤`; };
+const kilos = (id, w) => { const n = STD[parse(id).k] * w; return n < 1 ? L`${Math.max(1, Math.round(n * 1000))} 公克` : L`${n.toFixed(1)} 公斤`; };
 
 /* ---------- 突變的樣子 ---------- */
 const PAL = { apple: ['#7d1626', '#b92430', '#e2433b', '#ff8a6b'], orange: ['#a8481a', '#dd701f', '#f7992f', '#ffcf6b'], peach: ['#b54c56', '#e87d6c', '#ffae88', '#ffdcb0'], radish: ['#a79aa0', '#d8cfcb', '#f6f1e6', '#ffffff'], lettuce: ['#2f7d2f', '#5dac38', '#8fd04a', '#c9ef7c'], carrot: ['#96401a', '#cf641e', '#f08c2c', '#ffc05a'], strawberry: ['#7d1626', '#bb2331', '#e63f3c', '#ff9a7a'], corn: ['#a8681a', '#dba02a', '#f6cc3f', '#fff08a'], blueberry: ['#1f2a66', '#35489c', '#5a78cf', '#a9c4f5'], pumpkin: ['#96401a', '#cf641e', '#f08c2c', '#ffc05a'], tomato: ['#7d1626', '#bb2331', '#e63f3c', '#ff9a7a'], watermelon: ['#14502a', '#2f8a3a', '#6cbf4a', '#b6e67a'], bamboo: ['#2f6b2a', '#57a03a', '#96cf55', '#d3f08c'], mushroom: ['#3f3a78', '#6a68b8', '#a9b4ee', '#eef2ff'], grape: ['#3d1a56', '#6a2f8c', '#9a55c0', '#d8a0ec'], sunflower: ['#a8641a', '#e09a1c', '#ffc928', '#fff08a'], beanstalk: ['#0f5a3c', '#1f9a5a', '#4fd880', '#c0ffb8'], starflower: ['#3a4ab0', '#7a8cf0', '#c8d4ff', '#ffffff'], pepper: ['#8a1418', '#c8241f', '#f0402c', '#ff9a6a'], asparagus: ['#3f6a34', '#5f9a44', '#93c862', '#d8f0a0'], goldcactus: ['#1f5a38', '#3a8a48', '#6cb858', '#ffe88a'], pearcactus: ['#7a1648', '#b82a68', '#e8508c', '#ffa8c4'], redrose: ['#6a0f24', '#a81c34', '#dc3448', '#ff8a90'], glowshroom: ['#0c6a5c', '#18b48c', '#5cf0b8', '#e4fff0'], banana: ['#a8781a', '#dcae2a', '#fbdc48', '#fff6a8'], kiwifruit: ['#4a3420', '#75573a', '#9c7a50', '#c8a878'] };
