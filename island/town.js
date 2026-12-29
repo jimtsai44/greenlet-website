@@ -84,6 +84,10 @@ const crystal = [0, 1].map(v => sprite(26, 30, () => { // 冰晶
   const C = ['#4f8fc8', '#7fc0ea', '#b8e6fa', '#f2fcff'];
   (v ? [[8, 14, 4, 13], [16, 5, 5, 22], [21, 17, 3, 10]] : [[12, 3, 5, 24], [5, 13, 4, 14], [19, 11, 4, 16]]).forEach(([x, y, w, h]) => { for (let j = 0; j < h; j++) { const half = Math.min(w, (j + 1) * .8); for (let i = -half; i < half; i++) R(x + i, y + j, 1, 1, C[i < -half * .3 ? 3 : i < half * .25 ? 2 : i < half * .7 ? 1 : 0]); } });
 }, '#2a4f80'));
+const sapphire = sprite(24, 20, () => { // 沙漠的藍寶石礦
+  ball(12, 12, 10, 7, ['#6f4a32', '#96694a', '#b98a62', '#dcb088']);
+  for (const [x, y, h] of [[5, 7, 6], [11, 3, 8], [16, 8, 6], [9, 13, 4]]) { R(x, y + 1, 4, h, '#2f6fe0'); R(x + 1, y, 2, 1, '#b8dcff'); R(x, y + 1, 1, h - 1, '#8fc0ff'); R(x + 3, y + 2, 1, h - 1, '#1a3f9a'); R(x + 1, y + 1, 1, 2, '#e4f2ff'); }
+}, '#2a1a2f');
 const igloo = sprite(104, 62, () => { // 冰屋，門口有櫃台，店員站在後面
   const C = ['#9dbcd6', '#c4dbec', '#e4f1f9', '#ffffff'];
   for (let y = 3; y < 60; y++) { const half = Math.sqrt(Math.max(0, 1 - ((60 - y) / 57) ** 2)) * 47; for (let x = -half; x < half; x++) { const row = Math.floor(y / 9), line2 = y % 9 === 0 || (Math.floor(x) + (row % 2) * 8 + 160) % 16 === 0, l = -x / 100 + (60 - y) / 90; let i = l > .55 ? 3 : l > .2 ? 2 : l > -.1 ? 1 : 0; if (line2) i = Math.max(0, i - 1); R(50 + x, y, 1, 1, C[i]); } }
@@ -91,5 +95,5 @@ const igloo = sprite(104, 62, () => { // 冰屋，門口有櫃台，店員站在
   for (let y = 28; y < 60; y++) { const half = Math.sqrt(Math.max(0, 1 - ((60 - y) / 33) ** 2)) * 16; R(50 - half, y, half * 2, 1, '#23405f'); }
   R(33, 51, 34, 9, '#8a5a35'); R(33, 51, 34, 3, '#e2bd84'); R(33, 54, 34, 1, '#5a2f1a'); for (let x = 41; x < 66; x += 8) R(x, 55, 1, 5, '#5a2f1a');
 }, '#3f5f86');
-return { pine, crystal, igloo, xmas, star, gift, candy, snowman, LIGHTS, TW, TH, saguaro, barrel, mesa, skull, dry, arch, pyramid };
+return { pine, crystal, sapphire, igloo, xmas, star, gift, candy, snowman, LIGHTS, TW, TH, saguaro, barrel, mesa, skull, dry, arch, pyramid };
 })();

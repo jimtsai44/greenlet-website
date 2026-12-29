@@ -1,7 +1,7 @@
 (() => {
 'use strict';
 /* 剛更新的幾分鐘，瀏覽器可能拿到舊網頁配新程式，遊戲會停在一片藍色。版本不一樣就重新拿一次最新的。每次更新要和 index.html 的 ?v= 一起改 */
-const BUILD = '41';
+const BUILD = '42';
 if ((/[?&]v=(\d+)/.exec((document.currentScript || {}).src || '') || [])[1] !== BUILD || typeof L === 'undefined' || typeof ROOM === 'undefined') {
   let again = false; try { again = sessionStorage.getItem('island-fresh') !== BUILD; sessionStorage.setItem('island-fresh', BUILD); } catch (e) { again = false; }
   if (again) { location.replace(`${location.pathname}?fresh=${Date.now()}`); return; }
@@ -418,17 +418,21 @@ function targets() {
   friends.forEach((f, id) => { if (f.house && !f.house.hidden) house(f.house, f.style, () => enterRoom(id), L('拜訪')); f.fields.forEach((q, n) => { if (!q.hidden) field(q, () => familyField(id, n)); }); });
   DECOR.forEach(o => { // 可以採集的樹、石頭、沙堆和礦石
     if (!o.res || Math.abs(o.x - cam.x) > 16 || Math.abs(o.y - cam.y) > 16 || WORLD.cleared(o)) return;
-    const ty = Math.ceil(o.y) - 1; list.push({ x: o.x, y: ty + .5, fx: o.x, fy: ty + 1.5, hit: [o.x - .7, o.y - (o.tree ? 1.7 : 1), o.x + .7, o.y + .1], verb: { wood: o.tree ? L('砍樹') : L('砍木頭'), stone: L('敲石頭'), sand: L('挖沙'), metal: L('挖礦') }[o.res], rest: S.nodes[o.tile] > Date.now(), act: () => gather(o) });
+    const ty = Math.ceil(o.y) - 1; list.push({ x: o.x, y: ty + .5, fx: o.x, fy: ty + 1.5, hit: [o.x - .7, o.y - (o.tree ? 1.7 : 1), o.x + .7, o.y + .1], verb: { wood: o.tree ? L('砍樹') : L('砍木頭'), stone: L('敲石頭'), sand: L('挖沙'), metal: L('挖礦'), icecrystal: L('採冰晶'), sapphire: L('挖寶石') }[o.res], rest: S.nodes[o.tile] > Date.now(), act: () => gather(o) });
   });
   return list;
 }
 /* ---------- 工具的耐久度：S.wear 記每樣工具用過幾次，用到 uses 次就壞掉 ---------- */
 const usesLeft = k => S.tools[k] ? Math.max(1, GOODS[k].uses - (S.wear[k] || 0)) : 0;
-const usesText = k => L`耐久度：還能用 ${usesLeft(k)} / ${GOODS[k].uses} 次`;
+function worn(k, r) { // 在工具的圖片下面加一條耐久度
+  const n = usesLeft(k) / GOODS[k].uses, bar = el('span', { className: 'wear' }), fill = el('i'), img = r.querySelector('img'), box = el('div', { className: 'pic' });
+  fill.style.width = Math.max(4, n * 100) + '%'; fill.style.background = n > .5 ? '#5cae3a' : n > .2 ? '#f0b02a' : '#d8432f'; bar.append(fill); bar.setAttribute('role', 'img'); bar.setAttribute('aria-label', n > .5 ? L('耐久度：還很耐用') : n > .2 ? L('耐久度：用了一大半') : L('耐久度：快壞了'));
+  img.replaceWith(box); box.append(img, bar); return r;
+}
 function wearOut(k) { // 工具用掉一次
   if (!S.tools[k]) return; const left = usesLeft(k) - 1, { name } = GOODS[k];
-  if (left > 0) { S.wear[k] = GOODS[k].uses - left; if (left === 5) news(L`${name}快壞了，還能用 ${left} 次。`); return; }
-  delete S.tools[k]; delete S.wear[k]; news(L`${name}用壞了！可以按「合成」再做一把。`);
+  if (left > 0) { S.wear[k] = GOODS[k].uses - left; if (left === 5) news(L`${name}快壞了。`); return; }
+  delete S.tools[k]; delete S.wear[k]; setTimeout(() => SFX.play('toolBreak'), 350); news(L`${name}用壞了！可以按「合成」再做一把。`);
 }
 /* ---------- 採集 ---------- */
 function gather(o) {
@@ -736,7 +740,7 @@ const NEARBY = (() => {
   for (let i = 0; i < 48; i++) for (let r = 130; r > 6; r -= .5) { const x = Math.floor(cx + Math.cos(i * Math.PI / 24) * r), y = Math.floor(cy + Math.sin(i * Math.PI / 24) * r); if (on(x, y) && !WORLD.onBridge(x, y) && WORLD.at(WORLD.EDGE, x, y) > .8) { course.push([x + .5, y + .5]); break; } }
   return { course, water, sea, land, nodes, seats: WORLD.BENCHES.flatMap(([x, y]) => [[x + .5, y + 1.5], [x + 1.5, y + 1.5]]) };
 })();
-const TOOL = { wood: 'chop', stone: 'mine', metal: 'mine', sand: 'dig' }, SPAN = 4 * MIN; // SPAN 多久換一件事
+const TOOL = { wood: 'chop', stone: 'mine', metal: 'mine', icecrystal: 'mine', sapphire: 'mine', sand: 'dig' }, SPAN = 4 * MIN; // SPAN 多久換一件事
 function doingSlot(v, i, n, q) { // 抽一件平常會做的事；n 是第幾段時間，q(k) 是固定的亂數
   const h = CLOCK.hour(), kinds = Object.keys(STORY.DOINGS).filter(k => k !== 'farm' || (h >= 6 && h < 18)), k = q(1) < .25 ? STORY.LIKE[v.key] : kinds[Math.floor(q(2) * kinds.length)], d = STORY.DOINGS[k];
   const from = list => { const three = [3, 4, 5].map(j => list[Math.floor(q(j) * list.length)]), far = p => Math.hypot((p.x || p[0]) - PLAZA.x, (p.y || p[1]) - PLAZA.y); return q(6) < .55 ? three.sort((a, b) => far(a) - far(b))[0] : three[0]; }; // 一半以上選離小鎮近的，比較容易遇到
@@ -1066,7 +1070,7 @@ const lotIcon = ({ c: from, k }) => from === 'sp' || from === 'mut' ? 'm:' + k :
 const lotPic = ({ c: from, k }) => from === 'sp' || from === 'mut' ? MUT.pic(k) : from === 'seeds' ? LIFE.PICS['seed_' + k] : has(ITEMS, k) ? ART.produce(k) : LIFE.PICS[k] || PICS[k];
 function worth({ c: from, k, g }) { // 一個大約值多少，當作訂價的參考
   if (from === 'sp') return MUT.value(k, g); if (from === 'mut') return MUT.value(k, 1); if (from === 'seeds') return ITEMS[k].cost * .5;
-  if (k === 'anyfish') return 5; if (has(ITEMS, k)) return ITEMS[k].price; if (has(TRADE, k)) return TRADE[k][1];
+  if (k === 'anyfish') return 5; if (has(ITEMS, k)) return ITEMS[k].price; if (has(TRADE, k)) return TRADE[k][1]; if (k === 'icecrystal') return 15; if (k === 'sapphire') return 200;
   const d = LIFE.ALL[k] || GOODS[k]; return d.price || (typeof d.cost === 'number' ? d.cost * .5 : Object.entries(d.cost || {}).reduce((a, [q, n]) => a + n * worth({ k: q }), d.coins || 0));
 }
 const guide = q => Math.max(1, Math.min(1e6, Math.round(worth(q) * q.n))); // 訂價時先填的參考價
@@ -1647,7 +1651,7 @@ function openCraft() {
       const own = group === 'tool' ? S.tools[k] : d.max && owns(k) >= d.max, n = (group === 'part' ? S.mats[k] : S.goods[k]) || 0;
       const make = button(own ? (d.max > 1 ? L`已經有 ${d.max} 個` : L('已經有了')) : L('製作'), () => { if ((d.max && owns(k) >= d.max) || lacking(L`做${d.name}`, d.cost, d.coins)) return; pay(d.cost); if (d.coins) setCoins(S.coins - d.coins); const box = group === 'tool' ? S.tools : group === 'part' ? S.mats : S.goods; box[k] = (box[k] || 0) + 1; bump('craft'); save(); openCraft(); SFX.play('craft'); toast(group === 'place' || group === 'charm' || group === 'farm' ? L`做好${d.name}了！要用的時候，在背包裡點「使用」。` : L`做好${d.name}了！`); }, { disabled: !!own }); if (!own) tone(make, enough(d.cost, d.coins));
       make.setAttribute('aria-label', L`製作${d.name}`);
-      parts.push(row(k, d.name, own ? group === 'tool' ? L`${usesText(k)}。${d.note}` : d.note : L`需要${(d.coins ? L`${d.coins} 島幣` + L('、') : '') + needText(d.cost)}` + (d.uses ? L`。可以用 ${d.uses} 次` : '') + (d.note ? L`。${d.note}` : '') + (n ? L`。背包裡有 ${n} 個` : ''), make));
+      parts.push(row(k, d.name, own ? d.note : L`需要${(d.coins ? L`${d.coins} 島幣` + L('、') : '') + needText(d.cost)}` + (d.note ? L`。${d.note}` : '') + (n ? L`。背包裡有 ${n} 個` : ''), make)); if (group === 'tool' && own) worn(k, parts[parts.length - 1]);
     });
   });
   parts.unshift(el('p', { textContent: L('做好的東西會放進背包，要用的時候打開背包點「使用」。料理、肥料和生長劑要到營火旁邊做。') }));
@@ -1858,7 +1862,7 @@ function openBag() {
     el('h2', { textContent: L('種子') }), ...(seeds.length ? seeds.map(k => row('seed_' + k, `${ITEMS[k].name}${has(TREES, k) ? L('樹苗') : L('種子')} × ${S.seeds[k]}`, has(TREES, k) ? L('種在草地上，要 3 × 3 格') : L('種在空的田地'), useBtn(ITEMS[k].name + (has(TREES, k) ? L('樹苗') : L('種子')), has(TREES, k) ? () => plantTree(k) : goPlant))) : [el('p', { textContent: L('沒有種子了，去園藝店買吧。') })]),
     ...(Object.keys(S.mut).length ? [el('h2', { textContent: L('突變種子') }), ...Object.keys(S.mut).map(id => { const { k } = MUT.parse(id), t = has(TREES, k), n = MUT.name(id) + (t ? L('樹苗') : L('種子')); return row('m:' + id, `${n} × ${S.mut[id]}`, t ? L('種在草地上，要 3 × 3 格') : L('種在空的田地'), useBtn(n, t ? () => plantTree(k, id) : goPlant)); })] : []),
     ...(S.special.length ? [el('h2', { textContent: L`特殊作物 ${S.special.length} / ${MAX_SPECIAL}` }), ...S.special.map((q, i) => row('m:' + q.m, MUT.name(q.m), MUT.kilos(q.m, q.g), useBtn(MUT.name(q.m), () => placeSpecial(i), true)))] : []),
-    el('h2', { textContent: L('材料和工具') }), ...(mats.length + tools.length ? [...mats.map(k => row(k, `${nameOf(k)} × ${S.mats[k]}`, (RES[k] || CRAFT.EXTRA[k]) ? L`來自${(RES[k] || CRAFT.EXTRA[k]).from}` : L('加工材料'))), ...tools.map(k => row(k, nameOf(k), L`${usesText(k)}。${GOODS[k].note}`))] : [el('p', { textContent: L('點島上的樹、石頭、沙堆和礦石就能採集。') })]),
+    el('h2', { textContent: L('材料和工具') }), ...(mats.length + tools.length ? [...mats.map(k => row(k, `${nameOf(k)} × ${S.mats[k]}`, (RES[k] || CRAFT.EXTRA[k]) ? L`來自${(RES[k] || CRAFT.EXTRA[k]).from}` : L('加工材料'))), ...tools.map(k => worn(k, row(k, nameOf(k), GOODS[k].note)))] : [el('p', { textContent: L('點島上的樹、石頭、沙堆和礦石就能採集。') })]),
     el('h2', { textContent: L('收成') }), ...(have.length ? have.map(k => row(k, `${ITEMS[k].name} × ${S.bag[k]}`, L`每個可賣 ${ITEMS[k].price} 島幣`)) : [el('p', { textContent: L('目前是空的，去收成吧！') })]),
     ...(raw.length ? [el('h2', { textContent: L('蛋、牛奶和魚') }), ...raw.map(k => row(k, `${nameOf(k)} × ${S.bag[k]}`, L`食物店收購，每個 ${LIFE.ALL[k].price} 島幣`))] : []),
     ...(meals.length ? [el('h2', { textContent: L('食物') }), ...meals.map(k => row(k, `${nameOf(k)} × ${S.bag[k]}`, L`${EATS[k].boost.map(b => LIFE.BOOST[b]).join(L('、'))}，${EATS[k].mins} 分鐘`, useBtn(nameOf(k), () => eat(k))))] : [])); showStock();
@@ -1979,7 +1983,7 @@ function openHelp() {
     el('h2', { textContent: L('突變作物') }), p(L('作物長大的過程中，會受環境影響而突變：變色、變形、銀、金、彩虹、寒冰、烈焰、聖光、轟雷。每種作物有 21 種突變，同一株可以一直疊加，從第 2 種開始，每多一種價錢就翻一倍。')), p(L('果樹，還有草莓、番茄這類會一直結果的作物，一次會結好幾顆，每顆各自突變，通常只有一兩顆會變，也可能都沒有。收成後會重新長一批。')), p(L('大晴天容易變色，常下雨容易變形，打雷可能變成銀、金或聖光，晚上可能變成寒冰，忘記澆水可能變迷你，旁邊放營火可能變成烈焰。加不同的肥料和生長劑，機會更大。')), p(L('種在哪裡也有差別。草原容易變色；沙漠容易變成烈焰和金；雪原容易變成寒冰和銀；離水 3 格以內的水邊，容易變形和變成彩虹。按「建造」會寫出你站的地方是哪一種地形。')), p(L('收成一般作物，有 10% 機率掉出隨機的突變種子。收成突變作物，有 10% 機率掉出同樣突變的種子，種下去還能繼續疊加。溫室裡的蔬果研究所和雪地上的寒帶作物研究所會收購突變作物，也可以擺在島上當裝飾。')), p(L('賣給研究所的突變作物會記在溫室裡蔬果研究所的「圖鑑」，寫著重量、最高的收購價和種植者，還有每個人佔有幾種的排名。雪地上的寒帶作物研究所可以進去參觀，裡面是一條長廊，同一種作物放在同一區，每一種突變展出收購價最高的那一顆，走近就會顯示名稱和種植者。走到最裡面，可以看到最高價的前三名。')),
     el('h2', { textContent: L('營火') }), p(L('在「合成」做一座營火，擺在島上。點營火可以烤魚、做派，也能調配肥料和突變生長劑。料理吃了有幫助，也能拿去食物店賣；肥料一份可以用在一整塊田。')),
     el('h2', { textContent: L('成就') }), p(L('成就在右上角的齒輪「設定」裡。種田、突變、釣魚和島上生活都有目標，達到目標就能領獎勵。作物和魚類圖鑑也在裡面。有獎勵可以領的時候，右上角的齒輪「設定」會有紅點。')),
-    el('h2', { textContent: L('採集和合成') }), p(L('點樹、石頭、沙灘上的沙堆和有橘色亮點的礦石，可以採到木頭、石頭、沙和金屬。砍樹要 3 秒，敲石頭和挖礦要 5 秒，圓圈跑滿就完成，中途走開會停下來。採過的地方，過一陣子會長回來。')), p(L('按「合成」做工具、玻璃、灑水器和擺設。先做石斧和十字鎬，採得比較快；有十字鎬才能採金屬。')), p(L('工具有耐久度：石斧、十字鎬和鏟子可以用 40 次，釣竿可以釣 30 條魚，用完就壞掉，要重新合成。剩下幾次可以在背包和合成裡看。沒有工具時，還是能空手採木頭、石頭和沙，只是比較少。')),
+    el('h2', { textContent: L('採集和合成') }), p(L('點樹、石頭、沙灘上的沙堆和有橘色亮點的礦石，可以採到木頭、石頭、沙和金屬。砍樹要 3 秒，敲石頭和挖礦要 5 秒，圓圈跑滿就完成，中途走開會停下來。採過的地方，過一陣子會長回來。')), p(L('按「合成」做工具、玻璃、灑水器和擺設。先做石斧和十字鎬，採得比較快；有十字鎬才能採金屬。')), p(L('工具有耐久度：石斧、十字鎬和鏟子可以用 40 次，釣竿可以釣 30 條魚，用完就壞掉，要重新合成。在背包和合成裡，工具圖片下面的長條就是剩下的耐久度。沒有工具時，還是能空手採木頭、石頭和沙，只是比較少。')), p(L('雪地高原可以採冰晶，沙漠裡有少少幾處藍寶石礦。藍寶石要用十字鎬挖，一次 1 顆，要 8 秒，挖過以後 12 小時才會長回來。突變道具、部分肥料、房子的裝飾和家具會用到。')),
     el('h2', { textContent: L('村民的故事') }), p(L('村民每天會依時間到島上不同的地方做事，打開地圖可以找到他們。頭上有書本，就是有故事想說。每位每天說一段，聽完七個人的故事，就能一起修好西邊的燈塔。')),
     p(L('有故事的七位村民每隔幾分鐘就會換一件事做：釣魚、種田、收集資源、看海、坐在椅子上發呆，或在島上散步。你也可以拜託他們，每位每天一次，半小時後會帶東西回來。')),
     el('h2', { textContent: L('商店') }), p(L('點商店可以選買入、賣出或聊天。每間店的櫥窗裡都有一位店員，聊天時可以聽故事，也有每天一個的任務。')), p(L('農場中間的園藝店賣種子和樹苗，也收購一般作物。每 5 分鐘補貨一次，越稀有的種子越少出現，數量也越少。往東走是食物店，賣吃了有幫助的食物，也收購雞蛋、牛奶和魚。再旁邊是材料店，可以買賣木頭、羊毛等材料。')),

@@ -54,14 +54,14 @@ dialog::backdrop { background: rgba(30, 45, 45, .45); }
 .sheet-head { position: sticky; top: 0; z-index: 1; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 18px 0 12px; background: var(--paper); }
 /* 視窗上方的資源數量，捲動時也看得到 */
 .sheet-head:has(#stock:not([hidden])) { flex-wrap: wrap; border-bottom: 3px solid #c08a48; }
-#stock { flex: 1 0 100%; display: grid; grid-template-columns: repeat(5, auto); justify-content: space-between; gap: 4px 2px; max-height: 124px; overflow-y: auto; }
+#stock { flex: 1 0 100%; display: grid; grid-template-columns: repeat(5, auto); justify-content: space-between; gap: 4px 2px; max-height: 150px; overflow-y: auto; }
 #stock[hidden] { display: none; }
 #stock div { display: grid; grid-template-columns: 24px auto; justify-content: center; align-items: center; column-gap: 4px; text-align: center; }
 #stock img, #stock i { width: 24px; height: 24px; object-fit: contain; image-rendering: pixelated; }
 #stock i, .coin { background: var(--sun); border: 3px solid #a8641a; box-shadow: inset 3px 3px 0 #fff0a0; }
 #stock b { white-space: nowrap; font-size: 17px; font-variant-numeric: tabular-nums; }
 #stock small { grid-column: 1 / -1; font-size: 14px; line-height: 1.3; color: var(--soft); }
-@media (max-height: 560px) { #stock { grid-template-columns: repeat(10, auto); max-height: 62px; } #stock small { display: none; } #stock div { column-gap: 2px; } }
+@media (max-height: 560px) { #stock { grid-template-columns: repeat(12, auto); max-height: 62px; } #stock small { display: none; } #stock div { column-gap: 2px; } }
 /* 資源不夠時跳出來的視窗 */
 @media (max-width: 480px) { #stock div { grid-template-columns: 20px auto; column-gap: 3px; } #stock img, #stock i { width: 20px; height: 20px; } #stock b { font-size: 16px; } }
 #lack { width: min(420px, calc(100% - 32px)); margin: auto; padding: 18px 20px 20px; }
@@ -75,6 +75,10 @@ h2 { margin: 22px 0 6px; font-size: 19px; }
 p { margin: 6px 0 12px; line-height: 1.65; }
 .row { display: flex; align-items: center; gap: 14px; padding: 10px 0; border-top: 1px solid var(--line); }
 .row img { width: 48px; height: 48px; object-fit: contain; flex: none; image-rendering: pixelated; }
+.row .pic { flex: none; width: 48px; }
+.row .pic img { display: block; }
+.wear { display: block; height: 10px; margin-top: 5px; border: 2px solid var(--ink); background: #cfa46a; }
+.wear i { display: block; height: 100%; }
 .row .info, .who .info { flex: 1; min-width: 0; }
 .row b { display: block; }
 .row small, .who small { display: block; font-size: 16px; color: var(--soft); line-height: 1.4; }

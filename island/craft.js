@@ -4,12 +4,14 @@ const CRAFT = (() => {
 const { sprite, R, blob, ball, line, planks, foliage, BARK, PLANK, GREEN } = ART.tools, INK = '#2a1a1f', MIN = 60e3;
 const ROCK = ['#4f4b5e', '#77717f', '#a29ca3', '#cfcac8'], SAND = ['#b98b4a', '#dcb468', '#f3d58e', '#fff0bd'], STEEL = ['#3f5268', '#6a8199', '#9fb6c8', '#e2eef5'];
 
-/* ---------- 四種資源：secs 要花幾秒, hand 空手採到幾個, tool 有工具時採到幾個, back 多久長回來 ---------- */
+/* ---------- 可以採的資源：secs 要花幾秒, hand 空手採到幾個, tool 有工具時採到幾個, back 多久長回來 ---------- */
 const RES = {
   wood:  { name: L('木頭'), from: L('樹木、樹樁和漂流木'), hand: 2, tool: 5, with: 'axe', secs: 3, back: 60 * MIN },
   stone: { name: L('石頭'), from: L('灰色的石頭'), hand: 2, tool: 5, with: 'pick', secs: 5, back: 60 * MIN },
   sand:  { name: L('沙'), from: L('海灘上的沙堆'), hand: 2, tool: 5, with: 'shovel', back: 20 * MIN },
   metal: { name: L('金屬'), from: L('有亮點的礦石，要先做十字鎬'), hand: 0, tool: 3, with: 'pick', secs: 5, back: 90 * MIN },
+  icecrystal: { name: L('冰晶'), from: L('雪地高原上的冰晶'), hand: 1, tool: 3, with: 'pick', secs: 5, back: 90 * MIN },
+  sapphire: { name: L('藍寶石'), from: L('沙漠裡的藍寶石礦，數量稀少，要先做十字鎬'), hand: 0, tool: 1, with: 'pick', secs: 8, back: 12 * 60 * MIN },
 };
 /* ---------- 配方。uses 工具可以用幾次，用完就壞掉。max 每人最多幾個。place 是可以擺在島上的東西：w 寬幾格, flat 可以踩過去, light 晚上會亮 ---------- */
 const RECIPES = {
@@ -28,13 +30,13 @@ const RECIPES = {
   } },
   charm: { label: L('花盆和突變道具'), items: { // 突變道具只影響周圍 1 格，效果在 garden.js 的 FACTORS。coins 是製作時另外要付的島幣
     pot:       { name: L('培育花盆'), cost: { sand: 12, stone: 8, wood: 6 }, max: 12, note: L('可以種 1 株作物，草地、沙灘、沙漠和雪地都能放。也能把田裡的作物挖進來，帶到別的地形') },
-    prism:     { name: L('彩虹稜鏡'), coins: 20000, cost: { glass: 12, ingot: 6, nautilus: 2, glowshroom: 1 }, charm: true, note: L('周圍 1 格的作物容易變成彩虹，也容易變色') },
-    icebox:    { name: L('冰晶座'), coins: 4000, cost: { stone: 40, glass: 8, squid: 3, watermelon: 1 }, charm: true, note: L('周圍 1 格的作物容易變成寒冰') },
+    prism:     { name: L('彩虹稜鏡'), coins: 20000, cost: { glass: 12, ingot: 6, nautilus: 2, glowshroom: 1, icecrystal: 6, sapphire: 3 }, charm: true, note: L('周圍 1 格的作物容易變成彩虹，也容易變色') },
+    icebox:    { name: L('冰晶座'), coins: 4000, cost: { stone: 40, glass: 8, squid: 3, watermelon: 1, icecrystal: 10 }, charm: true, note: L('周圍 1 格的作物容易變成寒冰') },
     brazier:   { name: L('小火盆'), coins: 4000, cost: { stone: 40, ingot: 4, lionfish: 2, goldcactus: 1 }, charm: true, light: 1.5, note: L('周圍 1 格的作物容易變成烈焰') },
     pinwheel:  { name: L('造型風車'), coins: 2000, cost: { plank: 10, rope: 3, puffer: 2, bamboo: 1 }, charm: true, note: L('周圍 1 格的作物容易變形、變大或變小') },
-    moonmirror: { name: L('月光鏡'), coins: 8000, cost: { ingot: 10, glass: 5, eleceel: 2, mushroom: 1 }, charm: true, note: L('周圍 1 格的作物容易變成銀或金') },
-    starlamp:  { name: L('星光燈'), coins: 20000, cost: { glass: 10, ingot: 8, angler: 3, sunflower: 3 }, charm: true, light: 2.2, note: L('周圍 1 格的作物可能變成聖光') },
-    boltrod:   { name: L('避雷針'), coins: 6000, cost: { ingot: 10, rope: 4, eleceel: 3, bamboo: 2 }, charm: true, note: L('打雷時，雷會打中周圍 1 格的作物，變成轟雷') },
+    moonmirror: { name: L('月光鏡'), coins: 8000, cost: { ingot: 10, glass: 5, eleceel: 2, mushroom: 1, sapphire: 2 }, charm: true, note: L('周圍 1 格的作物容易變成銀或金') },
+    starlamp:  { name: L('星光燈'), coins: 20000, cost: { glass: 10, ingot: 8, angler: 3, sunflower: 3, sapphire: 4 }, charm: true, light: 2.2, note: L('周圍 1 格的作物可能變成聖光') },
+    boltrod:   { name: L('避雷針'), coins: 6000, cost: { ingot: 10, rope: 4, eleceel: 3, bamboo: 2, sapphire: 1 }, charm: true, note: L('打雷時，雷會打中周圍 1 格的作物，變成轟雷') },
     hive:      { name: L('蜜蜂箱'), coins: 10000, cost: { plank: 14, rope: 4, redrose: 3, kiwifruit: 3 }, charm: true, note: L('周圍 1 格的作物，配種成功的機率變成 2 倍') },
   } },
   place: { label: L('擺設'), items: {
@@ -53,7 +55,7 @@ const RECIPES = {
     campfire: { name: L('營火'), cost: { wood: 12, stone: 8 }, light: 3.2, note: L('可以做料理、調配肥料。放在田旁邊，作物可能變成烈焰') },
     lantern:  { name: L('玻璃燈'), cost: { glass: 1, ingot: 1 }, light: 2.8 },
     well:     { name: L('水井'), cost: { stone: 24, plank: 3 }, w: 2 },
-    chime:    { name: L('金屬風鈴架'), cost: { ingot: 2, plank: 1 } },
+    chime:    { name: L('金屬風鈴架'), cost: { ingot: 2, plank: 1, icecrystal: 2 } },
     statue:   { name: L('石像'), cost: { stone: 40, ingot: 1 } },
   } },
 };
@@ -61,7 +63,7 @@ const RECIPES = {
 const BREW = {
   grow:  { name: L('快長肥料'), cost: { anyfish: 1, sand: 4, wood: 2 }, note: L('剩下的生長時間減少 35%，也比較容易變大') },
   dye:   { name: L('彩色肥料'), cost: { strawberry: 2, lettuce: 1, sand: 2 }, note: L('容易變色') },
-  frost: { name: L('冰霜肥料'), cost: { milk: 1, glass: 1, sand: 4 }, note: L('容易變成寒冰') },
+  frost: { name: L('冰霜肥料'), cost: { milk: 1, glass: 1, sand: 4, icecrystal: 2 }, note: L('容易變成寒冰') },
   ember: { name: L('火炭肥料'), cost: { wood: 8, metal: 2 }, note: L('容易變成烈焰') },
   shine: { name: L('閃亮肥料'), cost: { ingot: 2, glass: 1 }, note: L('容易變成銀或金') },
   tonic: { name: L('突變生長劑'), cost: { egg: 2, milk: 1, strawberry: 2, glass: 1 }, note: L('所有突變的機率變成 3 倍，可以和肥料一起用'), tonic: true },
@@ -70,8 +72,8 @@ const BREW = {
   coral: { name: L('珊瑚肥料'), cost: { clown: 1, parrot: 1, sand: 2 }, note: L('礁岩魚的鮮豔顏色，容易變色，偶爾變成彩虹') },
   spike: { name: L('火刺肥料'), cost: { lionfish: 1, wood: 4 }, note: L('獅子魚的毒刺像火焰，很容易變成烈焰') },
   volt:  { name: L('雷電肥料'), cost: { eleceel: 1, metal: 2, sand: 2 }, note: L('電鰻的電力像打雷，容易變成銀、金，偶爾變成聖光') },
-  deep:  { name: L('深海燈油'), cost: { angler: 1, glass: 1 }, note: L('安康魚的燈光，可能變成聖光或寒冰') },
-  elder: { name: L('遠古生長劑'), cost: { coelacanth: 1, egg: 2, glass: 1 }, note: L('腔棘魚活了四億年的力量，所有突變的機率變成 6 倍，可以和肥料一起用'), tonic: 2 },
+  deep:  { name: L('深海燈油'), cost: { angler: 1, glass: 1, icecrystal: 1 }, note: L('安康魚的燈光，可能變成聖光或寒冰') },
+  elder: { name: L('遠古生長劑'), cost: { coelacanth: 1, egg: 2, glass: 1, sapphire: 1 }, note: L('腔棘魚活了四億年的力量，所有突變的機率變成 6 倍，可以和肥料一起用'), tonic: 2 },
 };
 const EXTRA = { wool: { name: L('羊毛'), from: L('綿羊牧場') } }; // 不是用採的材料
 const ALL = { ...RES, ...EXTRA }; Object.assign(ALL, BREW); Object.values(RECIPES).forEach(g => Object.assign(ALL, g.items));
@@ -99,6 +101,8 @@ const PICS = {
   stone: sprite(18, 16, () => { ball(6, 10, 5, 4, ROCK); ball(12, 8, 4, 4, ROCK); }, INK),
   sand: sprite(18, 16, () => { for (let y = 3; y < 14; y++) { const w = (y - 2) * .65; R(9 - w, y, w * 2, 1, SAND[y < 7 ? 3 : 2]); R(9 + w * .3, y, w * .7, 1, SAND[1]); } }, '#7a5426'),
   metal: sprite(18, 16, () => { ball(9, 9, 7, 5, ROCK); for (const [x, y] of [[5, 7], [10, 6], [8, 10], [13, 10]]) { R(x, y, 3, 2, STEEL[2]); R(x, y, 1, 1, '#fff'); } }, INK),
+  icecrystal: sprite(18, 18, () => { for (const [x, top, w] of [[3, 8, 3], [7, 2, 4], [12, 6, 3]]) { R(x + 1, top, w - 2, 1, '#f2fcff'); R(x, top + 1, w, 15 - top, '#8fd0f0'); R(x, top + 1, 1, 15 - top, '#f2fcff'); R(x + w - 1, top + 2, 1, 14 - top, '#4f8fc8'); } }, '#2a4f80'),
+  sapphire: sprite(18, 16, () => { for (let y = 0; y < 12; y++) { const w = y < 4 ? 4 + y : 7 - (y - 4) * .9; R(9 - w, 2 + y, w * 2, 1, '#2f6fe0'); R(9 - w, 2 + y, w * .6, 1, '#7fb4ff'); R(9 + w * .4, 2 + y, w * .6, 1, '#1a3f9a'); } R(6, 2, 6, 2, '#b8dcff'); R(5, 5, 8, 1, '#a0c8ff'); R(5, 3, 1, 1, '#ffffff'); }, '#10204f'),
   plank: sprite(18, 16, () => { planks(2, 2, 14, 12, PLANK); }, INK),
   glass: sprite(16, 16, () => { R(2, 2, 12, 12, '#8fd6ea'); R(2, 2, 12, 2, '#e4fbff'); line(4, 10, 10, 4, '#e4fbff', 2); R(12, 4, 2, 10, '#5aa9c8'); }, '#2b5a78'),
   ingot: sprite(18, 14, () => { R(3, 4, 12, 8, STEEL[1]); R(4, 3, 10, 3, STEEL[3]); R(3, 10, 12, 2, STEEL[0]); }, INK),

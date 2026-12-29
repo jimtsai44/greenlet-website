@@ -104,7 +104,7 @@ const FOOD = [39.5, 10], MATS = [46.5, 10], CASTLE = [84.5, 6], FISHERY = [89.5,
 function put(img, x, y, solid, tree) { DECOR.push({ img, x, y, tree, tile: index(Math.floor(x), Math.ceil(y) - 1) }); if (solid) block(Math.floor(x), Math.ceil(y) - 1); }
 // 野生的樹、石頭和花：蓋房子或開墾時會自動清掉
 // res 是可以採到的資源
-const RES = new Map([[P.rock, 'stone'], [P.ore, 'metal'], [P.sandpile, 'sand'], [P.stump, 'wood'], [P.log, 'wood'], [P.driftwood, 'wood']]);
+const RES = new Map([[P.rock, 'stone'], [P.ore, 'metal'], [P.sandpile, 'sand'], [P.stump, 'wood'], [P.log, 'wood'], [P.driftwood, 'wood'], ...TOWN.crystal.map(im => [im, 'icecrystal']), [TOWN.sapphire, 'sapphire']]);
 function grow(img, x, y, solid, tree) { DECOR.push({ img, x, y, tree, wild: true, res: tree ? 'wood' : RES.get(img), tile: index(Math.floor(x), Math.ceil(y) - 1) }); if (solid) { const i = index(Math.floor(x), Math.ceil(y) - 1); if (!blocked[i]) wild[i] = 1; } }
 put(ART.greenhouse, 22, 9); put(ART.stall, 28, 9); put(ART.silo, 31.6, 9); put(ART.silo, 33.3, 9); put(ART.barn, 5.4, 23); put(ART.foodShop, ...FOOD); put(ART.matShop, ...MATS); put(ART.shed, 40, 19); put(ART.fishShop, ...FISHERY);
 VILLAGE.forEach(([x, y, i]) => { put(PORT.house[i], x, y); block(Math.round(x - 1.5), Math.ceil(y) - 2, 3, 2); });
@@ -130,7 +130,7 @@ const PYRAMID = [104, -49], ARCH = [77, -46]; put(TOWN.pyramid, ...PYRAMID, fals
 [[81.4, -45], [82.2, -42], [85, -40], [91.5, -39.9], [94.6, -42.4], [94.8, -45.6], [91, -48.6], [84.5, -48.4]].forEach(([x, y], i) => { if (at(EDGE, Math.floor(x), Math.ceil(y) - 1) > .4) put(ART.palm(i % 2), x, y, true, true); });
 // 雪地高原：冰屋（寒帶作物研究所）、冰晶和雪人
 const IGLOO = [-17, -73]; put(TOWN.igloo, ...IGLOO, false, true); block(-20, -75, 6, 2);
-[[-20.8, -72.4, 0], [-13.2, -72.6, 1], [-31.5, -70, 1], [-20.5, -65, 0]].forEach(([x, y, i]) => put(TOWN.crystal[i], x, y, true)); put(TOWN.snowman, -13.5, -70.3, true);
+[[-20.8, -72.4, 0], [-13.2, -72.6, 1], [-31.5, -70, 1], [-20.5, -65, 0]].forEach(([x, y, i]) => { put(TOWN.crystal[i], x, y, true); DECOR[DECOR.length - 1].res = 'icecrystal'; }); put(TOWN.snowman, -13.5, -70.3, true);
 // 三座牧場的圍欄，gates 是出入口
 function pen([x, y, w, h], gates) {
   const post = (img, i, j) => { if (!blocked[index(i, j)] && !gates.some(g => g[0] === i && g[1] === j)) put(img, i + .5, j + 1, true); };
@@ -173,7 +173,7 @@ for (let gy = Y0; gy < Y0 + H - 2; gy += 2) for (let gx = X0; gx < X0 + W - 2; g
   if (TYPE[i] === 'E' && EDGE[i] > 1.2 && !blocked[i] && !wild[i] && roadDist(x, y) > 1.7 && !nearLight(tx, ty)) { // 沙漠：仙人掌、紅岩、枯草和礦石
     const many = noise(x / 9, y / 9, 87), v = Math.floor(q * 97) % 3;
     if (q < (many > .5 ? .2 : .08)) grow(TOWN.saguaro[v], x, y, true); else if (q < .27) grow(TOWN.barrel, x, y, true); else if (q < .34) grow(TOWN.dry, x, y, true); else if (q < .385) grow(TOWN.mesa[v % 2], x, y, true); else if (q < .4) grow(TOWN.skull, x, y, true);
-    else if (q > .965) grow(P.ore, x, y, true); else if (q > .94) grow(P.rock, x, y, true); else if (q > .9) grow(P.sandpile, x, y);
+    else if (q > .965) grow(hash(gx, gy, 88) < .3 ? TOWN.sapphire : P.ore, x, y, true); else if (q > .94) grow(P.rock, x, y, true); else if (q > .9) grow(P.sandpile, x, y);
     continue;
   }
   if (TYPE[i] === 'N' && EDGE[i] > 1.2 && !blocked[i] && !wild[i] && roadDist(x, y) > 1.8 && !nearLight(tx, ty)) { // 雪地：積雪的松樹、冰晶和礦石

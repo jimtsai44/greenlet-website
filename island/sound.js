@@ -125,6 +125,7 @@ const LIST = {
   treeFall: () => { hiss(.6, { freq: 500, to: 1800, vol: .22 }); tone(120, .3, { to: 50, vol: .4, at: .4 }); },
   mine: () => { tone(1900 + Math.random() * 300, .14, { to: 1500, type: 'square', vol: .09 }); tone(2900, .2, { to: 2700, type: 'sine', vol: .08 }); hiss(.06, { freq: 3500, vol: .3 }); },
   rockBreak: () => { for (let i = 0; i < 5; i++) hiss(.08, { freq: 500 + Math.random() * 900, vol: .4, at: i * .05 }); tone(100, .2, { to: 50, vol: .3 }); },
+  toolBreak: () => { hiss(.09, { freq: 2600, to: 700, q: .7, vol: .6 }); tone(420, .16, { to: 70, type: 'square', vol: .2 }); [[.14, 1750], [.26, 1320], [.35, 980], [.42, 760]].forEach(([at, f]) => { tone(f, .13, { to: f * .8, type: 'square', vol: .08, at }); hiss(.04, { freq: 3200, vol: .2, at }); }); tone(130, .3, { to: 55, vol: .35, at: .46 }); },
   dig: () => { hiss(.18, { freq: 1100, to: 2600, vol: .35 }); hiss(.12, { freq: 800, vol: .25, at: .2 }); },
   pickup: () => notes([660, 990], .06, { dur: .1 }),
   coin: () => notes([988, 1319], .07, { type: 'square', dur: .2, vol: .09 }),
