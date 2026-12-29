@@ -96,7 +96,7 @@ function playMusic() { // 提早一點排好下一小節，才不會斷掉
   if (!vol.music || ctx.state !== 'running') return;
   if (nextBar < ctx.currentTime) nextBar = ctx.currentTime + .3;
   while (nextBar < ctx.currentTime + 1.5) {
-    const h = new Date().getHours(), night = h >= 19 || h < 6, beat = night ? 1.3 : 1.05, key = night ? -5 : 0, part = SONG[Math.floor(bar / 8) % SONG.length], i = bar % 8, chord = CHORDS[part.chords[i]];
+    const night = CLOCK.night(), beat = night ? 1.3 : 1.05, key = night ? -5 : 0, part = SONG[Math.floor(bar / 8) % SONG.length], i = bar % 8, chord = CHORDS[part.chords[i]];
     chord.forEach(n => note(n + key, nextBar, beat * 5.2, .045, beat * 1.3, warm));
     if (!night) [1, 2, 3].forEach(b => note(chord[b] + 12, nextBar + (b + .5) * beat, 1.8, .014, .02, room));
     if (!(night && i % 2 && Math.random() < .5)) part.tune[i].forEach(([b, n]) => { const t = nextBar + b * beat; note(n + key, t, 3.2, .07, .03, room); note(n + key + 12, t, 1.4, .012, .02, room); });
@@ -154,6 +154,8 @@ const LIST = {
   cricket: () => { for (let j = 0; j < 3; j++) for (let i = 0; i < 4; i++) tone(4300, .035, { type: 'sine', vol: .035, at: j * .55 + i * .055 }); },
   frog: () => [0, .3, .75].forEach(at => { for (let i = 0; i < 4; i++) tone(210, .035, { to: 270, type: 'square', vol: .045, at: at + i * .04 }); }),
   owl: () => [[0, .2], [.35, .2], [.7, .6]].forEach(([at, d]) => tone(370, d, { to: 340, type: 'sine', vol: .11, at })),
+  bat: () => { for (let i = 0; i < 5; i++) tone(5200 + Math.random() * 900, .04, { to: 3900, type: 'sine', vol: .035, at: i * .09 }); },
+  kraken: () => { tone(82, 1.6, { to: 46, type: 'sawtooth', vol: .16 }); tone(61, 1.9, { to: 38, vol: .3, at: .25 }); hiss(1.6, { freq: 500, to: 120, q: .6, type: 'lowpass', vol: .4, at: .1 }); },
 };
 const GAP = { click: 30, step: 120, stepSand: 120, stepWood: 120 }; // 同一種聲音最短間隔（毫秒）
 const ready = k => vol[k] > 0 && ctx && ctx.state === 'running' && !document.hidden;

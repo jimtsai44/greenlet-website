@@ -1,3 +1,15 @@
+/* 島上的時間：每 12 小時輪一次，白天 7 小時、晚上 5 小時。
+   START 是幾點天亮（用裝置的時鐘）：1 就是凌晨 1 點和下午 1 點天亮，早上 8 點和晚上 8 點天黑。想改時段就改這個數字。
+   hour() 回傳島上的鐘點（0 到 24）：6 點天亮、19 點天黑，村民的行程、魚、音樂和突變都看這個。 */
+const CLOCK = (() => {
+'use strict';
+const START = 1, DAY = 7, NIGHT = 5;
+const pass = t => { const d = new Date(t), h = d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600; return ((h - START) % 12 + 12) % 12; }; // 天亮後過了幾小時
+const hour = (t = Date.now()) => { const p = pass(t); return p < DAY ? 6 + p * 13 / DAY : (19 + (p - DAY) * 11 / NIGHT) % 24; };
+const night = (t = Date.now()) => pass(t) >= DAY;
+const left = (t = Date.now()) => { const p = pass(t); return (p < DAY ? DAY - p : 12 - p) * 3600e3; }; // 再多久換日夜
+return { hour, night, left };
+})();
 /* 牧場產物、食物、釣魚、商店價格和村民的工作。想調整價格或機率，改這裡就好。 */
 const LIFE = (() => {
 'use strict';
@@ -44,7 +56,7 @@ const FISH = {
 };
 const LURE = 2.5; // 吃了容易釣到稀有魚的食物時，40 島幣以上的魚機率變幾倍
 function catchFish(zone, hour, lure) {
-  const night = hour < 5 || hour >= 19, list = Object.entries(FISH).filter(([, d]) => d.at[zone] && (!d.night || night)).map(([k, d]) => [k, d.at[zone] * (lure && d.price >= 40 ? LURE : 1)]);
+  const night = hour < 6 || hour >= 19, list = Object.entries(FISH).filter(([, d]) => d.at[zone] && (!d.night || night)).map(([k, d]) => [k, d.at[zone] * (lure && d.price >= 40 ? LURE : 1)]);
   let n = Math.random() * list.reduce((a, [, w]) => a + w, 0);
   for (const [k, w] of list) if ((n -= w) < 0) return k;
   return list[0][0];

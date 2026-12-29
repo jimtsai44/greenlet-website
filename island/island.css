@@ -52,6 +52,23 @@ dialog { width: min(520px, 100%); max-width: 100%; max-height: 82dvh; margin: au
 dialog::backdrop { background: rgba(30, 45, 45, .45); }
 @media (min-width: 700px) { dialog { margin: auto; } }
 .sheet-head { position: sticky; top: 0; z-index: 1; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 18px 0 12px; background: var(--paper); }
+/* 視窗上方的資源數量，捲動時也看得到 */
+.sheet-head:has(#stock:not([hidden])) { flex-wrap: wrap; border-bottom: 3px solid #c08a48; }
+#stock { flex: 1 0 100%; display: grid; grid-template-columns: repeat(5, auto); justify-content: space-between; gap: 4px 2px; max-height: 124px; overflow-y: auto; }
+#stock[hidden] { display: none; }
+#stock div { display: grid; grid-template-columns: 24px auto; justify-content: center; align-items: center; column-gap: 4px; text-align: center; }
+#stock img, #stock i { width: 24px; height: 24px; object-fit: contain; image-rendering: pixelated; }
+#stock i, .coin { background: var(--sun); border: 3px solid #a8641a; box-shadow: inset 3px 3px 0 #fff0a0; }
+#stock b { white-space: nowrap; font-size: 17px; font-variant-numeric: tabular-nums; }
+#stock small { grid-column: 1 / -1; font-size: 14px; line-height: 1.3; color: var(--soft); }
+@media (max-height: 560px) { #stock { grid-template-columns: repeat(10, auto); max-height: 62px; } #stock small { display: none; } #stock div { column-gap: 2px; } }
+/* 資源不夠時跳出來的視窗 */
+@media (max-width: 480px) { #stock div { grid-template-columns: 20px auto; column-gap: 3px; } #stock img, #stock i { width: 20px; height: 20px; } #stock b { font-size: 16px; } }
+#lack { width: min(420px, calc(100% - 32px)); margin: auto; padding: 18px 20px 20px; }
+#lack p { margin-bottom: 8px; }
+.coin { width: 40px; height: 40px; margin: 4px; flex: none; }
+.need { flex: none; font-size: 19px; color: #a8281f; }
+.short { background: #d9b67c; box-shadow: none; border-color: #a5763f; color: #5f3b1c; }
 h1 { margin: 0; font-size: 24px; }
 h2 { margin: 22px 0 6px; font-size: 19px; }
 #sheetClose { background: #f0b25c; box-shadow: inset 0 3px 0 #ffd58a, inset 0 -3px 0 #c57a30; color: var(--ink); flex: none; }
@@ -168,6 +185,20 @@ ol { margin: 6px 0 12px; padding-left: 1.4em; line-height: 1.9; }
   #buildbar { display: flex; align-items: center; gap: 14px; width: min(620px, calc(100% - 24px)); padding: 8px 14px 10px; }
   #buildbar p { flex: 1; margin: 0; text-align: left; } #buildbar div { flex: none; } #buildbar button { white-space: nowrap; }
 }
+
+/* 左下角的對話按鈕，和打字的那一條 */
+#btnChat { position: fixed; left: calc(14px + env(safe-area-inset-left)); bottom: calc(12px + env(safe-area-inset-bottom)); width: 60px; height: 56px; padding: 0; display: grid; place-items: center; background: var(--paper); box-shadow: inset 0 0 0 3px #d98b3e, 0 4px 0 rgba(40, 20, 20, .35); }
+@media (max-width: 640px) { #btnChat { bottom: calc(76px + env(safe-area-inset-bottom)); } }
+.touch #btnChat { left: calc(18px + env(safe-area-inset-left)); bottom: calc(174px + env(safe-area-inset-bottom)); }
+@media (max-height: 500px) { .touch #btnChat { bottom: calc(150px + env(safe-area-inset-bottom)); } }
+.building #btnChat, .chatting #btnChat, .chatting .bar, .chatting #stick, .chatting #act, .chatting #btnMenu, .chatting #menu { display: none !important; }
+#chatbar { position: fixed; z-index: 3; left: 50%; bottom: calc(var(--kb, 0px) + max(10px, env(safe-area-inset-bottom))); transform: translateX(-50%); width: min(560px, calc(100% - 16px)); padding: 10px; border: 3px solid var(--edge); background: var(--paper); box-shadow: inset 0 0 0 3px #d98b3e; }
+#chatform { display: flex; gap: 6px; }
+#chatform input { flex: 1; min-width: 0; min-height: 48px; }
+#chatform button { flex: none; padding: 8px 12px; }
+#chatlast p { margin: 0 4px 4px; line-height: 1.4; overflow-wrap: anywhere; }
+#chatlast p:last-child { margin-bottom: 8px; }
+.chatting:not(.touch) #toast { bottom: calc(190px + env(safe-area-inset-bottom)); }
 
 /* 登入和家人名單 */
 .check { display: flex; align-items: center; gap: 10px; min-height: 48px; font-weight: 700; cursor: pointer; }

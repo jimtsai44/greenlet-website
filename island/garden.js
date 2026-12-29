@@ -160,7 +160,7 @@ function roll(k) { let id = add(k, '', draw(LUCK)); while (Math.random() < .2) i
    數字是「從種下到成熟都處在這個狀況」時，出現那一類突變的機率；只遇到一半時間，機率就是一半 ---------- */
 const FACTORS = {
   sun:   { name: '大晴天', tip: '白天沒有下雨', odds: { color: .07, gold: .012, holy: .004 } },
-  night: { name: '夜晚', tip: '晚上 7 點到早上 6 點', odds: { silver: .025, ice: .025, color: .03 } },
+  night: { name: '夜晚', tip: '島上天黑的時候', odds: { silver: .025, ice: .025, color: .03 } },
   rain:  { name: '下雨', tip: '下小雨或大雨，下得越多越容易', odds: { shape: .5, color: .3, rainbow: .03, ice: .1 } },
   storm: { name: '打雷', tip: '下大雨會打雷', odds: { silver: .6, gold: .25, holy: .2 } },
   snowfall: { name: '下雪', tip: '雪地高原不會下雨，別的地方下雨時，這裡會下雪', odds: { ice: .3, silver: .06, color: .1 } },

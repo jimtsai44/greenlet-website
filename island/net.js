@@ -1,7 +1,7 @@
 /* 連線：帳號、雲端存檔、同島的家人、聊天和委託，都放在 Firebase（免費方案）。
    下面的 CONFIG 本來就是公開的，資料靠 database.rules.json 裡的安全規則保護。
    資料庫裡有：members 家人名單、users 每個人的存檔（只有自己讀得到）、people 名字外型和房子、
-   pos 位置、online 誰在線上、chat 聊天、jobs 委託、mail 給某個人的東西（工錢、材料、揮手、澆水）、
+   pos 位置、online 誰在線上、chat 聊天、jobs 委託、mail 給某個人的東西（工錢、材料、揮手、澆水、禮物）、
    stalls 攤位上的貨（s0–s5 六格；有 by 就是已經被買走，等攤主來收錢）。 */
 const NET = (() => {
 'use strict';
@@ -122,6 +122,9 @@ function send(type, d) {
 }
 // 偷摘家人的作物：n 是第幾天，信的名字裡有日期，所以同一天只會有一封。用澆水那一種信來寄（n 從 1000 起），安全規則不用改
 const steal = (to, { day, f, i, c, name }) => at(`mail/${to}/w${day}_${me()}`).set({ k: 'water', from: me(), name, n: day, f, i, c, t: now });
+// 送東西：從背包拿走後的存檔和禮物同時寫進去。也用澆水那一種信來寄（n 從 100 萬起，每次不同），安全規則不用改
+let giftNo = 0;
+const give = (to, d, name) => { giftNo = Math.max(giftNo + 1, Math.floor(serverNow() / 1000)); const n = 1e6 + giftNo % 9e6; return at().update({ ...mySave(on.data()), [`mail/${to}/w${n}_${me()}`]: { k: 'water', from: me(), name, n, d, t: now } }); };
 // 收下一封信：存檔和刪信同時成功，或同時失敗
 const take = id => at().update({ ['users/' + me() + '/save']: pack(on.data()), [`mail/${me()}/${id}`]: null });
 // 委託：扣錢後的存檔和委託同時寫進去
@@ -140,6 +143,6 @@ async function comeHome() { // 自己上線：有做到一半的委託就中止�
   const j = await read('jobs/' + me()); if (!j) return;
   try { if (ended(j)) await settle(me(), j); else { await at().update({ ['jobs/' + me()]: null, [`mail/${j.by}/${j.id}`]: { k: 'refund', from: me(), name: j.name, res: j.res, n: j.pay, t: now } }); on.stopped(j); } } catch (e) { /* 對方剛好先結算了 */ }
 }
-return { start, register, login, logout, join: async (name, family) => { await join(name, family); }, save, flush, send, steal, take, shelve, claim, clear, hire, settle, ended, why, cleanCode, cleanName, newCode: () => random(8), serverNow, JOB, sid,
+return { start, register, login, logout, join: async (name, family) => { await join(name, family); }, save, flush, send, steal, give, take, shelve, claim, clear, hire, settle, ended, why, cleanCode, cleanName, newCode: () => random(8), serverNow, JOB, sid,
   get state() { return state; }, get gone() { return gone; }, get id() { return user && user.uid; }, get code() { return code; }, toLocal: t => t - offset };
 })();

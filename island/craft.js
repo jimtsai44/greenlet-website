@@ -27,7 +27,7 @@ const RECIPES = {
     sprinkler: { name: '灑水器', cost: { ingot: 2, glass: 1 }, note: '裝在一塊農田上，土會一直是濕的。每人限 1 組', max: 1 },
   } },
   place: { label: '擺設', items: {
-    stall:    { name: '攤位', cost: { plank: 6, rope: 2, ingot: 1 }, w: 3, note: '擺在島上賣自己的東西，家人和村民都會來買。每人限 1 攤', max: 1 },
+    stall:    { name: '攤位', cost: { plank: 6, rope: 2, ingot: 1 }, w: 3, note: '擺在島上賣自己的東西，家人會來買。每人限 1 攤', max: 1 },
     path:     { name: '石板', cost: { stone: 2 }, flat: true },
     sign:     { name: '告示牌', cost: { wood: 8 }, note: '插在地上，可以寫 20 個字' },
     fence:    { name: '木柵欄', cost: { wood: 4 } },
