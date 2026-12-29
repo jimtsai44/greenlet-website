@@ -1,7 +1,7 @@
 (() => {
 'use strict';
 /* 剛更新的幾分鐘，瀏覽器可能拿到舊網頁配新程式，遊戲會停在一片藍色。版本不一樣就重新拿一次最新的。每次更新要和 index.html 的 ?v= 一起改 */
-const BUILD = '32';
+const BUILD = '33';
 if ((/[?&]v=(\d+)/.exec((document.currentScript || {}).src || '') || [])[1] !== BUILD || typeof L === 'undefined' || typeof ROOM === 'undefined') {
   let again = false; try { again = sessionStorage.getItem('island-fresh') !== BUILD; sessionStorage.setItem('island-fresh', BUILD); } catch (e) { again = false; }
   if (again) { location.replace(`${location.pathname}?fresh=${Date.now()}`); return; }
@@ -1852,21 +1852,23 @@ function badge() { // 「設定」上的紅點，有新成就時通知一次
   if (fresh2 && fresh2.length) { const d = deedOf(fresh2[0]); news(fresh2.length > 1 ? L`達成 ${fresh2.length} 個成就！到右上角齒輪「設定」的成就領獎勵。` : L`達成成就「${/^.:/.test(fresh2[0]) ? d[2].trim() + (EN ? ' ' : '') + d[1] : d[1]}」！到右上角齒輪「設定」的成就領獎勵。`); }
 }
 const meter = (now, goal) => { const b = el('i', { className: 'meter' }), f = el('i'); f.style.width = Math.min(100, now / goal * 100) + '%'; b.append(f); b.setAttribute('aria-hidden', true); return b; };
+const mystery = () => el('div', { className: 'mystery', textContent: '?' }); // 還沒種出或釣到的，不讓人看到是什麼
+const grownOnce = k => !!S.found[k] || MUT.LIST[k].some(t => S.dex[`${k}|${t}`]);
 function openDeeds(tab = 'deeds') {
   const top = sheet.open && $('sheetTitle').textContent === L('成就') && sheet.dataset.tab === tab ? sheet.scrollTop : 0, again = () => openDeeds(tab);
   const tabs = el('div', { className: 'tabs' }, ...[['deeds', L('成就')], ['crops', L('作物')], ['fish', L('魚類')]].map(([k, t]) => { const b = button(t, () => openDeeds(k)); b.setAttribute('aria-pressed', k === tab); if (TABS[k].some(winnable)) { b.classList.add('dot'); b.setAttribute('aria-label', t + L('，有獎勵可以領')); } return b; }));
   const line = id => { const [, , what, now, goals] = deedOf(id), n = claimed(id), v = now(); return n >= goals.length ? [el('small', { textContent: L`${what} ${v}，獎勵都領完了` })] : [el('small', { textContent: L`${what} ${Math.min(v, goals[n])} / ${goals[n]}，獎勵 ${prizeText(prizeOf(id, n))}` }), meter(v, goals[n])]; };
   const item = (ids, title, pic, more = []) => { const r = row(pic, title, ''), ok = ids.some(winnable), b = button(L('領取'), () => { claim(ids); again(); }); b.setAttribute('aria-label', L`領取${title}的獎勵`); r.querySelector('small').remove(); r.querySelector('.info').append(...ids.flatMap(line)); if (ok || more.length) r.append(el('div', { className: 'pair' }, ...(ok ? [b] : []), ...more)); return r; };
   const parts = tab === 'deeds' ? Object.entries(DEEDS).flatMap(([g, set]) => [el('h2', { textContent: g }), ...Object.entries(set).map(([id, d]) => item([id], d[1], d[0]))])
-    : tab === 'fish' ? Object.entries(FISH).map(([k, d]) => { const r = item(['f:' + k], S.found[k] ? d.name : L('？？？'), k); if (!S.found[k]) r.classList.add('unknown'); r.querySelector('.info').append(el('small', { textContent: L`在${Object.keys(d.at).map(z => LIFE.ZONES[z]).join(L('、'))}${d.night ? L('，晚上才有') : ''}` })); return r; })
-    : Object.entries(ITEMS).map(([k, d]) => { const r = item(['c:' + k, 'd:' + k], d.name, k, [button(L('圖鑑'), () => openDex(k), { className: 'owned' })]); if (!S.found[k]) r.classList.add('unknown'); return r; });
+    : tab === 'fish' ? Object.entries(FISH).map(([k, d]) => { const r = item(['f:' + k], S.found[k] ? d.name : L('？？？'), k); if (!S.found[k]) r.querySelector('img').replaceWith(mystery()); r.querySelector('.info').append(el('small', { textContent: L`在${Object.keys(d.at).map(z => LIFE.ZONES[z]).join(L('、'))}${d.night ? L('，晚上才有') : ''}` })); return r; })
+    : Object.entries(ITEMS).map(([k, d]) => { if (grownOnce(k)) return item(['c:' + k, 'd:' + k], d.name, k, [button(L('圖鑑'), () => openDex(k), { className: 'owned' })]); const r = plain(L('？？？'), L('還沒種出過'), null, mystery()); return r; });
   const all = TABS[tab].filter(winnable); sheet.dataset.tab = tab;
   open(L('成就'), tabs, ...(all.length > 1 ? [button(L`全部領取（${all.length} 個）`, () => { claim(TABS[tab]); again(); }, { className: 'wide' })] : []), ...parts); sheet.scrollTop = top;
 }
 function openDex(k) { // 一種作物的 21 種突變
   const list = MUT.LIST[k], found = list.filter(t => S.dex[`${k}|${t}`]).length;
-  open(L`${ITEMS[k].name}的突變 ${found} / ${list.length}`, el('p', { textContent: L('同一株可以疊加好幾種突變，收成時每一種都會記下來。') }),
-    el('div', { className: 'dex' }, ...list.map(t => { const n = S.dex[`${k}|${t}`], c2 = el('div', { className: `${t} ${n ? '' : 'unknown'}` }, el('img', { src: MUT.icon(MUT.only(k, t)), alt: '' }), el('b', { textContent: n ? MUT.TRAITS[t].name : L('？？？') }), el('small', { textContent: n ? L`收成 ${n} 個` : MUT.TYPES[MUT.typeOf(t)] })); return c2; })),
+  open(L`${ITEMS[k].name}的突變 ${found} / ${list.length}`, el('p', { textContent: L('同一株可以疊加好幾種突變，收成時每一種都會記下來。問號是還沒種出過的，種出來才看得到。') }),
+    el('div', { className: 'dex' }, ...list.map(t => { const n = S.dex[`${k}|${t}`], c2 = n ? el('div', { className: t }, el('img', { src: MUT.icon(MUT.only(k, t)), alt: '' }), el('b', { textContent: MUT.TRAITS[t].name }), el('small', { textContent: L`收成 ${n} 個` })) : el('div', {}, mystery(), el('b', { textContent: L('？？？') }), el('small', { textContent: L('還沒種出過') })); return c2; })),
     el('h2', { textContent: L('怎麼突變') }), ...Object.values(MUT.FACTORS).map(d => plain(d.name, L`${d.tip ? d.tip + L('。') : ''}可能變成：${Object.keys(d.odds).map(t => MUT.TYPES[t]).join(L('、'))}`)), plain(L('被雷打中'), L('下雨時偶爾會打雷。被打中的作物變成：轟雷，旁邊 1 格以內很可能變成：烈焰')), button(L('回到成就'), () => openDeeds('crops'), { className: 'wide owned' }));
 }
 function openMap() {
