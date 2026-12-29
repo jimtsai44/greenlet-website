@@ -129,6 +129,7 @@ const LIST = {
   pickup: () => notes([660, 990], .06, { dur: .1 }),
   coin: () => notes([988, 1319], .07, { type: 'square', dur: .2, vol: .09 }),
   buy: () => { tone(440, .07, { vol: .2 }); notes([784, 1175], .08, { type: 'square', dur: .14, vol: .07, at: 0 }); },
+  piano: () => { const s = [[523, 659, 784, 1047, 784, 659, 523], [659, 587, 523, 587, 659, 659, 659], [392, 440, 494, 523, 659, 587, 523]][Math.floor(Math.random() * 3)]; notes(s, .22, { type: 'triangle', dur: .6, vol: .2 }); },
   door: () => notes([1319, 1047], .16, { type: 'sine', dur: .5, vol: .16 }),
   craft: () => { [0, .16, .32].forEach(at => { tone(320, .07, { to: 180, type: 'square', vol: .13, at }); hiss(.05, { freq: 2000, vol: .25, at }); }); tone(880, .25, { type: 'sine', vol: .18, at: .5 }); },
   place: () => { tone(180, .12, { to: 90, vol: .4 }); hiss(.08, { freq: 600, vol: .25 }); },
