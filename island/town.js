@@ -84,33 +84,12 @@ const crystal = [0, 1].map(v => sprite(26, 30, () => { // 冰晶
   const C = ['#4f8fc8', '#7fc0ea', '#b8e6fa', '#f2fcff'];
   (v ? [[8, 14, 4, 13], [16, 5, 5, 22], [21, 17, 3, 10]] : [[12, 3, 5, 24], [5, 13, 4, 14], [19, 11, 4, 16]]).forEach(([x, y, w, h]) => { for (let j = 0; j < h; j++) { const half = Math.min(w, (j + 1) * .8); for (let i = -half; i < half; i++) R(x + i, y + j, 1, 1, C[i < -half * .3 ? 3 : i < half * .25 ? 2 : i < half * .7 ? 1 : 0]); } });
 }, '#2a4f80'));
-const igloo = sprite(104, 62, () => { // 冰屋
+const igloo = sprite(104, 62, () => { // 冰屋，門口有櫃台，店員站在後面
   const C = ['#9dbcd6', '#c4dbec', '#e4f1f9', '#ffffff'];
   for (let y = 3; y < 60; y++) { const half = Math.sqrt(Math.max(0, 1 - ((60 - y) / 57) ** 2)) * 47; for (let x = -half; x < half; x++) { const row = Math.floor(y / 9), line2 = y % 9 === 0 || (Math.floor(x) + (row % 2) * 8 + 160) % 16 === 0, l = -x / 100 + (60 - y) / 90; let i = l > .55 ? 3 : l > .2 ? 2 : l > -.1 ? 1 : 0; if (line2) i = Math.max(0, i - 1); R(50 + x, y, 1, 1, C[i]); } }
-  for (let y = 26; y < 60; y++) { const half = Math.sqrt(Math.max(0, 1 - ((60 - y) / 35) ** 2)) * 19; R(50 - half, y, half * 2, 1, (y % 8 === 0) ? C[1] : C[3]); }
-  for (let y = 34; y < 60; y++) { const half = Math.sqrt(Math.max(0, 1 - ((60 - y) / 27) ** 2)) * 13; R(50 - half, y, half * 2, 1, y > 54 ? '#4a3a4a' : '#2a2438'); }
-  R(47, 44, 6, 7, '#ffb84a'); R(48, 45, 4, 3, '#fff0a0');
+  for (let y = 22; y < 60; y++) { const half = Math.sqrt(Math.max(0, 1 - ((60 - y) / 39) ** 2)) * 21; R(50 - half, y, half * 2, 1, (y % 8 === 0) ? C[1] : C[3]); }
+  for (let y = 28; y < 60; y++) { const half = Math.sqrt(Math.max(0, 1 - ((60 - y) / 33) ** 2)) * 16; R(50 - half, y, half * 2, 1, '#23405f'); }
+  R(33, 51, 34, 9, '#8a5a35'); R(33, 51, 34, 3, '#e2bd84'); R(33, 54, 34, 1, '#5a2f1a'); for (let x = 41; x < 66; x += 8) R(x, 55, 1, 5, '#5a2f1a');
 }, '#3f5f86');
-// 屋頂上的雪：每一直排最上面那幾個點變白，下緣有些冰柱
-const capped = (im, seed, deep = 5) => {
-  const cv = document.createElement('canvas'); cv.width = im.width; cv.height = im.height; const q = cv.getContext('2d'); q.drawImage(im, 0, 0); const a = q.getImageData(0, 0, cv.width, cv.height).data;
-  for (let x = 1; x < cv.width - 1; x++) {
-    let y = 0; while (y < cv.height && !a[(y * cv.width + x) * 4 + 3]) y++; if (y > cv.height * .5) continue;
-    const n = deep + Math.round(Math.sin(x / 4 + seed) * 1.5 + hash(x >> 1, seed, 120) * 2); q.fillStyle = '#ffffff'; q.fillRect(x, y, 1, n); q.fillStyle = '#c6def0'; q.fillRect(x, y + n - 1, 1, 1); if (hash(x >> 2, seed, 121) > .5) q.fillRect(x, y + n - 2, 1, 1);
-  }
-  return cv;
-};
-const cottage = (im, seed) => { // 雪村的房子：屋頂積雪，漁村的救生圈換成冬天的花環
-  const cv = capped(im, seed), q = cv.getContext('2d'), cx = 29, cy = 22;
-  for (let y = -5; y <= 5; y++) for (let x = -5; x <= 5; x++) { const d = Math.hypot(x, y); if (d > 2 && d < 5.2) { const v = hash(x + 9, y + 9, seed); q.fillStyle = v > .84 ? '#e2433b' : v > .5 ? '#3f9a4a' : '#256a38'; q.fillRect(cx + x, cy + y, 1, 1); } }
-  q.fillStyle = '#d9343a'; q.fillRect(cx - 2, cy + 4, 5, 2); q.fillRect(cx - 3, cy + 6, 2, 2); q.fillRect(cx + 2, cy + 6, 2, 2); return cv;
-};
-const icicles = (x, y, w, s) => { for (let i = 0; i < w; i += 3) { const n = 2 + Math.floor(hash(x + i, s, 122) * 4); R(x + i, y, 2, 1, '#eaf8ff'); R(x + i, y + 1, 1, n, '#b8e6fa'); } };
-const snowShop = capped(ART.shopFront(['#3f9a63', '#256a44'], ['#f4fbff', '#b9d2e2'], ['#6a4a38', '#9a7456', '#c49c78', '#e6c8a4'], () => {
-  for (const [x, c] of [[14, '#e2433b'], [21, '#f08c2c'], [28, '#ffd84a']]) { R(x, 47, 6, 5, '#a8643c'); R(x, 47, 6, 1, '#d08a58'); R(x + 2, 42, 2, 5, '#3a8a48'); blob(x + 3, 41, 2.4, 2.2, c); } R(37, 45, 8, 7, '#e8d4a8'); R(37, 45, 8, 2, '#c9a86c'); R(40, 48, 2, 2, '#3a8a48'); icicles(4, 31, 72, 1);
-}), 1);
-const coldLab = capped(ART.shopFront(['#5aa8e0', '#2f6ea8'], ['#ffffff', '#b4d4ea'], ['#5f7f9c', '#8fb4cc', '#c0dcea', '#ecf8fc'], () => {
-  R(12, 35, 34, 17, '#23405f'); for (const [x, c, d] of [[15, '#5fe0c0', '#c8fff0'], [23, '#b07cf0', '#ecd8ff']]) { R(x + 2, 42, 2, 4, '#dff2fa'); blob(x + 3, 49, 3.4, 3, '#dff2fa'); blob(x + 3, 50, 2.6, 2, c); R(x + 2, 48, 1, 1, d); } R(41, 39, 3, 13, '#dff2fa'); R(42, 41, 1, 10, '#ff6a7a'); icicles(4, 31, 72, 2);
-}), 4);
-return { cottage, snowShop, coldLab, pine, crystal, igloo, xmas, star, gift, candy, snowman, LIGHTS, TW, TH, saguaro, barrel, mesa, skull, dry, arch, pyramid };
+return { pine, crystal, igloo, xmas, star, gift, candy, snowman, LIGHTS, TW, TH, saguaro, barrel, mesa, skull, dry, arch, pyramid };
 })();
