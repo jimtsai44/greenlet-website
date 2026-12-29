@@ -1,7 +1,7 @@
 (() => {
 'use strict';
 /* 剛更新的幾分鐘，瀏覽器可能拿到舊網頁配新程式，遊戲會停在一片藍色。版本不一樣就重新拿一次最新的。每次更新要和 index.html 的 ?v= 一起改 */
-const BUILD = '35';
+const BUILD = '36';
 if ((/[?&]v=(\d+)/.exec((document.currentScript || {}).src || '') || [])[1] !== BUILD || typeof L === 'undefined' || typeof ROOM === 'undefined') {
   let again = false; try { again = sessionStorage.getItem('island-fresh') !== BUILD; sessionStorage.setItem('island-fresh', BUILD); } catch (e) { again = false; }
   if (again) { location.replace(`${location.pathname}?fresh=${Date.now()}`); return; }
@@ -1970,7 +1970,7 @@ function openHelp() {
     el('h2', { textContent: L('釣魚') }), p(L('2 個羊毛可以合成 1 條繩子，再用 2 條繩子和 10 個木頭合成釣竿。走到水邊點一下水面就會拋竿，看到「！」時再點一下畫面。西邊長堤上的阿海可以教你，還會借你竿子練習。海裡和河裡的魚不一樣，有些晚上才有。')), p(L('一共有 30 種漁獲。海裡有礁岩、漩渦、海草和沈船，把竿子拋到那裡，釣到的魚都不一樣。地圖上看得到位置，「成就」的「魚類」會寫每種魚在哪裡。東南邊的漁港有漁市場，收購漁獲的價錢比食物店多兩成，每天還有一種收兩倍。')), p(L('在營火旁邊，有些漁獲可以做成特別的肥料：河豚讓作物變大，獅子魚帶來烈焰，電鰻帶來金和銀，安康魚帶來聖光。焗烤龍蝦、海鮮燉飯等料理，吃了之後作物比較容易突變。')),
     el('h2', { textContent: L('佈置小屋') }), p(L('走到自己的門口，點一下房子就會進屋。按「佈置」可以買家具、換地板和壁紙。買好的家具直接拖到喜歡的位置，也能轉向或收起來。椅子可以坐，床可以躺，爐台可以做料理，魚缸可以養釣到的魚。桌上和櫃子上可以放檯燈、花瓶和作物。走到門口就會出去。')), p(L('點家人的房子可以進去參觀，他們不在線上也可以。不想讓人進來，就在「佈置」裡鎖門。')), p(L('要換外面的樣子，按「建造」，最上面就是「房子外觀」；在家裡按「佈置」，也能切換到「房子外觀」。房子有大、中、小三種，房間也會跟著變大。屋頂、樓層、門窗、牆飾和院子裡的東西都可以買，要付島幣和材料，買好後用手指或滑鼠拖到喜歡的位置，也能換顏色、換前後順序或收起來。收成的作物也能擺在房子上。')),
     el('h2', { textContent: L('擺攤') }), p(L('在「合成」做一個攤位，從背包點「使用」擺在島上，每人限 1 攤。點自己的攤位可以上架 6 份東西，自己訂價錢。家人點你的攤位就能買，你不在線上也會繼續賣。村民不會買攤位的東西。')),
-    el('h2', { textContent: L('椅子和城堡') }), p(L('點島上的長椅就能坐下，走動就會站起來。東邊有一座城堡，可以走進大廳，王座也能坐。廚師胡椒每天會用好價錢收一樣東西，榮譽牆上看得到全家的成就。')), p(L`名字和裝扮只有第一次免費。之後想換裝扮，到城堡大廳找裁縫彩線，每次 ${CHANGE}$，沒買過的要另外付錢，特別的裝扮還要交突變作物，例如貓耳朵要貓耳作物。買過的可以一直換回來。想改名字就找管家阿福，每次 ${RENAME}$。`),
+    el('h2', { textContent: L('椅子和城堡') }), p(L('點島上的長椅就能坐下，走動就會站起來。東邊有一座城堡，可以走進大廳，王座也能坐。廚師胡椒每天會用好價錢收一樣東西，榮譽牆上看得到全家的成就。')), p(L`名字和裝扮只有第一次免費，可以選基礎的。之後要換基礎的裝扮，到城堡大廳找管家阿福，改一樣 ${BASE}$，一次最多 ${BASE_MAX}$。改名字也找阿福，每次 ${RENAME}$。特別的裝扮找裁縫彩線，要付島幣和突變作物，例如貓耳朵要貓耳作物。做好的可以一直換回來，每次 ${WEAR_FEE}$。`),
     el('h2', { textContent: L('果樹') }), p(L('在園藝店買樹苗，再按「建造」選地點。果樹可以種在任何草地上，每棵要 3 × 3 格，最多 20 棵。種一次就能一直收成，也能搬移或收回。')),
     el('h2', { textContent: L('白天和晚上') }), p(L('島上的白天是 7 小時，晚上是 5 小時，一直輪替。每天早上 8 點和晚上 8 點天黑，下午 1 點和凌晨 1 點天亮。打開「設定」會寫還有多久天黑或天亮。')), p(L('天黑以後會出現不一樣的生物：蝙蝠成群飛過，貓頭鷹停在樹上，草地上有螢火蟲，海裡有發光的水母和小魚。運氣好的話，還會看到大章魚怪從海裡冒出來。點一下就能跟牠們打招呼。')),
     el('h2', { textContent: L('天氣') }), p(L('島上偶爾會下小雨或大雨，下大雨時可能會打雷。過一陣子就會停。雪地高原不下雨，只會下雪。')), p(L('每 2 小時裡，只要有下雨，就會有 1 次雷打中你的一株作物或一棵果樹，變成轟雷。旁邊 1 格以內的作物，很可能變成烈焰。種在雪地高原的不會被雷打中。')),
@@ -1980,17 +1980,16 @@ function openHelp() {
     el('h2', { textContent: L('看海') }), p(L('沿著小路走到海邊，再走上碼頭，偶爾會遇到海豚、鯨魚、海豹和寄居蟹，要有耐心等。點一下可以跟牠們打招呼。走遠了就打開地圖，按「回到小屋」。')),
     el('h2', { textContent: L('進度') }), p(L('登入後，進度會存在雲端，換一台裝置登入也能接著玩。同一個帳號一次只能在一個地方玩。沒有登入的話，進度只在這台裝置的瀏覽器裡，清除瀏覽資料會一起清掉。')));
 }
-/* ---------- 名字和裝扮：第一次免費選，之後要到城堡付費更改 ----------
-   每一格是 [島幣, 要交的突變, 幾個]，順序和 ART.LOOK 的選項一樣。#開頭是指定作物，什麼突變都可以。買過的可以一直換回來 */
-const CHANGE = 500, RENAME = 5000, DYE = 300; // 每次換裝的手續費、改名字、一種新顏色
-const WEAR = {
-  cut: [[800], [800], [1000], [1000], [3000, 'round'], [3000, 'cloud'], [5000, 'bolt'], [800]],
-  outfit: [[1000], [1000], [1500], [6000, 'heart'], [3000, 'ruby'], [5000, 'silver']],
-  hat: [[0], [1500], [1500], [4000, 'ice'], [8000, 'cat'], [8000, 'moon'], [8000, '#redrose'], [50000, 'gold', 3]],
-  face: [[0], [1500], [5000, 'ink'], [1500], [800]],
+/* ---------- 名字和裝扮：第一次免費選基礎的，之後要到城堡付費更改 ----------
+   基礎的找管家阿福，改一樣 BASE，最多 BASE_MAX；特別的找裁縫彩線，要付島幣和突變作物。買過的特別裝扮，再穿只付 WEAR_FEE */
+const BASE = 50, BASE_MAX = 200, WEAR_FEE = 200, RENAME = 5000;
+const WEAR = { // 特別的裝扮：ART.LOOK 的第幾個選項: [島幣, 要交的突變, 幾個]。#開頭是指定作物，什麼突變都可以
+  cut: { 4: [3000, 'round', 1], 5: [3000, 'cloud', 1], 6: [5000, 'bolt', 1] },
+  outfit: { 3: [6000, 'heart', 1], 4: [3000, 'ruby', 1], 5: [5000, 'silver', 1] },
+  hat: { 3: [4000, 'ice', 1], 4: [8000, 'cat', 1], 5: [8000, 'moon', 1], 6: [8000, '#redrose', 1], 7: [50000, 'gold', 3] },
+  face: { 2: [5000, 'ink', 1] },
 };
-const wearCost = (key, i) => key === 'skin' ? [0] : WEAR[key] ? WEAR[key][i] : [DYE], wearKey = (key, i) => `look:${key}:${i}`;
-const hasWear = (key, i) => !wearCost(key, i)[0] || S[key] === i || !!S.owned[wearKey(key, i)];
+const special = (key, i) => WEAR[key] && WEAR[key][i], wearKey = (key, i) => `look:${key}:${i}`, hasWear = (key, i) => S[key] === i || !!S.owned[wearKey(key, i)];
 const oddName = t => t[0] === '#' ? L`突變${ITEMS[t.slice(1)].name}` : L`${MUT.TRAITS[t].name}作物`, oddPic = t => MUT.icon(t[0] === '#' ? MUT.only(t.slice(1), 'violet') : MUT.only(Object.keys(MUT.LIST).find(k => MUT.LIST[k].includes(t)), t));
 const fitsOdd = (q, t) => t[0] === '#' ? MUT.parse(q.m).k === t.slice(1) : MUT.traits(q.m).includes(t);
 function matchOdd(needs) { // 每個需求配一個手上的突變作物，便宜的先用；回傳 [配到第幾個, 配不到是 -1]
@@ -2003,16 +2002,19 @@ function lookView(look) { // 正面、側面和背面
   const paint = () => { const q = pv.getContext('2d'); q.clearRect(0, 0, 66, 32); ['down', 'right', 'up'].forEach((d, i) => q.drawImage(ART.person(look, d, 0), 2 + i * 22, 0)); }; paint();
   return [el('div', { className: 'model' }, pv), paint];
 }
-function lookPicks(look, change, free) { // free：第一次選，只列出不用交突變作物的
+function lookPicks(look, change, tailor) { // tailor：只列特別的裝扮，再點一次就取消；不然只列基礎的和現在穿的
   return Object.entries(ART.LOOK).flatMap(([key, { title, colors, names }]) => {
+    if (tailor && !WEAR[key]) return [];
     const box = el('div', { className: colors ? 'swatches' : 'quick' }), list = []; box.setAttribute('role', 'group'); box.setAttribute('aria-label', title);
+    const mark = () => list.forEach(([o, i]) => o.setAttribute('aria-pressed', look[key] === i));
     (colors || names).forEach((v, i) => {
-      const [coins, t, n = 1] = wearCost(key, i), own = hasWear(key, i); if (free && t && S[key] !== i) return;
-      const b = el('button', { type: 'button', className: colors ? '' : 'chip' }), price = free || own ? '' : `${coins}$` + (t ? L`＋${oddName(t)} ${n}` : '');
-      if (colors) { b.style.background = v; if (price) b.classList.add('buy'); b.setAttribute('aria-label', `${title} ${i + 1}${price ? L`，${price}` : ''}`); } else b.append(v, ...(price ? [el('small', { textContent: price })] : []));
-      b.setAttribute('aria-pressed', look[key] === i); b.onclick = () => { look[key] = i; list.forEach(o => o.setAttribute('aria-pressed', o === b)); change(); }; list.push(b); box.append(b);
+      const d = special(key, i); if (tailor ? !d : d && S[key] !== i) return;
+      const b = el('button', { type: 'button', className: colors ? '' : 'chip' });
+      if (colors) { b.style.background = v; b.setAttribute('aria-label', `${title} ${i + 1}`); }
+      else b.append(v, ...(tailor ? [el('small', { textContent: S[key] === i ? L('穿著') : hasWear(key, i) ? L`買過了，${WEAR_FEE}$` : `${d[0]}$` + L`＋${oddName(d[1])} ${d[2]}` })] : []));
+      b.onclick = () => { look[key] = tailor && look[key] === i ? S[key] : i; mark(); change(); }; list.push([b, i]); box.append(b);
     });
-    return [el('span', { className: 'field', textContent: title }), box];
+    mark(); return [el('span', { className: 'field', textContent: title }), box];
   });
 }
 function openLook() { // 第一次免費選名字和裝扮
@@ -2020,7 +2022,7 @@ function openLook() { // 第一次免費選名字和裝扮
   const look = cleanLook(S), [view, paint] = lookView(look), msg = el('p', { className: 'msg' }); msg.setAttribute('role', 'status');
   const input = el('input', { type: 'text', id: 'pname', maxLength: 10, value: unnamed(S.name) ? plainText(accountName, 10) : S.name, autocomplete: 'off', placeholder: L('例如：阿嬤') });
   const go2 = el('button', { type: 'submit', className: 'wide' }), reset = () => { delete go2.dataset.sure; go2.textContent = L('選好了'); msg.textContent = ''; }; reset(); input.oninput = reset;
-  const form = el('form', {}, el('p', { textContent: L('名字和裝扮只能免費選一次，之後要到城堡付島幣才能更改。更多裝扮也在城堡裡買。') }), view, el('label', { className: 'field', htmlFor: 'pname', textContent: L('名字') }), input, ...lookPicks(look, () => { paint(); reset(); }, true), msg, go2);
+  const form = el('form', {}, el('p', { textContent: L('名字和裝扮只能免費選一次，之後要到城堡付島幣才能更改。特別的裝扮要在城堡用突變作物做。') }), view, el('label', { className: 'field', htmlFor: 'pname', textContent: L('名字') }), input, ...lookPicks(look, () => { paint(); reset(); }), msg, go2);
   form.onsubmit = e => {
     e.preventDefault(); const name = plainText(input.value, 10); if (!name) { msg.textContent = L('先輸入名字。'); return input.focus(); }
     if (!go2.dataset.sure) { go2.dataset.sure = 1; msg.textContent = L`你的名字是「${name}」。確定後，再改就要付島幣。`; go2.textContent = L('確定，就用這個'); return; }
@@ -2029,29 +2031,36 @@ function openLook() { // 第一次免費選名字和裝扮
   open(S.house ? L('選名字和裝扮') : L('歡迎來到望月島'), form);
 }
 function openMirror() { // 家裡的鏡子和衣櫃：只能看
-  if (!S.fixed) return openLook(); open(L('照鏡子'), lookView(cleanLook(S))[0], el('p', { textContent: L('想換裝扮，到東邊的城堡大廳找裁縫彩線。想改名字，找管家阿福。') }), button(L('打開地圖'), openMap, { className: 'wide owned' }));
+  if (!S.fixed) return openLook(); open(L('照鏡子'), lookView(cleanLook(S))[0], el('p', { textContent: L('想換基礎的裝扮或改名字，到東邊的城堡大廳找管家阿福。想要特別的裝扮，找裁縫彩線。') }), button(L('打開地圖'), openMap, { className: 'wide owned' }));
 }
-function openTailor() { // 城堡的裁縫：先試穿，付錢才會真的換上
-  if (!S.fixed) return openLook(); const look = cleanLook(S), [view, paint] = lookView(look), bill = el('div', { className: 'bill' });
-  const total2 = () => {
-    const keys2 = Object.keys(ART.LOOK).filter(k => look[k] !== S[k]), buy = keys2.filter(k => !hasWear(k, look[k])), costs = buy.map(k => [k, ...wearCost(k, look[k])]);
-    const needs = costs.flatMap(([, , t, n = 1]) => t ? Array(n).fill(t) : []); return { keys2, buy, costs, needs, coins: keys2.length ? CHANGE + costs.reduce((a, q) => a + q[1], 0) : 0, got: matchOdd(needs) };
-  };
+const changed = look => Object.keys(ART.LOOK).filter(k => look[k] !== S[k]);
+function dress(look, coins, text) { // 付錢，換上
+  changed(look).forEach(k => { if (special(k, S[k])) S.owned[wearKey(k, S[k])] = 1; }); // 以前免費選到的特別裝扮，脫下來也還是自己的
+  setCoins(S.coins - coins); Object.assign(S, look); save(); close(); SFX.play('coin'); toast(text);
+}
+function fitting(title, words, tailor, bill, wear) { // 試穿的畫面：預覽和價錢固定在上面。bill 回傳 [說明, 島幣, 夠不夠]
+  if (!S.fixed) return openLook(); const look = cleanLook(S), [view, paint] = lookView(look), box = el('div', { className: 'bill' });
   const show = () => {
-    paint(); const { keys2, coins, needs, got } = total2(), miss = got.includes(-1);
-    if (!keys2.length) return bill.replaceChildren(el('p', { textContent: L('點選下面的裝扮就能試穿。付錢後才會真的換上。') }));
-    const give = got.filter(i => i >= 0).map(i => S.special[i]), short = [...new Set(needs)].map(t => [t, needs.filter((q, i) => q === t && got[i] < 0).length]).filter(q => q[1]);
-    const go2 = tone(button(L`付 ${coins}$，換上`, wear, { className: 'wide' }), !miss && S.coins >= coins);
-    bill.replaceChildren(el('p', { textContent: [L`共 ${coins} 島幣，含換裝費 ${CHANGE}`, ...(give.length ? [L`會交出${give.map(q => `${MUT.name(q.m)}（${tradePrice(q)}$）`).join(L('、'))}`] : []), ...short.map(([t, n]) => L`還差${oddName(t)} ${n} 個`)].join(L('。')) + L('。') }), go2);
+    paint(); if (!changed(look).length) return box.replaceChildren(el('p', { textContent: L('點選下面的裝扮就能試穿。付錢後才會真的換上。') }));
+    const [text, coins, ok] = bill(look); box.replaceChildren(el('p', { textContent: text }), tone(button(L`付 ${coins}$，換上`, () => { if (changed(look).length) wear(look, bill(look)[1]); }, { className: 'wide' }), ok && S.coins >= coins));
   };
-  const wear = () => {
-    const { keys2, buy, coins, needs, got } = total2(); if (!keys2.length) return;
-    if (lacking(L('換裝扮'), {}, coins, [...new Set(needs)].map(t => { const need = needs.filter(q => q === t).length; return [oddPic(t), oddName(t), need, needs.filter((q, i) => q === t && got[i] >= 0).length]; }))) return;
-    got.sort((a, b) => b - a).forEach(i => S.special.splice(i, 1)); setCoins(S.coins - coins); keys2.forEach(k => { S.owned[wearKey(k, S[k])] = 1; S.owned[wearKey(k, look[k])] = 1; }); Object.assign(S, look);
-    save(); announce(); close(); SFX.play('coin'); toast(buy.length ? L('換好了！買過的裝扮，下次換只要付換裝費。') : L('換好了！'));
-  };
-  const top = el('div', { className: 'fitting' }, view, bill);
-  open(L('裁縫彩線'), el('p', { textContent: L`「想換什麼樣子？我這裡都有！」每次換裝要付 ${CHANGE}$ 換裝費。沒買過的要另外付錢，特別的裝扮還要交突變作物。` }), top, ...lookPicks(look, show)); show();
+  open(title, el('p', { textContent: words }), el('div', { className: 'fitting' }, view, box), ...lookPicks(look, show, tailor)); show();
+}
+function openBasic() { // 管家阿福：換基礎的裝扮
+  fitting(L('基礎換裝'), L`「基礎的裝扮交給我就好。」改一樣 ${BASE}$，一次最多收 ${BASE_MAX}$。特別的裝扮要找裁縫彩線。`, false,
+    look => { const n = changed(look).length, coins = Math.min(BASE_MAX, n * BASE); return [L`改了 ${n} 樣，共 ${coins} 島幣。`, coins, true]; },
+    (look, coins) => { if (!lacking(L('換裝扮'), {}, coins)) dress(look, coins, L('換好了！')); });
+}
+function openTailor() { // 裁縫彩線：要交突變作物的特別裝扮
+  const need = look => { const list = changed(look), buy = list.filter(k => !hasWear(k, look[k])), needs = buy.flatMap(k => { const [, t, n] = special(k, look[k]); return Array(n).fill(t); }); return { buy, needs, got: matchOdd(needs), coins: buy.reduce((a, k) => a + special(k, look[k])[0], 0) + (list.length > buy.length ? WEAR_FEE : 0) }; };
+  fitting(L('裁縫彩線'), L`「我只做特別的裝扮，每一件都要用突變作物。」做好的就是你的，之後再穿只要 ${WEAR_FEE}$。`, true, look => {
+    const { needs, got, coins } = need(look), give = got.filter(i => i >= 0).map(i => S.special[i]), short = [...new Set(needs)].map(t => [t, needs.filter((q, i) => q === t && got[i] < 0).length]).filter(q => q[1]);
+    return [[L`共 ${coins} 島幣`, ...(give.length ? [L`會交出${give.map(q => `${MUT.name(q.m)}（${tradePrice(q)}$）`).join(L('、'))}`] : []), ...short.map(([t, n]) => L`還差${oddName(t)} ${n} 個`)].join(L('。')) + L('。'), coins, !short.length];
+  }, (look, coins) => {
+    const { buy, needs, got } = need(look);
+    if (lacking(L('換裝扮'), {}, coins, [...new Set(needs)].map(t => [oddPic(t), oddName(t), needs.filter(q => q === t).length, needs.filter((q, i) => q === t && got[i] >= 0).length]))) return;
+    got.sort((a, b) => b - a).forEach(i => S.special.splice(i, 1)); buy.forEach(k => { S.owned[wearKey(k, look[k])] = 1; }); dress(look, coins, L('換好了！'));
+  });
 }
 function openRename() { // 管家的名冊：改名字
   if (!S.fixed) return openLook(); const input = el('input', { type: 'text', id: 'pname', maxLength: 10, value: S.name, autocomplete: 'off' });
@@ -2360,7 +2369,7 @@ function openHonor() { // 榮譽牆：全家的成就
   open(L('榮譽牆'), el('p', { textContent: L('領過的成就獎勵越多，名字就排在越前面。') }), ...all.map((q, i) => plain(`${i + 1}. ${q.name}`, q.old ? L('還沒有更新遊戲，看不到成就') : L`領過 ${q.n} 個成就獎勵`)), button(L('看我的成就'), () => openDeeds(), { className: 'wide owned' }));
 }
 function openButler() {
-  open(L('管家阿福'), el('p', { className: 'tale', textContent: L`「${fill(one([L('歡迎來到望月島城堡，{n}。椅子都可以坐，王座也可以，只是請先擦擦鞋子。'), L('{n}，今天的地板我擦了三遍。請放心走，我會再擦第四遍。'), L('這面榮譽牆寫著每位島民的努力。{n}，您的名字也在上面。'), L('廚師胡椒每天都會換菜單。如果您剛好有他想要的食材，謝禮很不錯喔。'), L('晚上點起蠟燭的時候，是大廳最漂亮的時候。')]))}」` }), button(L`改名字（${RENAME}$）`, openRename, { className: 'wide' }), button(L('變更裝扮'), openTailor, { className: 'wide' }), button(L('看榮譽牆'), openHonor, { className: 'wide owned' }), button(L('再聊一句'), openButler, { className: 'wide owned' }));
+  open(L('管家阿福'), el('p', { className: 'tale', textContent: L`「${fill(one([L('歡迎來到望月島城堡，{n}。椅子都可以坐，王座也可以，只是請先擦擦鞋子。'), L('{n}，今天的地板我擦了三遍。請放心走，我會再擦第四遍。'), L('這面榮譽牆寫著每位島民的努力。{n}，您的名字也在上面。'), L('廚師胡椒每天都會換菜單。如果您剛好有他想要的食材，謝禮很不錯喔。'), L('晚上點起蠟燭的時候，是大廳最漂亮的時候。')]))}」` }), button(L`改名字（${RENAME}$）`, openRename, { className: 'wide' }), button(L`基礎換裝（${BASE}～${BASE_MAX}$）`, openBasic, { className: 'wide' }), button(L('看榮譽牆'), openHonor, { className: 'wide owned' }), button(L('再聊一句'), openButler, { className: 'wide owned' }));
 }
 
 function tap(cx, cy) {

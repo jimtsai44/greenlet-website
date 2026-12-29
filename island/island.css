@@ -108,7 +108,6 @@ input[type=text], input[type=password], input[type=number] { width: 100%; min-he
 .model { position: sticky; top: 78px; z-index: 1; padding: 6px 0; background: var(--paper); border-bottom: 3px solid #c08a48; }
 .chip { background: #f0b25c; box-shadow: inset 0 3px 0 #ffd58a, inset 0 -3px 0 #c57a30; color: var(--ink); }
 .chip small { display: block; font-size: 14px; line-height: 1.3; }
-.swatches .buy { border-style: dashed; }
 .fitting { position: sticky; top: 74px; margin: 0 -8px; padding: 4px 8px 0; z-index: 1; background: var(--paper); border-bottom: 3px solid #c08a48; } .fitting .model { position: static; border: 0; }
 .bill p { margin: 4px 0 6px; line-height: 1.4; } .bill .wide { margin: 0 0 8px; }
 .chip[aria-pressed=true] { background: var(--green); box-shadow: none; color: #fff; }
