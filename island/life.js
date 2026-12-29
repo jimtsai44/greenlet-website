@@ -61,18 +61,18 @@ const MEALS = {
 const SNACKS = { onigiri: { name: '海苔飯糰', cost: 60, boost: ['lure'], mins: 15 } }; // 只有漁市場賣
 /* ---------- 營火料理：cost 材料（anyfish 是任何一種漁獲）, price 拿到食物店的賣價 ---------- */
 const DISHES = {
-  grillfish: { name: '烤魚', cost: { anyfish: 1, wood: 1 }, price: 14, boost: ['fish'], mins: 15 },
+  grillfish: { name: '烤魚', cost: { anyfish: 1, wood: 2 }, price: 14, boost: ['fish'], mins: 15 },
   omelet:    { name: '蘿蔔煎蛋', cost: { egg: 2, radish: 2 }, price: 48, boost: ['walk'], mins: 15 },
   jampie:    { name: '草莓派', cost: { strawberry: 4, egg: 1, milk: 1 }, price: 80, boost: ['walk', 'gather'], mins: 20 },
-  grillcorn: { name: '烤玉米', cost: { corn: 1, wood: 1 }, price: 105, boost: ['gather'], mins: 20 },
+  grillcorn: { name: '烤玉米', cost: { corn: 1, wood: 2 }, price: 105, boost: ['gather'], mins: 20 },
   stew:      { name: '海鮮濃湯', cost: { anyfish: 2, milk: 1, carrot: 2 }, price: 85, boost: ['fish', 'gather'], mins: 20 },
   applepie:  { name: '蘋果派', cost: { apple: 3, egg: 1, milk: 1 }, price: 155, boost: ['walk', 'fish'], mins: 25 },
   pumpkinpie: { name: '南瓜派', cost: { pumpkin: 1, egg: 2, milk: 1 }, price: 400, boost: ['walk', 'gather', 'fish'], mins: 30 },
   friedshrimp: { name: '炸蝦', cost: { shrimp: 3, egg: 1 }, price: 60, boost: ['walk'], mins: 20 },
   takoyaki:  { name: '章魚燒', cost: { octopus: 1, egg: 1, lettuce: 1 }, price: 85, boost: ['gather'], mins: 25 },
-  unagi:     { name: '蒲燒鰻魚', cost: { eel: 1, wood: 1 }, price: 42, boost: ['walk', 'gather'], mins: 20 },
+  unagi:     { name: '蒲燒鰻魚', cost: { eel: 1, wood: 2 }, price: 42, boost: ['walk', 'gather'], mins: 20 },
   sashimi:   { name: '綜合生魚片', cost: { tuna: 1, bream: 1 }, price: 115, boost: ['fish', 'lure'], mins: 25 },
-  marlinsteak: { name: '旗魚排', cost: { marlin: 1, wood: 1 }, price: 210, boost: ['walk', 'fish', 'lure'], mins: 30 },
+  marlinsteak: { name: '旗魚排', cost: { marlin: 1, wood: 2 }, price: 210, boost: ['walk', 'fish', 'lure'], mins: 30 },
   seafoodrice: { name: '海鮮燉飯', cost: { shrimp: 2, crab: 1, tomato: 2 }, price: 130, boost: ['mutate'], mins: 30 },
   lobsterfeast: { name: '焗烤龍蝦', cost: { lobster: 1, milk: 1 }, price: 130, boost: ['mutate', 'gather'], mins: 60 },
   lanternpot: { name: '安康魚燈籠鍋', cost: { angler: 1, carrot: 2 }, price: 230, boost: ['glow', 'lure', 'mutate'], mins: 60 },

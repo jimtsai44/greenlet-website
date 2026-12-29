@@ -759,7 +759,9 @@ function startBuild(kind, i, size, sp) { // size：新農田的 [寬, 高]，或
   moveBuild(old ? old.x : Math.floor(me.x) - (w >> 1), old ? old.y : Math.floor(me.y) - (h >> 1) + (kind === 'item' ? 1 : 0));
 }
 // 每塊田都要木頭和石頭；除了第一塊小田，還要付島幣
-const fieldCoins = w => !S.fields.length && w === SIZES[0][1] ? 0 : SIZES.find(q => q[1] === w)[3];
+const fieldStep = () => Math.max(0, S.fields.length + 1 - 3); // 第 4 塊是 1，第 5 塊是 2，依此類推
+const fieldCoins = w => !S.fields.length && w === SIZES[0][1] ? 0 : SIZES.find(q => q[1] === w)[3] * (fieldStep() * 2 || 1);
+const fieldCost = () => Object.fromEntries(Object.entries(FIELD_COST).map(([k, n]) => [k, n * (fieldStep() * 10 || 1)]));
 function endBuild(ok) {
   const b = build; if (!b || (ok && b.bad)) return;
   if (ok && b.kind === 'item' && b.i === null && b.m) { const [q] = S.special.splice(b.sp, 1); S.things.push({ k: 'crop', x: b.x, y: b.y, ...q }); build = null; refreshLots(); save(); ok = false; SFX.play('place'); toast(`擺好${MUT.name(q.m)}了！`); }
@@ -781,7 +783,7 @@ function endBuild(ok) {
   else if (b.kind === 'item') { Object.assign(S.things[b.i], { x: b.x, y: b.y }); refreshLots(); }
   else {
     const f = S.fields[b.i];
-    if (f) { f.x = b.x; f.y = b.y; } else { const coins = fieldCoins(b.w); if (!can(FIELD_COST) || S.coins < coins) return toast('材料或島幣不夠了。'); pay(FIELD_COST); setCoins(S.coins - coins); S.fields.push({ x: b.x, y: b.y, w: b.w, h: b.h, wet: 0, plots: Array(b.w * b.h).fill(null) }); }
+    if (f) { f.x = b.x; f.y = b.y; } else { const coins = fieldCoins(b.w), cost = fieldCost(); if (!can(cost) || S.coins < coins) return toast('材料或島幣不夠了。'); pay(cost); setCoins(S.coins - coins); S.fields.push({ x: b.x, y: b.y, w: b.w, h: b.h, wet: 0, plots: Array(b.w * b.h).fill(null) }); }
     refreshLots(); toast(f ? '農田搬好了，作物也一起搬過來了。' : '農田蓋好了！點空的田地播種；種子在園藝店買。');
   }
   save();
@@ -1411,8 +1413,8 @@ const button = (textContent, onclick, more) => el('button', { type: 'button', te
 function openBuild() {
   const pair = (...b) => el('div', { className: 'pair' }, ...b), room = S.fields.length < MAX_FIELDS;
   const rows = [el('h2', { textContent: `農田 ${S.fields.length} / ${MAX_FIELDS}` })];
-  if (room) rows.push(el('p', { textContent: `每塊需要${costText(FIELD_COST)}。${S.fields.length ? '還要付島幣。' : '第一塊小農田不用付島幣。'}` }),
-    ...SIZES.map(([name, w, h]) => { const coins = fieldCoins(w); return plain(`新的${name}農田`, `${w} × ${h}，可以種 ${w * h} 株。${coins ? `材料加 ${coins}$` : '只要材料'}`, button(coins ? `建造 ${coins}$` : '建造', () => startBuild('field', S.fields.length, [w, h]), { disabled: !can(FIELD_COST) || S.coins < coins })); }));
+  if (room) rows.push(el('p', { textContent: `第 ${S.fields.length + 1} 塊需要${costText(fieldCost())}。${S.fields.length ? '還要付島幣。' : '第一塊小農田不用付島幣。'}${fieldStep() ? `這塊的島幣是 ${fieldStep() * 2} 倍，材料是 ${fieldStep() * 10} 倍。` : '從第 4 塊開始會變貴。'}` }),
+    ...SIZES.map(([name, w, h]) => { const coins = fieldCoins(w); return plain(`新的${name}農田`, `${w} × ${h}，可以種 ${w * h} 株。${coins ? `材料加 ${coins}$` : '只要材料'}`, button(coins ? `建造 ${coins}$` : '建造', () => startBuild('field', S.fields.length, [w, h]), { disabled: !can(fieldCost()) || S.coins < coins })); }));
   S.fields.forEach((f, i) => {
     const n = f.plots.filter(Boolean).length, btns = [button('搬移', () => startBuild('field', i))];
     if (n) btns.push(button('清空作物', e => { const b = e.currentTarget; if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = '確定清空？'; return; } f.plots.fill(null); save(); openBuild(); toast('這塊田清空了，可以重新播種。'); }, { className: 'owned' }));
@@ -1465,13 +1467,14 @@ function decoTools() { // 選到的零件可以做什麼
   const next = act('選下一個', '選下一個', () => selectPart((i + 1) % list.length), { disabled: !list.length });
   if (!q) return box.replaceChildren(el('p', { textContent: '點房子上的東西，就能拖到喜歡的位置。' }), next);
   const swap = to => { list.splice(i, 1); list.splice(to, 0, q); deco.sel = to; paintDecor(); decoTools(); keepHouse(); };
+  const hint = el('p', { textContent: '' }), tell = text => { hint.textContent = text; }; hint.setAttribute('role', 'status');
   const tint = q.k !== 'crop' && HOUSE.PARTS[q.k].tint, colors = !tint ? [] : Object.entries(HOUSE.COLORS[tint].items).map(([id, d]) => {
     const key = `${tint}:${id}`, own = !d.cost || S.owned[key], use = () => { q.c = id; paintDecor(); decoTools(); keepHouse(); };
-    const b = button(own ? '' : `${d.cost}$`, () => { if (own) return use(); if (S.coins < d.cost) return toast(`還差 ${d.cost - S.coins} 島幣。`); if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = '買？'; return; } setCoins(S.coins - d.cost); S.owned[key] = 1; use(); toast(`買了${d.name}，之後都能換。`); });
-    b.style.background = d.pal[d.pal.length > 2 ? 2 : 0]; b.setAttribute('aria-pressed', q.c === id); b.setAttribute('aria-label', d.name + (own ? '' : `，${d.cost} 島幣`)); return b;
+    const b = button(own ? '' : `${d.cost}$`, () => { if (own) return use(); if (S.coins < d.cost) return tell(`${d.name}要 ${d.cost}$，還差 ${d.cost - S.coins} 島幣。`); if (!can(d.need)) return tell(`${d.name}的材料不夠：${costText(d.need)}`); if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = '買？'; tell(`${d.name}要 ${d.cost}$，還要${costText(d.need)}。再按一次就買。`); return; } setCoins(S.coins - d.cost); pay(d.need); S.owned[key] = 1; use(); toast(`買了${d.name}，之後都能換。`); });
+    b.style.background = d.pal[d.pal.length > 2 ? 2 : 0]; b.setAttribute('aria-pressed', q.c === id); b.setAttribute('aria-label', d.name + (own ? '' : `，${d.cost} 島幣，${costText(d.need)}`)); return b;
   });
   box.replaceChildren(el('b', { textContent: partName(q) }), el('div', { className: 'nudge' }, act('←', '往左', () => nudge(-1, 0)), act('↑', '往上', () => nudge(0, -1)), act('↓', '往下', () => nudge(0, 1)), act('→', '往右', () => nudge(1, 0))),
-    ...(colors.length ? [el('div', { className: 'swatches' }, ...colors)] : []),
+    ...(colors.length ? [el('div', { className: 'swatches' }, ...colors), hint] : []),
     el('div', { className: 'quick' }, act('疊到上面', '疊到上面', () => swap(list.length - 1), { disabled: i === list.length - 1 }), act('放到後面', '放到後面', () => swap(0), { disabled: !i }), act('收起來', `收起${partName(q)}`, () => { stashPart(i); deco.sel = -1; keepHouse(); openDecor(); toast(q.k === 'crop' ? '收回背包了。' : '收起來了，隨時可以再擺。'); }), next));
 }
 function setHouseSize(size) { // 換大小：原地或旁邊放得下就直接換，放不下就另外選地方
@@ -1494,16 +1497,16 @@ function openDecor(tab) {
     rows.push(el('h2', { textContent: '大小' }), ...Object.entries(HOUSE.SIZES).map(([k, d]) => { const on = S.style.size === k, own = !d.cost || S.owned['size:' + k];
       return plain(d.name, `佔地 ${d.w} × ${d.h} 格${own || S.coins >= d.cost ? '' : `，還差 ${d.cost - S.coins} 島幣`}`, named(own ? button(on ? '使用中' : '換成這個', () => setHouseSize(k), { className: 'owned', disabled: on }) : button(`${d.cost} 島幣`, () => { setCoins(S.coins - d.cost); S.owned['size:' + k] = 1; save(); setHouseSize(k); }, { disabled: S.coins < d.cost }), `${d.name}，${on ? '使用中' : own ? '換成這個' : d.cost + ' 島幣'}`)); }));
     rows.push(el('h2', { textContent: '牆面' }), ...Object.entries(HOUSE.COLORS.wall.items).map(([k, d]) => { const key = 'wall:' + k, on = S.style.wall === k, own = !d.cost || S.owned[key], use = () => { S.style.wall = k; keepHouse(); openDecor(); }, sw = el('span', { className: 'swatch' }); sw.style.background = d.pal[2];
-      return plain(d.name, own || S.coins >= d.cost ? '' : `還差 ${d.cost - S.coins} 島幣`, named(own ? button(on ? '使用中' : '換上', use, { className: 'owned', disabled: on }) : button(`${d.cost} 島幣`, () => { setCoins(S.coins - d.cost); S.owned[key] = 1; use(); toast(`買了${d.name}！`); }, { disabled: S.coins < d.cost }), `${d.name}，${on ? '使用中' : own ? '換上' : d.cost + ' 島幣'}`), sw); }));
+      return plain(d.name, own ? '' : costText(d.need) + (S.coins >= d.cost ? '' : `，還差 ${d.cost - S.coins} 島幣`), named(own ? button(on ? '使用中' : '換上', use, { className: 'owned', disabled: on }) : button(`${d.cost} 島幣`, () => { if (S.coins < d.cost || !can(d.need)) return; setCoins(S.coins - d.cost); pay(d.need); S.owned[key] = 1; use(); toast(`買了${d.name}！`); }, { disabled: S.coins < d.cost || !can(d.need) }), `${d.name}，${on ? '使用中' : own ? '換上' : d.cost + ' 島幣'}`), sw); }));
     if (S.style.parts.length) rows.push(button('全部收起來', e => { const b = e.currentTarget; if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = '確定全部收起來？'; return; } while (S.style.parts.length) stashPart(0); deco.sel = -1; keepHouse(); openDecor(); toast('都收起來了，可以重新佈置。'); }, { className: 'wide owned' }));
   } else if (deco.tab === 'crop') {
     const put = (key, name, sub, take, q) => { const b = button('擺上去', () => { if (roomLeft()) { take(); addPart(q); } }); b.setAttribute('aria-label', `擺上${name}`); return row(key, name, sub, b); };
     const list = [...S.special.map((q, i) => put('m:' + q.m, MUT.name(q.m), MUT.kilos(q.m, q.g), () => S.special.splice(i, 1), { k: 'crop', m: q.m, g: q.g })), ...owned().map(k => put(k, `${ITEMS[k].name} × ${S.bag[k]}`, '', () => { if (!--S.bag[k]) delete S.bag[k]; }, { k: 'crop', i: k }))];
     rows.push(el('p', { textContent: '收成的作物也能擺在房子上，不會壞掉，收起來就回到背包。' }), ...(list.length ? list : [el('p', { textContent: '背包裡還沒有作物，先去收成吧。' })]));
   } else Object.entries(HOUSE.PARTS).filter(([, d]) => d.tab === deco.tab).forEach(([k, d]) => {
-    const n = S.decor[k] || 0, on = S.style.parts.filter(q => q.k === k).length, buy = named(button(`買 ${d.cost}$`, () => { if (S.coins < d.cost || !roomLeft()) return; setCoins(S.coins - d.cost); addPart({ k }); }, { disabled: S.coins < d.cost }), `買${d.name}，${d.cost} 島幣`);
+    const n = S.decor[k] || 0, on = S.style.parts.filter(q => q.k === k).length, buy = named(button(`買 ${d.cost}$`, () => { if (S.coins < d.cost || !can(d.need) || !roomLeft()) return; setCoins(S.coins - d.cost); pay(d.need); addPart({ k }); }, { disabled: S.coins < d.cost || !can(d.need) }), `買${d.name}，${d.cost} 島幣`);
     const put = named(button('擺上去', () => { if (!roomLeft()) return; if (!--S.decor[k]) delete S.decor[k]; addPart({ k }); }), `擺上${d.name}`), im = el('img', { src: HOUSE.icon(k, S.style), alt: '' });
-    rows.push(plain(d.name, [on ? `擺了 ${on} 個` : '', n ? `收著 ${n} 個` : '', !n && S.coins < d.cost ? `還差 ${d.cost - S.coins}$` : ''].filter(Boolean).join('，'), n ? el('div', { className: 'pair' }, put, Object.assign(buy, { className: 'owned' })) : buy, im));
+    rows.push(plain(d.name, [on ? `擺了 ${on} 個` : '', n ? `收著 ${n} 個` : '', costText(d.need), !n && S.coins < d.cost ? `還差 ${d.cost - S.coins}$` : ''].filter(Boolean).join('，'), n ? el('div', { className: 'pair' }, put, Object.assign(buy, { className: 'owned' })) : buy, im));
   });
   open('佈置小屋', el('div', { className: 'decor' }, el('div', { className: 'stage' }, cv), el('div', { id: 'decoTools' })), tabs, el('p', { textContent: `你有 ${S.coins}$（島幣）` }), ...rows); paintDecor(); decoTools(); sheet.scrollTop = top;
 }
@@ -1683,7 +1686,7 @@ function openHelp() {
   const p = textContent => el('p', { textContent });
   open('怎麼玩', p('點地面就會走過去，電腦也能用方向鍵和空白鍵，滾輪可以調整遠近。'),
     el('h2', { textContent: '手機和平板' }), p('左下角的搖桿可以控制走路，推得越多走得越快。走到東西旁邊，右下角的按鈕會變成「採收」「聊天」「砍樹」等，按下去就會做。點地面走路也可以。'), p('兩根手指可以縮放畫面。背包、合成、建造和地圖在動作按鈕上方的「選單」裡，點一下就會往上展開。成就、家人、玩法、聲音和畫面遠近在右上角的「設定」裡。'), ...(installed() ? [] : [button('怎麼加到主畫面', openInstall, { className: 'owned' })]),
-    el('h2', { textContent: '建造' }), p('按「建造」可以蓋小屋和農田。每塊農田要 10 個木頭和 5 個石頭。第一塊小農田不用付島幣，之後小的 500$、中的 1000$、大的 2000$。最多 8 塊，自己選地點，之後隨時能搬或拆除。點小屋可以買造型、顏色和裝飾，慢慢佈置。'),
+    el('h2', { textContent: '建造' }), p('按「建造」可以蓋小屋和農田。每塊農田要 10 個木頭和 5 個石頭。第一塊小農田不用付島幣，之後小的 500$、中的 1000$、大的 2000$。第 4 塊的島幣是 2 倍、材料是 10 倍，第 5 塊是 4 倍和 20 倍，越後面越貴。最多 8 塊，自己選地點，之後隨時能搬或拆除。點小屋可以買造型、顏色和裝飾，慢慢佈置。'),
     el('h2', { textContent: '種田' }), p('種子在園藝店買，買好後點空的田地播種。作物照真實時間長大，最快 15 分鐘，關掉遊戲也會繼續長。'),
     p('點作物會替整塊田澆水，一次維持 6 小時。小塊地要澆 3 秒，中塊地 5 秒，大塊地 10 秒，圓圈跑滿才算澆好，中途走開會停下來。土乾的時候也會長，但要花兩倍時間。走到作物旁邊，對到的那一格會有框線，上面顯示名稱和還要多久。採收一次收一格；按住動作按鈕（電腦是空白鍵）一邊走，可以一路採收。草莓、番茄等作物收成後會留在田裡繼續結果。'),
     el('h2', { textContent: '偷摘家人的作物' }), p('點家人的田，如果有成熟的作物，可以選「偷摘 1 株」。會隨機摘走那塊田裡的一株，整株的收成都歸你。每天可以偷每位家人 1 株，對方離線也可以，不過對方會收到通知。會一直結果的作物，被偷後會重新結果。'),
@@ -1698,8 +1701,8 @@ function openHelp() {
     p('有故事的七位村民每隔幾分鐘就會換一件事做：釣魚、種田、收集資源、看海、坐在椅子上發呆，或在島上散步。你也可以拜託他們，每位每天一次，半小時後會帶東西回來。'),
     el('h2', { textContent: '商店' }), p('點商店可以選買入、賣出或聊天。每間店的櫥窗裡都有一位店員，聊天時可以聽故事，也有每天一個的任務。'), p('農場中間的園藝店賣種子和樹苗，也收購一般作物。每 5 分鐘補貨一次，越稀有的種子越少出現，數量也越少。往東走是食物店，賣吃了有幫助的食物，也收購雞蛋、牛奶和魚。再旁邊是材料店，可以買賣木頭、羊毛等材料。'),
     el('h2', { textContent: '牧場' }), p('小鎮北邊是雞舍，西南邊是乳牛牧場，東邊是綿羊牧場。母雞偶爾會掉雞蛋，乳牛會掉牛奶，綿羊會掉羊毛，走過去就會撿起來。掉在地上約 10 分鐘就會消失，快消失時會閃爍。急著用的時候，食物店也有賣雞蛋和牛奶。'),
-    el('h2', { textContent: '釣魚' }), p('2 個羊毛可以合成 1 條繩子，再用 2 條繩子和 5 個木頭合成釣竿。走到水邊點一下水面就會拋竿，看到「！」時再點一下畫面。西邊長堤上的阿海可以教你，還會借你竿子練習。海裡和河裡的魚不一樣，有些晚上才有。'), p('一共有 30 種漁獲。海裡有礁岩、漩渦、海草和沈船，把竿子拋到那裡，釣到的魚都不一樣。地圖上看得到位置，「成就」的「魚類」會寫每種魚在哪裡。東南邊的漁港有漁市場，收購漁獲的價錢比食物店多兩成，每天還有一種收兩倍。'), p('在營火旁邊，有些漁獲可以做成特別的肥料：河豚讓作物變大，獅子魚帶來烈焰，電鰻帶來金和銀，安康魚帶來聖光。焗烤龍蝦、海鮮燉飯等料理，吃了之後作物比較容易突變。'),
-    el('h2', { textContent: '佈置小屋' }), p('點自己的小屋，再選「佈置小屋」。房子有大、中、小三種。屋頂、樓層、門窗、牆飾和院子裡的東西都可以買，買好後用手指或滑鼠拖到喜歡的位置，也能換顏色、換前後順序或收起來。收成的作物也能擺在房子上。'),
+    el('h2', { textContent: '釣魚' }), p('2 個羊毛可以合成 1 條繩子，再用 2 條繩子和 10 個木頭合成釣竿。走到水邊點一下水面就會拋竿，看到「！」時再點一下畫面。西邊長堤上的阿海可以教你，還會借你竿子練習。海裡和河裡的魚不一樣，有些晚上才有。'), p('一共有 30 種漁獲。海裡有礁岩、漩渦、海草和沈船，把竿子拋到那裡，釣到的魚都不一樣。地圖上看得到位置，「成就」的「魚類」會寫每種魚在哪裡。東南邊的漁港有漁市場，收購漁獲的價錢比食物店多兩成，每天還有一種收兩倍。'), p('在營火旁邊，有些漁獲可以做成特別的肥料：河豚讓作物變大，獅子魚帶來烈焰，電鰻帶來金和銀，安康魚帶來聖光。焗烤龍蝦、海鮮燉飯等料理，吃了之後作物比較容易突變。'),
+    el('h2', { textContent: '佈置小屋' }), p('點自己的小屋，再選「佈置小屋」。房子有大、中、小三種。屋頂、樓層、門窗、牆飾和院子裡的東西都可以買，要付島幣和材料，買好後用手指或滑鼠拖到喜歡的位置，也能換顏色、換前後順序或收起來。收成的作物也能擺在房子上。'),
     el('h2', { textContent: '擺攤' }), p('在「合成」做一個攤位，從背包點「使用」擺在島上，每人限 1 攤。點自己的攤位可以上架 6 份東西，自己訂價錢。家人點你的攤位就能買，你不在線上也會繼續賣。價錢不太高的話，每隔 20 到 40 分鐘也會有村民來買一份。'),
     el('h2', { textContent: '椅子和城堡' }), p('點島上的長椅就能坐下，走動就會站起來。東邊有一座城堡，廚房每天會用好價錢收一樣東西。'),
     el('h2', { textContent: '果樹' }), p('在園藝店買樹苗，再按「建造」選地點。果樹可以種在任何草地上，每棵要 3 × 3 格，最多 20 棵。種一次就能一直收成，也能搬移或收回。'),
