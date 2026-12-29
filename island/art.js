@@ -528,6 +528,9 @@ function ground(X, Y, N, { type, water, coast, bridges }) {
       } else if (k === 'S') { const [e, id, v] = cells(x, y, 9, 7, 11); col = e < .13 ? '#6f6258' : v < -.28 ? '#cdbfa8' : ['#a3968a', '#b1a392', '#978b84', '#baab95'][Math.floor(id * 4)]; }
       else if (k === 'C') { const [e, id, v] = cells(x, y, 12, 10, 21); col = e < .1 ? '#3d2a2b' : v < -.3 ? '#c99a56' : v < 0 ? '#a57840' : id > .5 ? '#87602f' : '#7a532d'; }
       else if (k === 'D' || k === 'A') { const h = hash(x, y, 7), m = noise(x / 10, y / 10, 8), A = k === 'A'; col = A && sd < .55 && sd >= .3 && mix(co, i, j) < 1 ? '#dcb469' : h > .965 ? (A ? '#cf9f55' : '#b97a34') : h < .02 ? '#fbe29a' : m > .62 ? (A ? '#f6d88f' : '#e9b75c') : A ? '#eec977' : '#dfa84e'; }
+      else if (k === 'E') { // 沙漠：風吹出來的沙紋
+        const w = Math.sin(y / 3.1 + Math.sin(x / 19) * 2.4 + noise(x / 24, y / 24, 18) * 9), m = noise(x / 22, y / 15, 19), h = hash(x, y, 20); col = h > .985 ? '#b9743a' : h < .012 ? '#ffe9b0' : w > .86 && m > .4 ? '#ffdc92' : w < -.9 && m > .4 ? '#d79a50' : m > .66 ? '#f3bf70' : m < .3 ? '#e2a65a' : '#ebb365';
+      }
       else { const m = noise(x / 13, y / 13, 9), h = hash(x, y, 10); col = h > .95 ? '#3a9130' : m > .6 ? '#5cb83a' : m < .3 ? '#43a035' : '#4fad37'; }
       put((j * n + i) * 4, col);
     }
@@ -544,7 +547,7 @@ function ground(X, Y, N, { type, water, coast, bridges }) {
       if (x < X - 4 || y < Y - 4 || x >= X + N + 4 || y >= Y + N + 4) continue;
       const k = at(x, y), v = hash(x, y, 34);
       if (k === 'G' && at(x, y + 2) === 'G') { const col = v < .66 ? '#2f8a30' : '#86d44a'; R(x, y, 1, 3, col); R(x - 2, y - 1, 1, 3, col); R(x + 2, y - 1, 1, 3, col); R(x - 1, y + 2, 3, 1, col); }
-      if (k === 'D' && v < .25) { R(x, y, 3, 2, '#a98c70'); R(x, y, 2, 1, '#dbc7a6'); }
+      if ((k === 'D' && v < .25) || (k === 'E' && v < .12)) { R(x, y, 3, 2, '#a98c70'); R(x, y, 2, 1, '#dbc7a6'); }
     }
     for (const [bx, by, bw, bh, upright] of bridges) {
       const x = bx * 16, y = by * 16, W2 = bw * 16, H2 = bh * 16;

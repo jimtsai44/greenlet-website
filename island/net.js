@@ -120,6 +120,8 @@ function send(type, d) {
   if (type === 'water') quiet(at(`mail/${d.to}/w${d.f}_${me()}`).set({ k: 'water', from: me(), name: d.name, n: d.f, t: now }));
   return true;
 }
+// 偷摘家人的作物：n 是第幾天，信的名字裡有日期，所以同一天只會有一封。用澆水那一種信來寄（n 從 1000 起），安全規則不用改
+const steal = (to, { day, f, i, c, name }) => at(`mail/${to}/w${day}_${me()}`).set({ k: 'water', from: me(), name, n: day, f, i, c, t: now });
 // 收下一封信：存檔和刪信同時成功，或同時失敗
 const take = id => at().update({ ['users/' + me() + '/save']: pack(on.data()), [`mail/${me()}/${id}`]: null });
 // 委託：扣錢後的存檔和委託同時寫進去
@@ -138,6 +140,6 @@ async function comeHome() { // 自己上線：有做到一半的委託就中止�
   const j = await read('jobs/' + me()); if (!j) return;
   try { if (ended(j)) await settle(me(), j); else { await at().update({ ['jobs/' + me()]: null, [`mail/${j.by}/${j.id}`]: { k: 'refund', from: me(), name: j.name, res: j.res, n: j.pay, t: now } }); on.stopped(j); } } catch (e) { /* 對方剛好先結算了 */ }
 }
-return { start, register, login, logout, join: async (name, family) => { await join(name, family); }, save, flush, send, take, shelve, claim, clear, hire, settle, ended, why, cleanCode, cleanName, newCode: () => random(8), serverNow, JOB, sid,
+return { start, register, login, logout, join: async (name, family) => { await join(name, family); }, save, flush, send, steal, take, shelve, claim, clear, hire, settle, ended, why, cleanCode, cleanName, newCode: () => random(8), serverNow, JOB, sid,
   get state() { return state; }, get gone() { return gone; }, get id() { return user && user.uid; }, get code() { return code; }, toLocal: t => t - offset };
 })();

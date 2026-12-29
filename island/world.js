@@ -2,7 +2,7 @@
 const WORLD = (() => {
 'use strict';
 const { hash, noise } = ART;
-const X0 = -38, Y0 = -70, W = 156, H = 150; // 整個世界，包含四周的海
+const X0 = -38, Y0 = -100, W = 184, H = 180; // 整個世界，包含四周的海
 const within = (x, y, [a, b, w, h]) => x >= a && y >= b && x < a + w && y < b + h;
 const index = (x, y) => (y - Y0) * W + (x - X0);
 const inWorld = (x, y) => x >= X0 && y >= Y0 && x < X0 + W && y < Y0 + H;
@@ -12,7 +12,7 @@ const eachTile = fn => { for (let y = Y0; y < Y0 + H; y++) for (let x = X0; x < 
 const OLD_TREES = [[24, 16], [27, 16], [30, 16], [24, 19], [27, 19], [30, 19]];
 const FARM = [0, -1, 37, 31];
 const STONE = [[4, 12, 32, 2], [7, 9, 2, 3], [21, 9, 2, 3], [27, 9, 2, 3], [21, 14, 2, 8], [22, 22, 1, 2], [8, 17, 2, 3], [9, 19, 3, 2],
-  [76, 42, 17, 9], [36, 10, 14, 2], [80, 6, 9, 3], [83, 9, 3, 3]]; // 商店街、城堡庭院
+  [76, 42, 17, 9], [36, 10, 14, 2], [14, 7, 5, 5], [13, 8, 7, 3], [80, 6, 9, 3], [83, 9, 3, 3]]; // 商店街、聖誕樹廣場、城堡庭院
 const DIRT = [[0, 23, 10, 7]];
 
 /* ---------- 海岸、河流、湖泊 ---------- */
@@ -25,34 +25,44 @@ function lineDist(x, y, pts) {
   return d;
 }
 const RIVER = [[-60, 15], [-20, 16], [-13, 14.5], [-7, 16.5], [-1, 15.5], [5, 15.3], [11, 16], [16, 18], [19.5, 21.5], [20.5, 25], [20.5, 34], [22.5, 40], [19, 47], [20, 80]];
-const LAKES = [[66, -2, 6, 4.5], [28, -30, 5.5, 4], [74, 27, 4, 3]];
+const LAKES = [[66, -2, 6, 4.5], [28, -30, 5.5, 4], [74, 27, 4, 3], [88, -44, 5.5, 3.6], [44, -54, 5, 3.4]]; // 第四個是沙漠綠洲
 // 東南邊伸進海裡的漁港半島，和原本的海岸接在一起
 function cape(x, y) {
   const dx = Math.abs(x - 84) / 15, dy = Math.abs(y - 41) / 9.5; if (dx > 2.8 || dy > 3.4) return -99;
   return (1 - (dx ** 2.4 + dy ** 2.4) ** (1 / 2.4)) * 9.5 + (noise(x / 6, y / 6, 75) - .5) * 4;
 }
+// 東北角：沙漠所在的大片陸地
+function corner(x, y) {
+  const dx = Math.abs(x - 96) / 33, dy = Math.abs(y + 47) / 28; if (dx > 1.8 || dy > 1.8) return -99;
+  return (1 - (dx ** 2.3 + dy ** 2.3) ** (1 / 2.3)) * 28 + (noise(x / 14, y / 14, 78) - .5) * 12 + (noise(x / 6, y / 6, 79) - .5) * 4;
+}
 // 離海岸的距離，負的在海裡。幾個不同頻率的波疊起來，形成自然的海灣和岬角
+const smooth = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
 function coast(x, y) {
-  const dx = (x - 38) / 57, dy = y / 52, a = Math.atan2(dy, dx), r = (Math.abs(dx) ** 2.2 + Math.abs(dy) ** 2.2) ** (1 / 2.2);
+  const dx = (x - 38) / (x > 38 ? 57 + 22 * smooth((26 - y) / 30) : 57), dy = y / (52 + 27 * smooth(-y / 26)), // 北邊和東邊的陸地比較寬
+     a = Math.atan2(dy, dx), r = (Math.abs(dx) ** 2.2 + Math.abs(dy) ** 2.2) ** (1 / 2.2);
   const edge = .95 + .06 * Math.sin(2 * a + .6) + .05 * Math.sin(3 * a + 1.9) + .045 * Math.sin(5 * a + .4) + .03 * Math.sin(8 * a + 2) + .02 * Math.sin(13 * a + 1);
-  return Math.max(cape(x, y), (edge - r) * 52 + (noise(x / 17, y / 17, 70) - .5) * 17 + (noise(x / 8, y / 8, 71) - .5) * 6 + (noise(x / 4, y / 4, 72) - .5) * 1.6);
+  return Math.max(cape(x, y), corner(x, y), (edge - r) * 52 + (noise(x / 17, y / 17, 70) - .5) * 17 + (noise(x / 8, y / 8, 71) - .5) * 6 + (noise(x / 4, y / 4, 72) - .5) * 1.6);
 }
 function waterEdge(x, y, sea = coast(x, y)) { // 離任何水岸的距離
   let d = Math.min(sea, lineDist(x, y, RIVER) - 1.15);
   for (const [lx, ly, rx, ry] of LAKES) if (Math.abs(x - lx) < 12 && Math.abs(y - ly) < 10) d = Math.min(d, (Math.hypot((x - lx) / rx, (y - ly) / ry) - 1) * ry + (noise(x / 3, y / 3, 73) - .5) * 1.4);
   return d;
 }
+// 東北角的沙漠：大於 0 就是，邊緣彎彎曲曲
+const desert = (x, y) => 1 - Math.hypot((x - 97) / 40, (y + 49) / 33) + (noise(x / 9, y / 9, 76) - .5) * .34 + (noise(x / 3, y / 3, 77) - .5) * .08;
 const ROADS = [
   [[4, 13], [-4, 11], [-10, 10.8], [-40, 11]],
-  [[-4, 11], [-5, 3], [0, -5], [12, -9], [20, -18], [17, -30], [19, -38], [19, -70]],
-  [[34, 13], [40, 12], [50, 15], [60, 10], [72, 13], [110, 13]],
-  [[50, 15], [52, 2], [60, -12], [58, -28], [66, -60]],
+  [[-4, 11], [-5, 3], [0, -5], [12, -9], [20, -18], [17, -30], [19, -38], [19, -100]],
+  [[34, 13], [40, 12], [50, 15], [60, 10], [72, 13], [145, 13]],
+  [[50, 15], [52, 2], [60, -12], [58, -28], [60, -40], [58, -54], [56, -100]],
   [[22.8, 24], [23, 30], [30, 34], [42, 33], [52, 40], [54, 70]],
   [[83, 13], [83.5, 22], [82, 30], [83, 37], [83, 43]], // 往漁港
+  [[60, -40], [70, -39], [79, -37], [88, -37], [99, -39], [108, -32], [107, -18], [99, -5], [97, 13]], // 穿過沙漠，再回到城堡
   [[11.5, 26], [11.5, 31], [6, 36], [4, 43], [4, 70]],
 ];
 const roadDist = (x, y) => Math.min(...ROADS.map(r => lineDist(x, y, r)));
-const CLIFFS = [[2, 38, 3], [38, 45, 2], [45, 49, 1], [40, 47, -20], [47, 55, -21], [66, 72, 18], [72, 79, 19], [-6, 1, -22], [1, 9, -23]]; // [x起, x迄, y]，高 2 格
+const CLIFFS = [[2, 38, 3], [38, 45, 2], [45, 49, 1], [40, 47, -20], [47, 55, -21], [66, 72, 18], [72, 79, 19], [-6, 1, -22], [1, 9, -23], [72, 80, -57], [80, 85, -58], [113, 121, -44], [28, 37, -61]]; // [x起, x迄, y]，高 2 格
 
 /* ---------- 每一格的資料 ---------- */
 const COAST = new Float32Array(W * H), EDGE = new Float32Array(W * H), TYPE = new Array(W * H);
@@ -60,7 +70,7 @@ eachTile((x, y, i) => {
   const cx = x + .5, cy = y + .5, sea = COAST[i] = coast(cx, cy), edge = EDGE[i] = sea < -6 ? sea : waterEdge(cx, cy, sea);
   TYPE[i] = CLIFFS.some(c => x >= c[0] && x < c[1] && y >= c[2] && y < c[2] + 2) && edge > 1.5 ? 'C'
     : STONE.some(r => within(x, y, r)) ? 'S' : DIRT.some(r => within(x, y, r)) ? 'D'
-    : sea < 1.8 + noise(x / 6, y / 6, 74) * 2.6 ? 'A' : roadDist(cx, cy) < .95 ? 'D' : 'G';
+    : sea < 1.8 + noise(x / 6, y / 6, 74) * 2.6 ? 'A' : roadDist(cx, cy) < .95 ? 'D' : desert(cx, cy) > 0 ? 'E' : 'G';
 });
 const at = (arr, x, y, none) => inWorld(x, y) ? arr[index(x, y)] : none;
 const tileType = (x, y) => at(TYPE, x, y, 'A');
@@ -94,11 +104,20 @@ for (const [x, y] of [[81.5, 43], [92.5, 43.5], [76.5, 48], [87.5, 49]]) put(P.l
 const KINDS = ['oak', 'deep', 'oak', 'pine', 'lime', 'pink'];
 for (let i = 0; i < 34; i++) for (let r = 0; r < 2; r++) put(ART.tree(KINDS[Math.floor(hash(i, r, 1) * 5.6)], i % 3), 2.6 + i * 1.02 + r * .5, 1.6 + r * 1.2, true, true);
 for (let y = 5.9, i = 0; y < 29; y += 1.25, i++) if (y < 10.8 || y > 15.4) put(ART.tree(KINDS[Math.floor(hash(i, 9, 2) * 6)], i % 3), 35 + (i % 2) * .5, y, false, true);
-[['pink', 10.5, 7], ['oak', 3.5, 11], ['pink', 19.5, 7], ['deep', 14.5, 15.7], ['pine', 18.5, 17], ['pink', 17.5, 16], ['lime', 4.5, 18.6], ['pine', 32.5, 18], ['pink', 32.5, 22], ['oak', 32.5, 26],
+[['pink', 10.5, 7], ['oak', 3.5, 11], ['deep', 14.5, 15.7], ['pine', 18.5, 17], ['pink', 17.5, 16], ['lime', 4.5, 18.6], ['pine', 32.5, 18], ['pink', 32.5, 22], ['oak', 32.5, 26],
   ['deep', 25.5, 29], ['pink', 28.5, 28.8], ['oak', 13.5, 28.8], ['pink', 15.5, 28.6], ['pine', 17.5, 28], ['oak', 31.5, 29], ['pine', 2.5, 15]].forEach(([k, x, y], i) => grow(ART.tree(k, i % 3), x, y, true, true));
-[['lamp', 6.2, 12], ['lamp', 10.5, 12], ['lamp', 19.6, 12], ['lamp', 25.5, 12], ['lamp', 31.5, 12], ['lamp', 10.6, 18.7], ['lamp', 23.4, 15], ['lamp', 23.3, 21],
+[['lamp', 6.2, 12], ['lamp', 11.5, 12], ['lamp', 20.5, 12], ['lamp', 25.5, 12], ['lamp', 31.5, 12], ['lamp', 10.6, 18.7], ['lamp', 23.4, 15], ['lamp', 23.3, 21],
   ['barrel', 25.4, 9.4], ['hay', 9.5, 24], ['hay', 3.6, 24], ['bush', 11.5, 14.9], ['bush', 24.5, 11], ['bush', 30.5, 11], ['bush', 13.5, 19]].forEach(([k, x, y]) => put(P[k], x, y, true));
-[['rock', 12.5, 15.4], ['rock', 26.5, 28], ['rock', 15.5, 6], ['ore', 12.5, 6], ['ore', 18.5, 6]].forEach(([k, x, y]) => grow(P[k], x, y, true));
+[['rock', 12.5, 15.4], ['rock', 26.5, 28], ['rock', 16.5, 20], ['ore', 11.5, 5], ['ore', 29.5, 17]].forEach(([k, x, y]) => grow(P[k], x, y, true));
+// 聖誕樹廣場：樹在正中間，禮物圍著樹，四個角是拐杖糖和花圃，兩邊有雪人和長椅
+const XMAS = [16.5, 10]; put(TOWN.xmas, ...XMAS, false, true); block(15, 9, 3, 1); block(16, 8, 1, 1);
+[[14.6, 10.1, 0], [18.4, 10.1, 1], [15.4, 10.7, 2], [17.7, 10.75, 3]].forEach(([x, y, i]) => put(TOWN.gift[i], x, y, true));
+put(TOWN.candy, 13.4, 8, true); put(TOWN.candy, 19.6, 8, true); put(TOWN.snowman, 13.5, 9.6, true);
+[[13.5, 7], [19.5, 7]].forEach(([x, y]) => put(P.bush, x, y, true));
+for (let i = 0; i < 6; i++) [13.3, 19.2].forEach(x => put(P[['flowerP', 'flowerW', 'flowerY'][i % 3]], x + (i % 2) * .45, 11.25 + Math.floor(i / 2) * .3));
+// 沙漠：金字塔、岩石拱門和綠洲旁的棕櫚樹
+const PYRAMID = [104, -49], ARCH = [77, -46]; put(TOWN.pyramid, ...PYRAMID, false, true); block(100, -52, 8, 3); put(TOWN.arch, ...ARCH, false, true); block(74, -47, 2, 1); block(78, -47, 2, 1);
+[[81.4, -45], [82.2, -42], [85, -40], [91.5, -39.9], [94.6, -42.4], [94.8, -45.6], [91, -48.6], [84.5, -48.4]].forEach(([x, y], i) => { if (at(EDGE, Math.floor(x), Math.ceil(y) - 1) > .4) put(ART.palm(i % 2), x, y, true, true); });
 // 三座牧場的圍欄，gates 是出入口
 function pen([x, y, w, h], gates) {
   const post = (img, i, j) => { if (!blocked[index(i, j)] && !gates.some(g => g[0] === i && g[1] === j)) put(img, i + .5, j + 1, true); };
@@ -111,7 +130,7 @@ for (const [x, y] of [[36.5, 10], [42.9, 10], [49.6, 10], [80.5, 9], [88.5, 9], 
 for (const [x, y] of [[78.5, 7], [90.5, 7], [79.5, 9], [89.5, 9]]) put(P.bush, x, y, true);
 [[78, 11], [87, 11]].forEach(([bx, by]) => { for (let i = 0; i < 12; i++) put(P[['flowerP', 'flowerY', 'flowerB'][Math.floor(i / 4)]], bx + .5 + i % 4, by + Math.floor(i / 4) * .8); }); // 城堡前的花圃
 // 沿路的路燈
-ROADS.forEach(r => { for (let i = 1; i < r.length; i++) { const x = Math.floor(r[i][0]) + 2, y = Math.floor(r[i][1]); if (inWorld(x, y) && !within(x, y, FARM) && at(COAST, x, y) > 2 && at(EDGE, x, y) > 1 && tileType(x, y) === 'G') put(P.lamp, x + .5, y + 1, true); } });
+ROADS.forEach(r => { for (let i = 1; i < r.length; i++) { const x = Math.floor(r[i][0]) + 2, y = Math.floor(r[i][1]); if (inWorld(x, y) && !within(x, y, FARM) && at(COAST, x, y) > 2 && at(EDGE, x, y) > 1 && 'GE'.includes(tileType(x, y))) put(P.lamp, x + .5, y + 1, true); } });
 
 // 燈塔：在西邊碼頭附近的沙灘上，佔 3×2 格
 const LIGHT = (() => {
@@ -124,7 +143,7 @@ const LIGHT = (() => {
 })();
 // 長椅：每個地點附近找一塊四周都空著的地方，一張可以坐兩個人
 const BENCHES = [];
-for (const [bx, by] of [[13, 11], [16, 11], [42, 11], [49, 9], [80, 8], [87, 8], [13, 28], [50, 21], [18, -4], [-10, 9], [63, 4], [70, 4], [58, -4], [26, -24], [32, -25], [14, -8], [20, -38], [94, 10], [98, 15], [6, 40], [1, 42], [58, 30], [74, 32], [30, 36], [60, -26], [72, -14], [LIGHT[0] + 4, LIGHT[1] + 3], [0, 9]]) {
+for (const [bx, by] of [[11, 10], [84, -39], [92, -38], [104, -22], [48, -50], [42, 11], [49, 9], [80, 8], [87, 8], [13, 28], [50, 21], [18, -4], [-10, 9], [63, 4], [70, 4], [58, -4], [26, -24], [32, -25], [14, -8], [20, -38], [94, 10], [98, 15], [6, 40], [1, 42], [58, 30], [74, 32], [30, 36], [60, -26], [72, -14], [LIGHT[0] + 4, LIGHT[1] + 3], [0, 9]]) {
   let best = null, bd = 9;
   for (let y = by - 8; y <= by + 8; y++) for (let x = bx - 8; x <= bx + 8; x++) {
     const d = Math.hypot(x - bx, y - by); if (d >= bd) continue; let ok = true;
@@ -133,11 +152,17 @@ for (const [bx, by] of [[13, 11], [16, 11], [42, 11], [49, 9], [80, 8], [87, 8],
   }
   if (best && !BENCHES.some(b => Math.abs(b[0] - best[0]) < 3 && Math.abs(b[1] - best[1]) < 2)) { BENCHES.push(best); block(best[0], best[1], 2, 1); DECOR.push({ img: P.bench, x: best[0] + 1, y: best[1] + 1, tile: index(...best) }); }
 }
-const KEEP = [[71, 33, 27, 18], [LIGHT[0] - 1, LIGHT[1] - 1, 5, 5], [35, 5, 16, 6], [76, -1, 17, 11], [81, 9, 7, 4], [36, 14, 14, 14], [18, -15, 15, 14], [-3, 21, 14, 11], [24, 21, 8, 5], [77, 9, 5, 5], [86, 9, 6, 5], [21, -44, 8, 6], ...GARDENS.map(([x, y, w, h]) => [x - 1, y - 1, w + 2, h + 2]), ...BENCHES.map(([x, y]) => [x, y, 2, 3])];
+const KEEP = [[12, 3, 9, 9], [98, -55, 12, 8], [73, -51, 9, 6], [82, -49, 13, 11], [71, 33, 27, 18], [LIGHT[0] - 1, LIGHT[1] - 1, 5, 5], [35, 5, 16, 6], [76, -1, 17, 11], [81, 9, 7, 4], [36, 14, 14, 14], [18, -15, 15, 14], [-3, 21, 14, 11], [24, 21, 8, 5], [77, 9, 5, 5], [86, 9, 6, 5], [21, -44, 8, 6], ...GARDENS.map(([x, y, w, h]) => [x - 1, y - 1, w + 2, h + 2]), ...BENCHES.map(([x, y]) => [x, y, 2, 3])];
 const nearLight = (x, y) => KEEP.some(r => within(x, y, r)); // 這些地方不長樹和花
 // 農場外的野地：森林密度由雜訊決定，不同區域有不同樹種
 for (let gy = Y0; gy < Y0 + H - 2; gy += 2) for (let gx = X0; gx < X0 + W - 2; gx += 2) {
   const x = gx + .5 + hash(gx, gy, 80), y = gy + 1 + hash(gx, gy, 81), tx = Math.floor(x), ty = Math.ceil(y) - 1, i = index(tx, ty), q = hash(gx, gy, 82);
+  if (TYPE[i] === 'E' && EDGE[i] > 1.2 && !blocked[i] && !wild[i] && roadDist(x, y) > 1.7 && !nearLight(tx, ty)) { // 沙漠：仙人掌、紅岩、枯草和礦石
+    const many = noise(x / 9, y / 9, 87), v = Math.floor(q * 97) % 3;
+    if (q < (many > .5 ? .2 : .08)) grow(TOWN.saguaro[v], x, y, true); else if (q < .27) grow(TOWN.barrel, x, y, true); else if (q < .34) grow(TOWN.dry, x, y, true); else if (q < .385) grow(TOWN.mesa[v % 2], x, y, true); else if (q < .4) grow(TOWN.skull, x, y, true);
+    else if (q > .965) grow(P.ore, x, y, true); else if (q > .94) grow(P.rock, x, y, true); else if (q > .9) grow(P.sandpile, x, y);
+    continue;
+  }
   if (within(tx, ty, FARM) || TYPE[i] !== 'G' || EDGE[i] < 1.2 || (blocked[i] || wild[i]) || onBridge(tx, ty) || roadDist(x, y) < 1.9 || nearLight(tx, ty)) continue;
   const dense = noise(x / 13, y / 13, 83), area = noise(x / 22, y / 22, 84), v = Math.floor(q * 97) % 3;
   if (q < (dense > .54 ? .66 : dense > .4 ? .2 : .06)) {
@@ -168,8 +193,8 @@ const inLot = (x, y) => inWorld(x, y) && !!lots[index(x, y)];
 const cleared = o => o.wild && lots[o.tile];
 const walkable = (x, y) => { if (!inWorld(x, y)) return false; const i = index(x, y); return !blocked[i] && !solid[i] && (!wild[i] || !!lots[i]) && (onBridge(x, y) || (TYPE[i] !== 'C' && EDGE[i] > .3)); };
 // 這格能不能蓋。yard 是前院，可以蓋在石板路上
-const BEHIND = [[71, 33, 27, 18], [77, -7, 15, 13], [36, 4, 14, 6], [36, 14, 14, 14], [19, -15, 14, 14], [-2, 21, 13, 11], [24, 21, 8, 5], ...GARDENS.map(([x, y, w, h]) => [x - 1, y - 1, w + 2, h + 2])]; // 城堡和店的後面會被擋住，牧場要留給動物，都不能蓋房子或農田
-const buildable = (x, y, yard) => { if (!inWorld(x, y) || BEHIND.some(r => within(x, y, r))) return false; const i = index(x, y); return !blocked[i] && !onBridge(x, y) && EDGE[i] > .9 && (TYPE[i] === 'G' || (yard && TYPE[i] === 'S')); };
+const BEHIND = [[12, 3, 9, 9], [98, -55, 12, 8], [73, -51, 9, 6], [71, 33, 27, 18], [77, -7, 15, 13], [36, 4, 14, 6], [36, 14, 14, 14], [19, -15, 14, 14], [-2, 21, 13, 11], [24, 21, 8, 5], ...GARDENS.map(([x, y, w, h]) => [x - 1, y - 1, w + 2, h + 2])]; // 城堡和店的後面會被擋住，牧場要留給動物，都不能蓋房子或農田
+const buildable = (x, y, yard) => { if (!inWorld(x, y) || BEHIND.some(r => within(x, y, r))) return false; const i = index(x, y); return !blocked[i] && !onBridge(x, y) && EDGE[i] > .9 && (TYPE[i] === 'G' || TYPE[i] === 'E' || (yard && TYPE[i] === 'S')); };
 // 小擺設：草地、泥土、沙灘和石板上都可以
 const placeable = (x, y) => { if (!inWorld(x, y) || GARDENS.some(r => within(x, y, r))) return false; const i = index(x, y); return !blocked[i] && !onBridge(x, y) && EDGE[i] > .5 && TYPE[i] !== 'C'; };
 function reach() { // 從廣場出發走得到的格子
@@ -181,8 +206,9 @@ function reach() { // 從廣場出發走得到的格子
 /* ---------- 海中地形：礁岩、漩渦、海草、沈船。放在走得到的岸邊或碼頭附近，竿子才搆得到 ---------- */
 const SIZE = { reef: 3, whirl: 2.8, grass: 3, wreck: 3 };
 const near = (x, y, r) => { for (let i = 0; i < 16; i++) { const a = x + Math.cos(i * Math.PI / 8) * r, b = y + Math.sin(i * Math.PI / 8) * r; if (coast(a, b) > .9 && walkable(Math.floor(a), Math.floor(b))) return true; } return false; }; // 附近有沒有可以站的岸
-const SEABED = [['reef', -15, 0], ['grass', -14, 24], ['wreck', -18, -14], ['reef', -20, -36], ['grass', 2, -50], ['whirl', 19, -59.6], ['reef', 36, -42], ['wreck', 52, -44], ['grass', 78, -34],
-  ['reef', 86, -14], ['grass', 101, 2], ['wreck', 94, 25], ['reef', 94, 55], ['grass', 72, 48], ['wreck', 55, 49], ['reef', 45, 60], ['grass', 24, 55], ['wreck', 12, 51], ['reef', -12, 41]].map(([k, tx, ty], seed) => {
+const PIER_N = BRIDGES[BRIDGES.length - 1][1];
+const SEABED = [['reef', -15, 0], ['grass', -14, 24], ['wreck', -18, -18], ['reef', -20, -44], ['grass', -8, -74], ['whirl', 19, PIER_N - 3.6], ['reef', 40, -68], ['wreck', 62, -76], ['grass', 92, -80],
+  ['reef', 128, -56], ['wreck', 130, -30], ['grass', 122, -12], ['reef', 114, 16], ['wreck', 96, 26], ['reef', 94, 55], ['grass', 72, 48], ['wreck', 55, 49], ['reef', 45, 60], ['grass', 24, 55], ['wreck', 12, 51], ['reef', -12, 41]].map(([k, tx, ty], seed) => {
   let best = [tx, ty], bd = 1e9; if (k !== 'whirl') for (let y = ty - 14; y <= ty + 14; y += .5) for (let x = tx - 14; x <= tx + 14; x += .5) { // 找離岸剛好的地方，避開碼頭
     const d = Math.hypot(x - tx, y - ty), sea = d < bd ? coast(x, y) : 0; if (sea > -2.4 || sea < -4.6 || !near(x, y, SIZE[k] + 1.6) || BRIDGES.some(b => x > b[0] - 3.4 && x < b[0] + b[2] + 3.4 && y > b[1] - 2.6 && y < b[1] + b[3] + 3)) continue; bd = d; best = [x, y]; }
   return { k, x: best[0], y: best[1], r: SIZE[k], seed };
@@ -206,9 +232,10 @@ function drawGround(c, ox, oy, w, h) {
 }
 function map() { // 小地圖，1 格 1 像素
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
-  const g = cv.getContext('2d'), col = { G: '#57ad3c', A: '#f0d083', D: '#d29a4a', S: '#a89a8c', C: '#7a532d' };
+  const g = cv.getContext('2d'), col = { G: '#57ad3c', A: '#f0d083', D: '#d29a4a', S: '#a89a8c', C: '#7a532d', E: '#efb25e' };
   eachTile((x, y, i) => { g.fillStyle = onBridge(x, y) ? '#8a4a20' : COAST[i] < -5 ? '#3270c2' : COAST[i] < 0 ? '#4a9fdc' : EDGE[i] < 0 ? '#4a9fdc' : col[TYPE[i]]; g.fillRect(x - X0, y - Y0, 1, 1); });
   DECOR.forEach(o => { if (o.tree && !cleared(o)) { g.fillStyle = '#2b7a34'; g.fillRect(Math.floor(o.x) - X0, Math.floor(o.y) - 1 - Y0, 1, 1); } });
+  for (let i = 0; i < 9; i++) { g.fillStyle = '#c98a3a'; g.fillRect(Math.round(PYRAMID[0] - i / 2) - X0, PYRAMID[1] - 9 + i - Y0, i + 1, 1); } g.fillStyle = '#0f7a3a'; for (let i = 0; i < 6; i++) g.fillRect(Math.round(XMAS[0] - .5 - i / 2) - X0, XMAS[1] - 6 + i - Y0, i + 1, 1); g.fillStyle = '#ffe03a'; g.fillRect(16 - X0, XMAS[1] - 7 - Y0, 1, 2);
   g.fillStyle = '#ffffff'; g.fillRect(LIGHT[0] - X0, LIGHT[1] - 4 - Y0, 3, 6); g.fillStyle = '#d9483e'; g.fillRect(LIGHT[0] - X0, LIGHT[1] - 2 - Y0, 3, 2);
   SEABED.forEach(z => { g.fillStyle = { reef: '#ff9a8a', whirl: '#ffffff', grass: '#2f9a78', wreck: '#6a4a3a' }[z.k]; g.fillRect(Math.round(z.x - 1.5) - X0, Math.round(z.y - 1) - Y0, 3, 2); });
   VILLAGE.forEach(([x, y]) => { g.fillStyle = '#4288b4'; g.fillRect(Math.round(x - 1.5) - X0, Math.ceil(y) - 2 - Y0, 3, 2); });
@@ -217,5 +244,5 @@ function map() { // 小地圖，1 格 1 像素
   return cv;
 }
 const PIERS = BRIDGES.slice(-4);
-return { SEABED, zoneAt, BOATS, FISHERY, FOOD, MATS, CASTLE, COWS, SHEEP, HENS, GARDENS, CAMP, BENCHES, X0, Y0, W, H, PIERS, setLots, inLot, cleared, buildable, placeable, LIGHT, reach, OLD_TREES, DECOR, LAMPS, COAST, EDGE, TYPE, within, index, inWorld, at, coast, tileType, onBridge, walkable, drawGround, map };
+return { XMAS, desert, SEABED, zoneAt, BOATS, FISHERY, FOOD, MATS, CASTLE, COWS, SHEEP, HENS, GARDENS, CAMP, BENCHES, X0, Y0, W, H, PIERS, setLots, inLot, cleared, buildable, placeable, LIGHT, reach, OLD_TREES, DECOR, LAMPS, COAST, EDGE, TYPE, within, index, inWorld, at, coast, tileType, onBridge, walkable, drawGround, map };
 })();
