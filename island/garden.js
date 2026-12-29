@@ -193,10 +193,11 @@ function nature(k, id, list, part, boost = 1) { // 過了一小段生長時間�
 }
 const weigh = id => { const { s } = parse(id), [a, b] = s ? SIZE[s].w : [.85, 1.2]; return Math.round((a + Math.random() * (b - a)) * 100) / 100; };
 const name = id => { const all = [...traits(id).map(t => TRAITS[t].name), ALL[parse(id).k].name]; return EN ? all.map((s, i) => i ? s.toLowerCase() : s).join(' ') : all.join(''); };
-// 價錢 = 一株的賣價 × 重量倍率的平方 × 形狀倍率 × 其他突變加起來的倍率。迷你的反過來，越輕越值錢
+const times = id => 2 ** Math.max(0, traits(id).length - 1); // 突變越多越值錢：第 2 種開始，每多一種就翻一倍
+// 價錢 = 一株的賣價 × 重量倍率的平方 × 形狀倍率 × 其他突變加起來的倍率 × 翻倍。迷你的反過來，越輕越值錢
 function value(id, w) {
   const { k, s, c, f, m, g } = parse(id), d = ALL[k], size = s === 'mini' ? 1 / w : w * w, more = [c, m, ...g].filter(Boolean).reduce((a, t) => a + TRAITS[t].x - 1, 1);
-  return Math.max(1, Math.round(d.price * d.n * size * more * (f ? SHAPE[f].x : 1)));
+  return Math.max(1, Math.round(d.price * d.n * size * more * (f ? SHAPE[f].x : 1) * times(id)));
 }
 const kilos = (id, w) => { const n = STD[parse(id).k] * w; return n < 1 ? L`${Math.max(1, Math.round(n * 1000))} 公克` : L`${n.toFixed(1)} 公斤`; };
 
@@ -258,5 +259,5 @@ const pic = id => keep('p' + id, () => { const { k, s, c, f, m, g } = parse(id);
 const icon = id => keep('i' + id, () => { const { k, c, f, m, g } = parse(id); return magic(tint(shaped(k, f), c, m), g).toDataURL(); });
 const plant = (id, stage) => keep('c' + id + stage, () => { const { k, s, c, m, g } = parse(id); return magic(zoom(tint(ART.crop(k, Math.min(3, stage)), c, m), stage < 2 ? 1 : s === 'mini' ? .75 : s ? 1.25 : 1), stage < 4 ? g : []); });
 const fruit = id => keep('f' + id, () => { const im = pic(id), { s } = parse(id); return zoom(im, Math.min(1, ({ mini: 10, giant: 21, titan: 25 }[s] || 16) / Math.max(im.width, im.height))); }); // 掛在樹上或植株上的突變果實
-return { fruit, FEW, RARITY, RESTOCK, CROPS, TREES, block, stock, DROP, INHERIT, FACTORS, RATE, TONIC, ELDER, LUCKY, FAST, NEAR, SIZE, COLOR, SHAPE, METAL, MAGIC, TRAITS, TYPES, LIST, has, parse, fix, traits, types, typeOf, only, add, nature, roll, weigh, name, value, kilos, pic, icon, plant, PAL };
+return { fruit, FEW, RARITY, RESTOCK, CROPS, TREES, block, stock, DROP, INHERIT, FACTORS, RATE, TONIC, ELDER, LUCKY, FAST, NEAR, SIZE, COLOR, SHAPE, METAL, MAGIC, TRAITS, TYPES, LIST, has, parse, fix, traits, types, typeOf, only, add, nature, roll, weigh, name, value, times, kilos, pic, icon, plant, PAL };
 })();

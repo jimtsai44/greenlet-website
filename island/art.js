@@ -437,6 +437,7 @@ const FURRY = {
   squirrel: [['#5a2c1a', '#8a4a26', '#b56a35', '#e09a5a'], '#5fa04a', '#ffe8c4'], panda: [['#a9a4b0', '#dcd8da', '#faf8f2', '#ffffff'], '#ef8a3a', '#ffffff'], raccoon: [['#4a4752', '#6f6c7a', '#9a97a4', '#c8c5ce'], '#4f8fc0', '#eeeae6'],
   mole: [['#3a3240', '#574b5c', '#776a7c', '#9a8c9c'], '#4f9a45', '#e8cdb8'], dog: [['#8a5a24', '#bd8436', '#e2ab55', '#ffd48a'], '#a8323a', '#fff4e0'], otter: [['#4a3020', '#6d4a30', '#946844', '#bd9166'], '#2f7f8a', '#f0dcc0'], walrus: [['#5a3a34', '#85584a', '#ae7c68', '#d0a48c'], '#28406c', '#f0d8c4'], penguin: [['#1c2438', '#323e5a', '#4c5c80', '#7c8cac'], '#e0607c', '#ffffff'], seal: [['#6a7488', '#949eb0', '#bcc6d2', '#e8eef2'], '#2f9aa8', '#ffffff'],
   tiger: [['#a85a14', '#d97f1c', '#f7a634', '#ffd070'], '#3a68c8', '#fff4e0'],
+  arctic: [['#8fa6bc', '#c6d8e6', '#eef6fb', '#ffffff'], '#d9485a', '#ffffff'], polar: [['#a8a294', '#d8d2c2', '#f6f2e6', '#ffffff'], '#eef4f8', '#fffaf0'],
 };
 const beast = (kind, left, frame) => memo(`b${kind}${left}${frame}`, () => {
   if (left) return flip(beast(kind, false, frame));
@@ -448,9 +449,9 @@ const beast = (kind, left, frame) => memo(`b${kind}${left}${frame}`, () => {
     const [p, shirt, belly] = FURRY[kind], sd = tone(shirt, .72), o = f;
     R(7, 23, 3, 4 - f, p[1]); R(12, 23, 3, 3 + f, p[1]); R(6, 16 + o, 10, 8, shirt); R(6, 16 + o, 2, 7, tone(shirt, 1.2)); R(6, 23 + o, 10, 1, sd); R(4, 17 + o, 2, 5, sd); R(16, 17 + o, 2, 5, sd); R(4, 21 + o, 2, 2, p[2]); R(16, 21 + o, 2, 2, p[2]);
     if (kind === 'rabbit') for (const x of [7, 12]) { R(x, 1 + o, 3, 8, p[2]); R(x + 1, 2 + o, 1, 6, '#f7a9b8'); }
-    if (kind === 'cat' || kind === 'fox' || kind === 'dog') for (const x of [5, 13]) for (let i = 0; i < 5; i++) { R(x + 2 - i / 2, 2 + i + o, 1 + i, 1, p[kind === 'fox' && i < 2 ? 0 : 2]); if (i > 2) R(x + 2, 2 + i + o, 1, 1, '#f7a9b8'); }
-    if (kind === 'bear') for (const x of [6, 16]) { ball(x, 5 + o, 2.4, 2.4, p); R(x, 5 + o, 1, 1, belly); }
-    if (kind === 'fox' || kind === 'cat') line(4, 23, 1, 17 + o, p[1], 2);
+    if (kind === 'cat' || kind === 'fox' || kind === 'dog' || kind === 'arctic') for (const x of [5, 13]) for (let i = 0; i < 5; i++) { R(x + 2 - i / 2, 2 + i + o, 1 + i, 1, p[(kind === 'fox' || kind === 'arctic') && i < 2 ? 0 : 2]); if (i > 2) R(x + 2, 2 + i + o, 1, 1, '#f7a9b8'); }
+    if (kind === 'bear' || kind === 'polar') for (const x of [6, 16]) { ball(x, 5 + o, 2.4, 2.4, p); R(x, 5 + o, 1, 1, belly); }
+    if (kind === 'fox' || kind === 'cat' || kind === 'arctic') line(4, 23, 1, 17 + o, p[1], 2);
     if (kind === 'squirrel') { ball(3, 16 + o, 3, 6, p); for (const x of [6, 14]) { R(x, 4 + o, 3, 4, p[2]); R(x + 1, 2 + o, 1, 3, p[1]); } }
     if (kind === 'panda') for (const x of [5, 16]) ball(x, 5 + o, 2.4, 2.4, ['#1f1a24', '#2f2934', '#453d4c']);
     if (kind === 'raccoon') for (const x of [6, 16]) { ball(x, 5 + o, 2.2, 2.6, p); R(x, 5 + o, 1, 2, belly); }
@@ -470,6 +471,8 @@ const beast = (kind, left, frame) => memo(`b${kind}${left}${frame}`, () => {
     if (kind === 'dog') { R(5, 4 + o, 13, 4, '#9fb6c8'); R(6, 3 + o, 11, 2, '#e2eef5'); R(5, 7 + o, 13, 1, '#6a8199'); R(10, 0 + o, 3, 3, '#d9363a'); } // 守門員的頭盔
     if (kind === 'otter') { R(3, 6 + o, 17, 2, '#5a7a4a'); R(6, 3 + o, 11, 4, '#7f9f62'); R(14, 4 + o, 2, 2, '#e2433b'); } // 釣魚帽
     if (kind === 'tiger') { R(5, 7 + o, 13, 2, '#e2433b'); for (const [x, y] of [[5, 10], [5, 12], [16, 10]]) R(x, y + o, 2, 1, p[0]); R(9, 17 + o, 5, 4, '#fff'); R(11, 18 + o, 1, 2, INK); } // 頭帶和號碼布
+    if (kind === 'arctic') { R(5, 15 + o, 12, 3, '#d9485a'); R(5, 15 + o, 12, 1, '#ff8a90'); R(6, 18 + o, 3, 4, '#b8323f'); R(6, 21 + o, 3, 1, '#fff'); } // 圍巾
+    if (kind === 'polar') { R(7, 9 + o, 5, 4, '#2c6f98'); R(13, 9 + o, 5, 4, '#2c6f98'); R(8, 10 + o, 3, 2, '#c8f0ff'); R(14, 10 + o, 3, 2, '#c8f0ff'); R(9, 10 + o, 1, 2, INK); R(15, 10 + o, 1, 2, INK); R(12, 10 + o, 1, 1, '#2c6f98'); R(10, 17 + o, 2, 7, '#4f9ac8'); R(7, 19 + o, 2, 3, '#3f7fdc'); } // 護目鏡和實驗袍
   }, INK);
   if (kind === 'human') return sprite(22, 30, () => { g.drawImage(person({ shirt: 1, hair: 4, skin: 1 }, 'right', f), 2, 1 - TOP); R(10, 12 + f, 6, 3, '#8a3a1c'); R(5, 5 + f, 11, 2, '#e8dcc0'); R(4, 6 + f, 2, 4, '#c9b98e'); R(7, 15 + f, 4, 2, '#e8dcc0'); }, INK);
   if (kind === 'chicken') return sprite(18, 18, () => { R(7, 14, 1, 3 - f, '#e08a2c'); R(10, 14, 1, 2 + f, '#e08a2c'); ball(8, 10, 5.4, 4.4, ['#b9a9a4', '#e8dfd2', '#fffaf0', '#fff']); R(2, 6, 3, 4, '#e8dfd2'); ball(12, 6, 2.8, 3, ['#d8cfc6', '#fffaf0', '#fff']); R(15, 6, 2, 1, '#f0a02c'); R(11, 1, 3, 2, '#d93a3a'); R(14, 8, 1, 2, '#d93a3a'); R(13, 5, 1, 1, INK); }, INK);
@@ -570,5 +573,5 @@ function ground(X, Y, N, { type, water, coast, bridges, snow = () => -1 }) {
   });
 }
 const shadowOf = (rx, ry) => memo(`sh${rx}${ry}`, () => sprite(rx * 2 + 3, ry * 2 + 3, () => shade(rx + 1, ry + 1, rx, ry)));
-return { hash, noise, tools: { sprite, flip, R, blob, ball, line, planks, roof, shingle, pane, foliage, tone, BARK, PLANK, GREEN, LIME }, palm, tree, fruitTree, produce, crop, soil, plotBase, barn, foodShop, matShop, fishShop, shed, coop, castle, sitting, greenhouse, silo, stall, props, LOOK, person, beast, bust, tent, fire, ground, shadowOf, SHIRTS, HAIRS, SKINS };
+return { hash, noise, tools: { sprite, flip, R, blob, ball, line, planks, roof, shingle, pane, foliage, tone, BARK, PLANK, GREEN, LIME }, palm, tree, fruitTree, produce, crop, soil, plotBase, barn, shopFront, foodShop, matShop, fishShop, shed, coop, castle, sitting, greenhouse, silo, stall, props, LOOK, person, beast, bust, tent, fire, ground, shadowOf, SHIRTS, HAIRS, SKINS };
 })();

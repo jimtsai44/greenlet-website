@@ -12,7 +12,7 @@ const eachTile = fn => { for (let y = Y0; y < Y0 + H; y++) for (let x = X0; x < 
 const OLD_TREES = [[24, 16], [27, 16], [30, 16], [24, 19], [27, 19], [30, 19]];
 const FARM = [0, -1, 37, 31];
 const STONE = [[4, 12, 32, 2], [7, 9, 2, 3], [21, 9, 2, 3], [27, 9, 2, 3], [21, 14, 2, 8], [22, 22, 1, 2], [8, 17, 2, 3], [9, 19, 3, 2],
-  [76, 42, 17, 9], [36, 10, 14, 2], [14, 7, 5, 5], [13, 8, 7, 3], [80, 6, 9, 3], [83, 9, 3, 3]]; // 商店街、聖誕樹廣場、城堡庭院
+  [76, 42, 17, 9], [36, 10, 14, 2], [14, 7, 5, 5], [13, 8, 7, 3], [80, 6, 9, 3], [83, 9, 3, 3], [-4, -69, 14, 5]]; // 商店街、聖誕樹廣場、城堡庭院、雪村廣場
 const DIRT = [[0, 23, 10, 7]];
 
 /* ---------- 海岸、河流、湖泊 ---------- */
@@ -99,6 +99,8 @@ const blocked = new Uint8Array(W * H), wild = new Uint8Array(W * H), DECOR = [],
 const block = (x, y, w = 1, h = 1) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) blocked[index(x + i, y + j)] = 1; };
 block(20, 5, 5, 4); block(26, 5, 8, 4); block(3, 19, 5, 4); block(34, 5, 2, 6); block(34, 15, 2, 14);
 block(87, 39, 5, 3); block(37, 7, 5, 3); block(44, 7, 5, 3); block(78, 1, 13, 5); block(38, 16, 4, 3); block(21, -13, 4, 3); block(20, -76, 3, 2); // 食物店、材料店、城堡、羊舍、雞舍
+const SNOWSHOP = [-.5, -69], COLDLAB = [6.5, -69], SNOWTOWN = [[-7.5, -70, 0], [12.5, -67, 1], [-6.5, -60, 3], [0, -58.5, 1], [6.5, -58, 2]]; // 雪村的兩間店和房子
+block(-3, -72, 5, 3); block(4, -72, 5, 3);
 const FOOD = [39.5, 10], MATS = [46.5, 10], CASTLE = [84.5, 6], FISHERY = [89.5, 42], VILLAGE = [[74.5, 42, 0], [78.5, 41.5, 1], [76.5, 37, 2], [87, 36.5, 3], [91.5, 36, 0], [95, 40.5, 2]], COWS = [0, 23, 10, 7], SHEEP = [38, 19, 10, 7], HENS = [21, -10, 10, 7], GARDENS = [[25, 22, 6, 3], [40, 28, 6, 3], [48, 28, 6, 3], [50, 17, 6, 3]], CAMP = [20, -76]; // 前三個是門口，後三個是牧場圍欄裡面
 // x 是中心、y 是底部；solid 表示所在的格子不能走，tree 表示擋到角色時變半透明
 function put(img, x, y, solid, tree) { DECOR.push({ img, x, y, tree, tile: index(Math.floor(x), Math.ceil(y) - 1) }); if (solid) block(Math.floor(x), Math.ceil(y) - 1); }
@@ -131,6 +133,12 @@ const PYRAMID = [104, -49], ARCH = [77, -46]; put(TOWN.pyramid, ...PYRAMID, fals
 // 雪地高原：冰屋、冰晶和雪人
 const IGLOO = [-17, -73]; put(TOWN.igloo, ...IGLOO, false, true); block(-20, -75, 6, 2);
 [[-20.8, -72.4, 0], [-13.2, -72.6, 1], [-31.5, -70, 1], [-20.5, -65, 0]].forEach(([x, y, i]) => put(TOWN.crystal[i], x, y, true)); put(TOWN.snowman, -13.5, -70.3, true);
+// 雪村：園藝店、寒帶作物研究所和五間小屋
+put(TOWN.snowShop, ...SNOWSHOP); put(TOWN.coldLab, ...COLDLAB);
+SNOWTOWN.forEach(([x, y, i], n) => { put(TOWN.cottage(PORT.house[i], n + 6), x, y); block(Math.round(x - 1.5), Math.ceil(y) - 2, 3, 2); });
+for (const [x, y] of [[-3.5, -68], [3, -68], [9.5, -68], [3.5, -60.5], [9.5, -59]]) put(P.lamp, x, y, true);
+[[-9.8, -68.7, 0], [10.8, -69.6, 1], [3.5, -57.6, 0]].forEach(([x, y, i]) => put(TOWN.crystal[i], x, y, true)); put(TOWN.snowman, 8.5, -64.3, true); put(P.barrel, 2.6, -69.6, true);
+[[-10.5, -71, 0], [14.6, -69.4, 1], [-3.4, -58.4, 2], [10.5, -61.5, 0], [-9.5, -59.4, 1]].forEach(([x, y, v]) => put(TOWN.pine[v], x, y, true, true));
 // 三座牧場的圍欄，gates 是出入口
 function pen([x, y, w, h], gates) {
   const post = (img, i, j) => { if (!blocked[index(i, j)] && !gates.some(g => g[0] === i && g[1] === j)) put(img, i + .5, j + 1, true); };
@@ -156,7 +164,7 @@ const LIGHT = (() => {
 })();
 // 長椅：每個地點附近找一塊四周都空著的地方，一張可以坐兩個人
 const BENCHES = [];
-for (const [bx, by] of [[11, 10], [84, -39], [92, -38], [104, -22], [48, -50], [42, 11], [49, 9], [80, 8], [87, 8], [13, 28], [50, 21], [18, -4], [-10, 9], [63, 4], [70, 4], [58, -4], [26, -24], [32, -25], [14, -8], [20, -38], [94, 10], [98, 15], [6, 40], [1, 42], [58, 30], [74, 32], [30, 36], [60, -26], [72, -14], [LIGHT[0] + 4, LIGHT[1] + 3], [0, 9], [-21, -67], [-6, -70]]) {
+for (const [bx, by] of [[11, 10], [84, -39], [92, -38], [104, -22], [48, -50], [42, 11], [49, 9], [80, 8], [87, 8], [13, 28], [50, 21], [18, -4], [-10, 9], [63, 4], [70, 4], [58, -4], [26, -24], [32, -25], [14, -8], [20, -38], [94, 10], [98, 15], [6, 40], [1, 42], [58, 30], [74, 32], [30, 36], [60, -26], [72, -14], [LIGHT[0] + 4, LIGHT[1] + 3], [0, 9], [-21, -67], [1, -66]]) {
   let best = null, bd = 9;
   for (let y = by - 8; y <= by + 8; y++) for (let x = bx - 8; x <= bx + 8; x++) {
     const d = Math.hypot(x - bx, y - by); if (d >= bd) continue; let ok = true;
@@ -165,7 +173,7 @@ for (const [bx, by] of [[11, 10], [84, -39], [92, -38], [104, -22], [48, -50], [
   }
   if (best && !BENCHES.some(b => Math.abs(b[0] - best[0]) < 3 && Math.abs(b[1] - best[1]) < 2)) { BENCHES.push(best); block(best[0], best[1], 2, 1); DECOR.push({ img: P.bench, x: best[0] + 1, y: best[1] + 1, tile: index(...best) }); }
 }
-const KEEP = [[-22, -77, 11, 9], [12, 3, 9, 9], [98, -55, 12, 8], [73, -51, 9, 6], [82, -49, 13, 11], [71, 33, 27, 18], [LIGHT[0] - 1, LIGHT[1] - 1, 5, 5], [35, 5, 16, 6], [76, -1, 17, 11], [81, 9, 7, 4], [36, 14, 14, 14], [18, -15, 15, 14], [-3, 21, 14, 11], [24, 21, 8, 5], [77, 9, 5, 5], [86, 9, 6, 5], [19, -77, 8, 7], ...GARDENS.map(([x, y, w, h]) => [x - 1, y - 1, w + 2, h + 2]), ...BENCHES.map(([x, y]) => [x, y, 2, 3])];
+const KEEP = [[-22, -77, 11, 9], [-11, -76, 27, 20], [12, 3, 9, 9], [98, -55, 12, 8], [73, -51, 9, 6], [82, -49, 13, 11], [71, 33, 27, 18], [LIGHT[0] - 1, LIGHT[1] - 1, 5, 5], [35, 5, 16, 6], [76, -1, 17, 11], [81, 9, 7, 4], [36, 14, 14, 14], [18, -15, 15, 14], [-3, 21, 14, 11], [24, 21, 8, 5], [77, 9, 5, 5], [86, 9, 6, 5], [19, -77, 8, 7], ...GARDENS.map(([x, y, w, h]) => [x - 1, y - 1, w + 2, h + 2]), ...BENCHES.map(([x, y]) => [x, y, 2, 3])];
 const nearLight = (x, y) => KEEP.some(r => within(x, y, r)); // 這些地方不長樹和花
 // 農場外的野地：森林密度由雜訊決定，不同區域有不同樹種
 for (let gy = Y0; gy < Y0 + H - 2; gy += 2) for (let gx = X0; gx < X0 + W - 2; gx += 2) {
@@ -211,7 +219,7 @@ const inLot = (x, y) => inWorld(x, y) && !!lots[index(x, y)];
 const cleared = o => o.wild && lots[o.tile];
 const walkable = (x, y) => { if (!inWorld(x, y)) return false; const i = index(x, y); return !blocked[i] && !solid[i] && (!wild[i] || !!lots[i]) && (onBridge(x, y) || (TYPE[i] !== 'C' && EDGE[i] > .3)); };
 // 這格能不能蓋。yard 是前院，可以蓋在石板路上
-const BEHIND = [[-21, -77, 8, 5], [12, 3, 9, 9], [98, -55, 12, 8], [73, -51, 9, 6], [71, 33, 27, 18], [77, -7, 15, 13], [36, 4, 14, 6], [36, 14, 14, 14], [19, -15, 14, 14], [-2, 21, 13, 11], [24, 21, 8, 5], ...GARDENS.map(([x, y, w, h]) => [x - 1, y - 1, w + 2, h + 2])]; // 城堡和店的後面會被擋住，牧場要留給動物，都不能蓋房子或農田
+const BEHIND = [[-21, -77, 8, 5], [-11, -75, 27, 19], [12, 3, 9, 9], [98, -55, 12, 8], [73, -51, 9, 6], [71, 33, 27, 18], [77, -7, 15, 13], [36, 4, 14, 6], [36, 14, 14, 14], [19, -15, 14, 14], [-2, 21, 13, 11], [24, 21, 8, 5], ...GARDENS.map(([x, y, w, h]) => [x - 1, y - 1, w + 2, h + 2])]; // 城堡和店的後面會被擋住，牧場要留給動物，都不能蓋房子或農田
 const buildable = (x, y, yard) => { if (!inWorld(x, y) || BEHIND.some(r => within(x, y, r))) return false; const i = index(x, y); return !blocked[i] && !onBridge(x, y) && EDGE[i] > .9 && (TYPE[i] === 'G' || TYPE[i] === 'E' || TYPE[i] === 'N' || (yard && TYPE[i] === 'S')); };
 // 小擺設：草地、泥土、沙灘和石板上都可以
 const placeable = (x, y) => { if (!inWorld(x, y) || GARDENS.some(r => within(x, y, r))) return false; const i = index(x, y); return !blocked[i] && !onBridge(x, y) && EDGE[i] > .5 && TYPE[i] !== 'C'; };
@@ -256,12 +264,12 @@ function map() { // 小地圖，1 格 1 像素
   for (let i = 0; i < 9; i++) { g.fillStyle = '#c98a3a'; g.fillRect(Math.round(PYRAMID[0] - i / 2) - X0, PYRAMID[1] - 9 + i - Y0, i + 1, 1); } g.fillStyle = '#0f7a3a'; for (let i = 0; i < 6; i++) g.fillRect(Math.round(XMAS[0] - .5 - i / 2) - X0, XMAS[1] - 6 + i - Y0, i + 1, 1); g.fillStyle = '#ffe03a'; g.fillRect(16 - X0, XMAS[1] - 7 - Y0, 1, 2);
   g.fillStyle = '#ffffff'; g.fillRect(LIGHT[0] - X0, LIGHT[1] - 4 - Y0, 3, 6); g.fillStyle = '#d9483e'; g.fillRect(LIGHT[0] - X0, LIGHT[1] - 2 - Y0, 3, 2);
   SEABED.forEach(z => { g.fillStyle = { reef: '#ff9a8a', whirl: '#ffffff', grass: '#2f9a78', wreck: '#6a4a3a' }[z.k]; g.fillRect(Math.round(z.x - 1.5) - X0, Math.round(z.y - 1) - Y0, 3, 2); });
-  VILLAGE.forEach(([x, y]) => { g.fillStyle = '#4288b4'; g.fillRect(Math.round(x - 1.5) - X0, Math.ceil(y) - 2 - Y0, 3, 2); });
-  for (const [q, w, h, col] of [[[87, 39], 5, 3, '#1fb0b8'], [[78, 1], 13, 5, '#8f8c9e'], [[80, -1], 9, 2, '#33509a'], [[37, 7], 5, 3, '#ef8a3a'], [[44, 7], 5, 3, '#4f8fc0'], [[38, 19], 10, 7, '#c9e08e'], [[38, 16], 4, 3, '#b8402f'], [[21, -10], 10, 7, '#f3dc8a'], [[21, -13], 4, 3, '#33689a'], [[20, 5], 5, 4, '#7ce0e8'], [[25, 22], 6, 3, '#8a5a35']]) { g.fillStyle = col; g.fillRect(q[0] - X0, q[1] - Y0, w, h); }
+  [...VILLAGE, ...SNOWTOWN].forEach(([x, y]) => { g.fillStyle = '#4288b4'; g.fillRect(Math.round(x - 1.5) - X0, Math.ceil(y) - 2 - Y0, 3, 2); });
+  for (const [q, w, h, col] of [[[87, 39], 5, 3, '#1fb0b8'], [[-3, -72], 5, 3, '#3f9a63'], [[4, -72], 5, 3, '#7a6ad8'], [[78, 1], 13, 5, '#8f8c9e'], [[80, -1], 9, 2, '#33509a'], [[37, 7], 5, 3, '#ef8a3a'], [[44, 7], 5, 3, '#4f8fc0'], [[38, 19], 10, 7, '#c9e08e'], [[38, 16], 4, 3, '#b8402f'], [[21, -10], 10, 7, '#f3dc8a'], [[21, -13], 4, 3, '#33689a'], [[20, 5], 5, 4, '#7ce0e8'], [[25, 22], 6, 3, '#8a5a35']]) { g.fillStyle = col; g.fillRect(q[0] - X0, q[1] - Y0, w, h); }
   g.fillStyle = '#c0392b'; g.fillRect(3 - X0, 20 - Y0, 5, 3); g.fillStyle = '#fff'; g.fillRect(26 - X0, 6 - Y0, 5, 3);
   return cv;
 }
 const PIERS = BRIDGES.slice(-4);
 const cold = (x, y) => at(COLD, Math.floor(x), Math.floor(y), 0) === 1;
-return { cold, IGLOO, XMAS, desert, SEABED, zoneAt, BOATS, FISHERY, FOOD, MATS, CASTLE, COWS, SHEEP, HENS, GARDENS, CAMP, BENCHES, X0, Y0, W, H, PIERS, setLots, inLot, cleared, buildable, placeable, LIGHT, reach, OLD_TREES, DECOR, LAMPS, COAST, EDGE, TYPE, within, index, inWorld, at, coast, tileType, onBridge, walkable, drawGround, map };
+return { cold, SNOWSHOP, COLDLAB, IGLOO, XMAS, desert, SEABED, zoneAt, BOATS, FISHERY, FOOD, MATS, CASTLE, COWS, SHEEP, HENS, GARDENS, CAMP, BENCHES, X0, Y0, W, H, PIERS, setLots, inLot, cleared, buildable, placeable, LIGHT, reach, OLD_TREES, DECOR, LAMPS, COAST, EDGE, TYPE, within, index, inWorld, at, coast, tileType, onBridge, walkable, drawGround, map };
 })();

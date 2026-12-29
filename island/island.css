@@ -84,8 +84,10 @@ p { margin: 6px 0 12px; line-height: 1.65; }
 .choices { display: grid; gap: 10px; margin-top: 14px; }
 .choices button { min-height: 54px; }
 .tabs { display: flex; gap: 8px; margin-bottom: 8px; padding-top: 6px; }
-.tabs button { flex: 1; background: #f0b25c; box-shadow: inset 0 3px 0 #ffd58a, inset 0 -3px 0 #c57a30; color: var(--ink); }
-.tabs button[aria-pressed=true] { background: var(--green); box-shadow: inset 0 3px 0 #75b548, inset 0 -3px 0 #2a581f; color: #fff; }
+.tabs button { flex: 1; }
+.picks { margin-bottom: 14px; }
+.tabs button, .picks button { background: #f0b25c; box-shadow: inset 0 3px 0 #ffd58a, inset 0 -3px 0 #c57a30; color: var(--ink); }
+.tabs button[aria-pressed=true], .picks button[aria-pressed=true] { background: var(--green); box-shadow: inset 0 3px 0 #75b548, inset 0 -3px 0 #2a581f; color: #fff; }
 .rare { display: inline-block; padding: 1px 8px; font-size: 14px; color: #fff; vertical-align: 2px; }
 .row small.stock { display: block; color: var(--ink); font-weight: 700; }
 .sold img { opacity: .45; }

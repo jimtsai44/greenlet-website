@@ -98,7 +98,7 @@ function clean(d) { // 只留下真的有的東西（存檔和別人傳來的資
   const s = { v: 2, size: own(SIZES, d.size) ? d.size : 's', wall: own(COLORS.wall.items, d.wall) ? d.wall : 'wood', parts: [] };
   (Array.isArray(d.parts) ? d.parts : []).slice(0, MAX).forEach(q => {
     if (!q || typeof q !== 'object' || !Number.isFinite(q.x) || !Number.isFinite(q.y)) return; let o = null;
-    if (q.k === 'crop') { if (typeof q.m === 'string') { if (GARDEN.parse(q.m) && q.g >= .1 && q.g <= 5) o = { k: 'crop', m: GARDEN.fix(q.m), g: q.g }; } else if (typeof q.i === 'string' && (own(GARDEN.CROPS, q.i) || own(GARDEN.TREES, q.i))) o = { k: 'crop', i: q.i }; }
+    if (q.k === 'crop') { if (typeof q.m === 'string') { if (GARDEN.parse(q.m) && q.g >= .1 && q.g <= 5) o = { k: 'crop', m: GARDEN.fix(q.m), g: q.g, ...(typeof q.b === 'string' && q.b ? { b: q.b.slice(0, 10) } : {}) }; } else if (typeof q.i === 'string' && (own(GARDEN.CROPS, q.i) || own(GARDEN.TREES, q.i))) o = { k: 'crop', i: q.i }; }
     else if (typeof q.k === 'string' && own(PARTS, q.k)) { const t = PARTS[q.k].tint; o = { k: q.k, ...(t ? { c: own(COLORS[t].items, q.c) ? q.c : FIRST[t] } : {}) }; }
     if (o) s.parts.push(hold(Object.assign(o, { x: q.x, y: q.y }), s));
   });
