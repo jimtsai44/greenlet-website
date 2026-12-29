@@ -56,6 +56,9 @@ const RECIPES = {
     lantern:  { name: L('玻璃燈'), cost: { glass: 1, ingot: 1 }, light: 2.8 },
     well:     { name: L('水井'), cost: { stone: 24, plank: 3 }, w: 2 },
     chime:    { name: L('金屬風鈴架'), cost: { ingot: 2, plank: 1, icecrystal: 2 } },
+    romestand: { name: L('羅馬柱展示台'), cost: { stone: 30, sand: 10 }, stand: true, note: L('可以放 1 顆作物，走近會顯示名字和是誰種的') },
+    totemstand: { name: L('圖騰柱展示台'), cost: { wood: 40, plank: 3 }, stand: true, note: L('可以放 1 顆作物，走近會顯示名字和是誰種的') },
+    eaststand: { name: L('東洋風展示台'), cost: { plank: 7, wool: 2 }, stand: true, note: L('可以放 1 顆作物，走近會顯示名字和是誰種的') },
     statue:   { name: L('石像'), cost: { stone: 40, ingot: 1 } },
   } },
 };
@@ -89,6 +92,7 @@ const flowerbed = (seed, flower) => sprite(32, 24, () => { // 花圃：石頭圍
   for (let x = 1; x < 30; x += 5) { R(x, 19, 4, 4, ROCK[2]); R(x, 19, 4, 1, ROCK[3]); R(x, 22, 4, 1, ROCK[0]); R(x + 4, 20, 1, 3, ROCK[0]); }
 }, INK);
 const PICS = {
+  ...Object.fromEntries(['romestand', 'totemstand', 'eaststand'].map(k => [k, ROOM.pic({ k, r: 0 })])),
   wall: sprite(16, 24, () => { // 左右不描邊，排在一起才會連起來
     R(0, 1, 16, 23, ROCK[0]); R(0, 0, 16, 1, INK); R(0, 23, 16, 1, INK); R(0, 1, 16, 5, ROCK[2]); R(0, 1, 16, 2, ROCK[3]); R(7, 1, 1, 5, ROCK[1]); R(15, 1, 1, 5, ROCK[1]);
     for (const [y, xs] of [[7, [[0, 7], [8, 7]]], [12, [[0, 3], [4, 7], [12, 4]]], [17, [[0, 7], [8, 7]]]]) for (const [x, w] of xs) { R(x, y, w, 4, ROCK[2]); R(x, y, w, 1, ROCK[3]); R(x, y + 3, w, 1, ROCK[1]); }
