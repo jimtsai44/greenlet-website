@@ -1,7 +1,7 @@
 (() => {
 'use strict';
 /* 剛更新的幾分鐘，瀏覽器可能拿到舊網頁配新程式，遊戲會停在一片藍色。版本不一樣就重新拿一次最新的。每次更新要和 index.html 的 ?v= 一起改 */
-const BUILD = '28';
+const BUILD = '29';
 if ((/[?&]v=(\d+)/.exec((document.currentScript || {}).src || '') || [])[1] !== BUILD || typeof ROOM === 'undefined') {
   let again = false; try { again = sessionStorage.getItem('island-fresh') !== BUILD; sessionStorage.setItem('island-fresh', BUILD); } catch (e) { again = false; }
   if (again) { location.replace(`${location.pathname}?fresh=${Date.now()}`); return; }
@@ -2277,7 +2277,7 @@ function openSet() { // 右上角的設定：平常比較少用的功能
   const item = (text, act) => button(text, act, { className: 'owned' }), prize = Object.values(TABS).flat().some(winnable), deeds = item('成就', () => openDeeds()); if (prize) { deeds.classList.add('dot'); deeds.setAttribute('aria-label', '成就，有獎勵可以領'); }
   const far = item('拉遠', () => { setZoom(zoom - 1); ends(); }), near = item('拉近', () => { setZoom(zoom + 1); ends(); }), ends = () => { far.disabled = zoomEnds[0]; near.disabled = zoomEnds[1]; }; ends();
   open('設定', el('div', { className: 'grid two' }, deeds, item(USER ? '家人' : '登入', () => openNet()), item('玩法', openHelp), item(SFX.silent() ? '聲音：關' : '聲音', openSound), item('加到主畫面', openInstall), ...(oldSave() && behind(S, oldSave()) ? [item('找回舊進度', openOld)] : [])),
-    el('p', { textContent: `島上現在是${CLOCK.night() ? '晚上' : '白天'}，再 ${duration(CLOCK.left())}${CLOCK.night() ? '天亮' : '天黑'}。` }), el('h2', { textContent: '畫面遠近' }), el('div', { className: 'grid two' }, far, near));
+    el('p', { textContent: `島上現在是${CLOCK.night() ? '晚上' : '白天'}，再 ${duration(CLOCK.left())}${CLOCK.night() ? '天亮' : '天黑'}。` }), el('h2', { textContent: '畫面遠近' }), el('div', { className: 'grid two' }, far, near), el('p', { textContent: `版本 ${BUILD}${trouble ? `。畫面出了一點問題，請截圖回報：${trouble}` : ''}` }));
 }
 /* 選單在動作按鈕上方，點了往上展開 */
 const menu = $('menu'), menuBtn = $('btnMenu');
@@ -2367,7 +2367,7 @@ function draw(t) {
   S.trees.concat(...[...friends.values()].map(f => f.trees)).filter(near).forEach(p => {
     const x = p.x + 1, y = p.y + 1; things.push([y + .9, () => { shadow(x + .5, y + .85, treeStage(p) * 4 + 3, treeStage(p) + 2); stampTree(ART.fruitTree(treeStage(p), ripe(p, p.wet) ? p.k : null, p.k), x + .5, y + 1); if (treeStage(p) > 1) hang(p, ripe(p, p.wet), x + .5, y + .1, [[-.7, 0], [.65, -.05], [0, -1.1]]); }]);
   });
-  things.sort((a, b) => a[0] - b[0]).forEach(o => o[1]()); if (me.work && me.work.done) drops2(me.work, t);
+  things.sort((a, b) => a[0] - b[0]).forEach(o => { try { o[1](); } catch (e) { oops(e); c.globalAlpha = 1; } }); if (me.work && me.work.done) drops2(me.work, t);
   drawRain(t); drawBolt(t); const spot2 = !build && !sheet.open && !me.fish && !me.work && aim && aim.plot, tag = !build && !sheet.open && !me.fish && !me.work && aim && (aim.tree ? [aim.tree, aim.tree.wet, aim.tree.x + 1, aim.tree.y + 1] : spot2 && [spot2[0].plots[spot2[1]], spot2[0].wet, ...plotAt(spot2[0], spot2[1])]);
   if (spot2) { const [x, y] = plotAt(spot2[0], spot2[1]), a = x * 16 - ox, b = y * 16 - oy; c.fillStyle = '#fff6c9'; for (const [i, j] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { c.fillRect(a + i * 11, b + j * 15, 5, 1); c.fillRect(a + i * 15, b + j * 11, 1, 5); } } // 對到哪一格
   if (build) { // 建造預覽：綠色可以蓋，紅色不行
@@ -2424,20 +2424,24 @@ function draw(t) {
   }
   drawFloats(t); if (t - outAt < 420 && !calm) { main.fillStyle = `rgba(20,14,20,${1 - (t - outAt) / 420})`; main.fillRect(0, 0, vw, vh); }
 }
-let last = performance.now();
-function frame(t) {
+let last = performance.now(), trouble = ''; // trouble：畫面出過什麼錯，顯示在設定裡
+function oops(e) { if (trouble) return; trouble = `${e && e.message} ${((e && e.stack || '').match(/(\w+\.js)[^:]*:(\d+)/) || []).slice(1).join(':')}`.slice(0, 160); console.error(e); }
+function frame(t) { // 就算這一格出錯，下一格還是要繼續畫，不然整個島會停在一片藍色
+  requestAnimationFrame(frame); try { tick(t); } catch (e) { oops(e); main.globalCompositeOperation = 'source-over'; main.globalAlpha = c.globalAlpha = 1; }
+}
+function tick(t) {
   const dt = Math.min(50, Math.max(0, t - last)); last = t;
   update(dt);
   const k = calm ? 1 : Math.min(1, dt * .005), hw = vw / scale / 2, hh = vh / scale / 2;
   const keep = (v, half, from, size) => half * 2 > size ? from + size / 2 : Math.max(from + half, Math.min(from + size - half, v)); // 鏡頭不超出地圖
-  if (inside) { roomCam(k, hw, hh, keep); updateFriends(dt, t); draw(t); return requestAnimationFrame(frame); }
+  if (inside) { roomCam(k, hw, hh, keep); updateFriends(dt, t); return draw(t); }
   // 靠近海邊時，鏡頭往海的方向移一些，才看得到海裡的動物
   const at = build ? { x: build.x + build.w / 2, y: build.y + build.h / 2 } : me.fish ? { x: (me.x + me.fish.x) / 2, y: (me.y + me.fish.y) / 2 + .6 } : me;
   const shore = build || me.fish ? 0 : Math.max(0, Math.min(1, (6 - coast(me.x, me.y)) / 4)), gx = coast(me.x + 3, me.y) - coast(me.x - 3, me.y), gy = coast(me.x, me.y + 3) - coast(me.x, me.y - 3), g = Math.hypot(gx, gy) || 1;
   cam.x += (keep(at.x - gx / g * shore * hw * .55, hw, X0, W) - cam.x) * k; cam.y += (keep(at.y - gy / g * shore * hh * .45, hh, Y0, H) - cam.y) * k;
   updateFriends(dt, t); if (!sheet.open && !build) ambient(dt);
   if (!sheet.open) { SEA.update(dt, me, cam, hw, hh); NIGHT.update(dt, me, cam, hw, hh, sky.v > .3); }
-  draw(t); requestAnimationFrame(frame);
+  draw(t);
 }
 (function settleOld() { // 地圖加了新建築：剛好蓋在上面的舊房子和農田移到最近的空地，擺設收回背包
   let moved = false;

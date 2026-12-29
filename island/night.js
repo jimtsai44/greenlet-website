@@ -76,7 +76,7 @@ function draw(things, view, t, me, { stamp, part, alpha, shadow, calm, gone }) {
   const [x1, y1, x2, y2] = view;
   bats.forEach(b => things.push([b.y + 60, () => { shadow(b.x, b.y + 2.6, 4, 1); stamp(bat[calm ? 1 : [0, 1, 2, 1][Math.floor(t / 70 + b.seed) % 4]][b.dir < 0 ? 1 : 0], b.x, b.y); }]));
   if (!night()) return;
-  trees.forEach(o => { if (o.x < x1 - 2 || o.x > x2 + 2 || o.y < y1 - 1 || o.y > y2 + 9 || !owlIn(o) || gone(o)) return; const [x, y] = owlAt(o), near = Math.hypot(me.x - x, me.y - y) < 6, k = Math.floor(t / 1000 + o.x * 7); things.push([o.y + .01, () => stamp(owl[!calm && t % 4100 < 160 ? 1 : near ? 0 : [0, 2, 0, 1][Math.floor(k / 3) % 4]][(near ? me.x < x : k % 12 > 6) ? 1 : 0], x, y)]); });
+  trees.forEach(o => { if (o.x < x1 - 2 || o.x > x2 + 2 || o.y < y1 - 1 || o.y > y2 + 9 || !owlIn(o) || gone(o)) return; const [x, y] = owlAt(o), near = Math.hypot(me.x - x, me.y - y) < 6, k = Math.floor(t / 1000 + (o.x - WORLD.X0) * 7); /* 島的西邊 x 是負的，要先變成正數，不然會找不到圖 */ things.push([o.y + .01, () => stamp(owl[!calm && t % 4100 < 160 ? 1 : near ? 0 : [0, 2, 0, 1][Math.floor(k / 3) % 4]][(near ? me.x < x : k % 12 > 6) ? 1 : 0], x, y)]); });
   const up = rise(); if (kraken.away || kraken.x < x1 - 7 || kraken.x > x2 + 7 || kraken.y < y1 - 3 || kraken.y > y2 + 6) return;
   const { x, y } = kraken, f = i => calm ? i % ARM : Math.floor(t / 170 + i * 2.7) % ARM, limb = (a, b, i, d) => things.push([y + b, () => { part(arm[f(i)][d], x + a, y + b, Math.max(0, Math.min(1, up * 1.35 - (i % 3) * .12))); stamp(ripple[Math.floor(t / 400 + i) % 2], x + a + (d ? .15 : -.15), y + b + .1); }]);
   if (!up) { things.push([y, () => { alpha(.7); stamp(foam[Math.floor(t / 400) % 2], x, y + .3); alpha(1); }]); return; } // 沉下去的時候，海面還在冒泡
