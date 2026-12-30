@@ -58,7 +58,7 @@
       ".read": "auth != null && root.child('members/' + auth.uid).exists()",
       "$w": {
         ".write": "auth != null && root.child('members/' + auth.uid).exists() && ((!data.exists() && newData.child('by').val() === auth.uid && $w !== auth.uid && root.child('members/' + $w).exists() && !root.child('online/' + $w).exists()) || (data.exists() && !newData.exists() && (auth.uid === $w || data.child('start').val() + 1800000 <= now)))",
-        ".validate": "newData.child('id').isString() && newData.child('id').val().length <= 40 && newData.child('start').val() === now && newData.child('res').isString() && newData.child('res').val().matches(/^(wood|stone|sand|metal)$/) && newData.child('n').isNumber() && newData.child('n').val() >= 1 && newData.child('n').val() <= 60 && newData.child('pay').isNumber() && newData.child('pay').val() >= 1 && newData.child('pay').val() <= 1000 && newData.child('name').isString() && newData.child('name').val().length <= 20 && newData.child('byName').isString() && newData.child('byName').val().length <= 20"
+        ".validate": "newData.child('id').isString() && newData.child('id').val().length <= 40 && newData.child('start').val() === now && newData.child('res').isString() && newData.child('res').val().matches(/^(wood|stone|sand|metal|egg|milk|wool)$/) && newData.child('n').isNumber() && newData.child('n').val() >= 1 && newData.child('n').val() <= 60 && newData.child('pay').isNumber() && newData.child('pay').val() >= 1 && newData.child('pay').val() <= 1000 && newData.child('name').isString() && newData.child('name').val().length <= 20 && newData.child('byName').isString() && newData.child('byName').val().length <= 20"
       }
     },
     "stalls": {

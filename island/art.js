@@ -432,6 +432,7 @@ const person = (look, dir, frame) => memo(`me${lookKey(look)}${dir}${frame}`, ()
 });
 const sitting = look => memo(`sit${lookKey(look)}`, () => sprite(18, 26 + TOP, () => { g.save(); g.translate(0, TOP); const lap = look.outfit === 3 ? SHIRTS[look.shirt || 0] : PANTS[look.pants || 0], leg = tone(look.outfit === 3 ? SKINS[look.skin || 0] : lap, .77); g.drawImage(person(look, 'down', 0), 0, 0, 18, 20 + TOP, 0, -TOP, 18, 20 + TOP); R(4, 19, 10, 3, lap); R(4, 22, 3, 2, leg); R(11, 22, 3, 2, leg); R(4, 23, 4, 2, '#5a3322'); R(10, 23, 4, 2, '#5a3322'); g.restore(); }, INK));
 const FURRY = {
+  turtle: [['#4a6a3a', '#6f9450', '#9cbf72', '#cfe6a4'], '#c9b48a', '#eef2c8'],
   rabbit: [['#b9a9b4', '#ddd0d6', '#f7f0f0', '#ffffff'], '#e2779f', '#ffffff'], cat: [['#a8541c', '#d97a28', '#f5a044', '#ffc878'], '#3c7fc4', '#fff0d8'],
   bear: [['#4a2a1c', '#6d4228', '#8d5a38', '#b27b4c'], '#eaa62c', '#e0b888'], frog: [['#2c6e45', '#46984a', '#6fc058', '#a8e07c'], '#8b58b4', '#d4f0a8'], fox: [['#7d2f1a', '#b84a22', '#e06a2c', '#ff9a50'], '#4f9a45', '#fff4e4'],
   squirrel: [['#5a2c1a', '#8a4a26', '#b56a35', '#e09a5a'], '#5fa04a', '#ffe8c4'], panda: [['#a9a4b0', '#dcd8da', '#faf8f2', '#ffffff'], '#ef8a3a', '#ffffff'], raccoon: [['#4a4752', '#6f6c7a', '#9a97a4', '#c8c5ce'], '#4f8fc0', '#eeeae6'],
@@ -452,6 +453,7 @@ const beast = (kind, left, frame) => memo(`b${kind}${left}${frame}`, () => {
     if (kind === 'cat' || kind === 'fox' || kind === 'dog') for (const x of [5, 13]) for (let i = 0; i < 5; i++) { R(x + 2 - i / 2, 2 + i + o, 1 + i, 1, p[kind === 'fox' && i < 2 ? 0 : 2]); if (i > 2) R(x + 2, 2 + i + o, 1, 1, '#f7a9b8'); }
     if (kind === 'bear' || kind === 'polar') for (const x of [6, 16]) { ball(x, 5 + o, 2.4, 2.4, p); R(x, 5 + o, 1, 1, belly); }
     if (kind === 'fox' || kind === 'cat') line(4, 23, 1, 17 + o, p[1], 2);
+    if (kind === 'turtle') { ball(4, 18 + o, 4, 5.5, ['#4a3424', '#7a5636', '#a67c4c', '#d0a868']); R(3, 16 + o, 2, 1, '#4a3424'); R(2, 19 + o, 3, 1, '#4a3424'); } // 龜殼
     if (kind === 'squirrel') { ball(3, 16 + o, 3, 6, p); for (const x of [6, 14]) { R(x, 4 + o, 3, 4, p[2]); R(x + 1, 2 + o, 1, 3, p[1]); } }
     if (kind === 'panda') for (const x of [5, 16]) ball(x, 5 + o, 2.4, 2.4, ['#1f1a24', '#2f2934', '#453d4c']);
     if (kind === 'raccoon') for (const x of [6, 16]) { ball(x, 5 + o, 2.2, 2.6, p); R(x, 5 + o, 1, 2, belly); }
@@ -465,6 +467,7 @@ const beast = (kind, left, frame) => memo(`b${kind}${left}${frame}`, () => {
     if (kind === 'cat') for (const x of [8, 11, 14]) R(x, 6 + o, 1, 2, p[0]);
     R(7, 13 + o, 1, 1, '#ee8d7a'); R(17, 13 + o, 1, 1, '#ee8d7a');
     if (kind === 'walrus') { for (const x of [10, 14]) R(x, 14 + o, 2, 5, '#fff8e8'); R(5, 5 + o, 13, 2, '#1c2844'); R(5, 1 + o, 12, 4, '#ffffff'); R(5, 4 + o, 12, 1, '#28406c'); R(10, 2 + o, 3, 2, '#ffd75e'); } // 船長帽
+    if (kind === 'turtle') { R(8, 8 + o, 3, 1, '#ffffff'); R(14, 8 + o, 3, 1, '#ffffff'); R(10, 15 + o, 6, 3, '#ffffff'); R(11, 18 + o, 4, 1, '#ffffff'); R(5, 3 + o, 13, 2, '#28406c'); R(7, 1 + o, 9, 3, '#3f6aa8'); } // 毛帽、白眉毛和鬍子
     if (kind === 'penguin') { R(12, 12 + o, 5, 2, '#f7a433'); R(12, 14 + o, 4, 1, '#c96a1f'); R(5, 4 + o, 12, 4, '#e0607c'); R(6, 3 + o, 10, 2, '#f58ca0'); for (const x of [7, 11, 14]) R(x, 5 + o, 1, 1, '#fff'); R(7, 17 + o, 8, 6, '#fff6e0'); } // 頭巾和圍裙
     if (kind === 'seal') { for (const x of [7, 16]) { R(x, 13 + o, 2, 1, '#4a5468'); R(x, 15 + o, 2, 1, '#4a5468'); } R(5, 5 + o, 13, 2, '#fdf6e6'); R(7, 2 + o, 9, 4, '#ffffff'); R(7, 5 + o, 9, 1, '#2f9aa8'); }
     if (kind === 'mole') { R(11, 11 + o, 4, 3, '#f09aa8'); R(3, 6 + o, 17, 2, '#e8c46a'); R(6, 3 + o, 11, 4, '#f5da8c'); R(6, 6 + o, 11, 1, '#4f9a45'); } // 園丁的草帽
