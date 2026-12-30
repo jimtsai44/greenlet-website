@@ -49,7 +49,7 @@ const TREES = {
 };
 const ALL = { ...CROPS, ...TREES };
 const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
-const block = () => Math.floor(Date.now() / RESTOCK);
+const block = () => Math.floor((typeof NET === 'undefined' ? Date.now() : NET.serverNow()) / RESTOCK); // 用伺服器的時間，手機時間不準也會一起補貨
 function stock(k, { odds, lo, hi }) { // 用時間算出來的，所以家人同一時間看到的進貨一樣
   let s = 0; for (const ch of k) s = (s * 31 + ch.charCodeAt(0)) | 0;
   const b = block(); return ART.hash(b, s, 501) < odds ? lo + Math.floor(ART.hash(b, s, 502) * (hi - lo + 1)) : 0;

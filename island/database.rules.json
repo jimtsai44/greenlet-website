@@ -70,6 +70,13 @@
         }
       }
     },
+    "shop": {
+      ".read": "auth != null && root.child('members/' + auth.uid).exists()",
+      "$key": {
+        ".write": "auth != null && root.child('members/' + auth.uid).exists() && newData.exists() && ((data.child('b').val() === newData.child('b').val() && newData.child('n').val() === data.child('n').val() + newData.child('q').val()) || ((!data.exists() || data.child('b').val() < newData.child('b').val()) && newData.child('n').val() === newData.child('q').val()))",
+        ".validate": "$key.matches(/^[A-Za-z0-9_]{1,30}$/) && newData.child('b').isNumber() && newData.child('b').val() * 300000 <= now + 5000 && (newData.child('b').val() + 1) * 300000 > now - 10000 && newData.child('n').isNumber() && newData.child('q').isNumber() && newData.child('q').val() >= 1 && newData.child('q').val() <= 10 && newData.child('t').val() === now"
+      }
+    },
     "mail": {
       "$to": {
         ".read": "auth != null && auth.uid === $to",

@@ -8,7 +8,7 @@ const ROCK = ['#4f4b5e', '#77717f', '#a29ca3', '#cfcac8'], SAND = ['#b98b4a', '#
 const RES = {
   wood:  { name: L('木頭'), from: L('樹木、樹樁和漂流木'), hand: 2, tool: 5, with: 'axe', secs: 3, back: 60 * MIN },
   stone: { name: L('石頭'), from: L('灰色的石頭'), hand: 2, tool: 5, with: 'pick', secs: 5, back: 60 * MIN },
-  sand:  { name: L('沙'), from: L('海灘上的沙堆'), hand: 2, tool: 5, with: 'shovel', back: 20 * MIN },
+  sand:  { name: L('沙'), from: L('海灘上的沙堆'), hand: 2, tool: 5, with: 'shovel', secs: .5, back: 20 * MIN },
   metal: { name: L('金屬'), from: L('有亮點的礦石，要先做十字鎬'), hand: 0, tool: 3, with: 'pick', secs: 5, back: 90 * MIN },
   icecrystal: { name: L('冰晶'), from: L('雪地高原上的冰晶'), hand: 1, tool: 3, with: 'pick', secs: 5, back: 90 * MIN },
   sapphire: { name: L('藍寶石'), from: L('沙漠裡的藍寶石礦，數量稀少，要先做十字鎬'), hand: 0, tool: 1, with: 'pick', secs: 8, back: 12 * 60 * MIN },

@@ -183,6 +183,7 @@ const PICS = {
   wool: sprite(20, 16, () => { for (const [x, y] of [[6, 9], [13, 9], [9, 6], [10, 11]]) ball(x, y, 5, 4, ['#b8aeb8', '#e2dcd8', '#faf6ee', '#ffffff']); line(6, 9, 9, 7, '#c9c0c4'); line(12, 10, 15, 8, '#c9c0c4'); }, INK),
   rope: sprite(18, 16, () => { for (let i = 0; i < 3; i++) { blob(9, 5 + i * 3.4, 7, 2.8, '#8a5a2c'); blob(9, 4.4 + i * 3.4, 6.4, 2.2, '#d9b06a'); for (let x = 3; x < 15; x += 3) R(x, 4 + i * 3.4, 1, 2, '#a4753a'); } blob(9, 4, 3, 1.2, '#8a5a2c'); }, INK),
   rod: rodPic(BARK[2], BARK[0], '#9fb6c8', '#e2433b'), rod2: rodPic('#6f8fb0', '#2f4560', '#e8eef2', '#3f9a5a'), rod3: rodPic('#f4c22e', '#8a3fa0', '#5fd0f0', '#e2433b', true),
+  hand: sprite(14, 14, () => { R(4, 3, 2, 6, '#ffd9b3'); R(6, 2, 2, 7, '#ffd9b3'); R(8, 2, 2, 7, '#ffe6cc'); R(10, 4, 2, 6, '#ffd9b3'); R(4, 8, 8, 4, '#ffd9b3'); R(2, 7, 2, 3, '#eeb488'); R(3, 9, 2, 2, '#eeb488'); R(5, 11, 6, 1, '#eeb488'); for (const x of [6, 8, 10]) R(x, 4, 1, 4, '#c98a5e'); }, INK),
   up_walk: sprite(14, 14, () => { R(4, 1, 4, 7, '#a4532f'); R(4, 7, 8, 4, '#c8703f'); R(4, 1, 4, 2, '#f0d8a8'); R(3, 11, 10, 2, '#4a2a1c'); R(9, 8, 1, 2, '#f0d8a8'); }, INK),
   up_gather: sprite(14, 14, () => { R(2, 6, 7, 6, BARK[2]); R(2, 6, 7, 2, BARK[3] || '#c08a50'); blob(9, 10, 2.4, 2.4, '#e8c890'); R(9, 1, 2, 6, '#5cae3a'); R(7, 3, 6, 2, '#5cae3a'); }, INK),
   up_fish: sprite(14, 14, () => { ball(7, 8, 4.4, 4.4, ['#b8c4cc', '#dfe8ec', '#ffffff', '#ffffff']); R(3, 4, 8, 4, '#e2433b'); R(6, 1, 2, 3, '#4a2a1c'); }, INK),
