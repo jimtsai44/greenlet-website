@@ -12,7 +12,7 @@ const eachTile = fn => { for (let y = Y0; y < Y0 + H; y++) for (let x = X0; x < 
 const OLD_TREES = [[24, 16], [27, 16], [30, 16], [24, 19], [27, 19], [30, 19]];
 const FARM = [0, -1, 37, 31];
 const STONE = [[4, 12, 32, 2], [7, 9, 2, 3], [21, 9, 2, 3], [27, 9, 2, 3], [21, 14, 2, 8], [22, 22, 1, 2], [8, 17, 2, 3], [9, 19, 3, 2],
-  [76, 42, 17, 9], [36, 10, 14, 2], [14, 7, 5, 5], [13, 8, 7, 3], [80, 6, 9, 3], [83, 9, 3, 3]]; // 商店街、聖誕樹廣場、城堡庭院
+  [76, 42, 17, 9], [93, 42, 4, 3], [36, 10, 14, 2], [14, 7, 5, 5], [13, 8, 7, 3], [80, 6, 9, 3], [83, 9, 3, 3]]; // 商店街、聖誕樹廣場、城堡庭院
 const DIRT = [[0, 23, 10, 7]];
 
 /* ---------- 海岸、河流、湖泊 ---------- */
@@ -86,12 +86,14 @@ const at = (arr, x, y, none) => inWorld(x, y) ? arr[index(x, y)] : none;
 const tileType = (x, y) => at(TYPE, x, y, 'A');
 
 // 橋與伸進海裡的碼頭 [x, y, 寬, 高, 直的]
-const BRIDGES = [[8, 14, 2, 3, true], [18, 22, 4, 2, false], [18, 43, 6, 2, false], [79, 48, 2, 13, true], [81, 59, 4, 2, false], [89, 48, 2, 11, true]]; // 最後三個是漁港的碼頭
+const BRIDGES = [[8, 14, 2, 3, true], [18, 22, 4, 2, false], [18, 43, 6, 2, false], [79, 48, 2, 13, true], [81, 59, 4, 2, false], [89, 48, 2, 11, true], // 最後三個是漁港的碼頭
+  [113, 35, 22, 10, false, 'plaza'], [120, 45, 8, 2, false, 'plaza'], [96, 42, 18, 3, false, 'stone']]; // 漁港東邊海上的水晶宮和石橋
 {
   const scan = (x, y, dx, dy) => { while (at(COAST, x, y, -9) > .3) { x += dx; y += dy; } return dx ? x : y; };
   const w = scan(0, 10, -1, 0), e = scan(60, 12, 1, 0), s = scan(4, 34, 0, 1), n = scan(18, -32, 0, -1);
   BRIDGES.push([w - 9, 10, 13, 2, false], [e - 3, 12, 13, 2, false], [3, s - 3, 2, 13, true], [18, n - 9, 2, 13, true]);
 }
+const stony = (x, y) => BRIDGES.some(b => b[5] && within(x, y, b));
 const onBridge = (x, y) => BRIDGES.some(b => within(x, y, b));
 
 /* ---------- 擺設 ---------- */
@@ -110,7 +112,11 @@ put(ART.greenhouse, 22, 9); put(ART.stall, 28, 9); put(ART.silo, 31.6, 9); put(A
 VILLAGE.forEach(([x, y, i]) => { put(PORT.house[i], x, y); block(Math.round(x - 1.5), Math.ceil(y) - 2, 3, 2); });
 for (const [img, x, y] of [[PORT.rack, 77.5, 45], [PORT.net, 85.5, 45], [PORT.anchor, 83, 48.5]]) { put(img, x, y); block(Math.floor(x - 1), Math.ceil(y) - 1, 2, 1); }
 for (const [k, x, y] of [['crate', 87.5, 44], ['crate', 88.7, 46.6], ['crate', 78.4, 48], ['buoy', 81.6, 48], ['buoy', 91.5, 48.6]]) put(PORT[k], x, y, true);
-for (const [x, y] of [[81.5, 43], [92.5, 43.5], [76.5, 48], [87.5, 49]]) put(P.lamp, x, y, true); put(P.barrel, 86.4, 41, true); put(P.barrel, 93.5, 44.5, true); put(ART.coop, 23, -10); put(ART.tent, CAMP[0] + 1.5, CAMP[1] + 2); put(ART.fire, CAMP[0] + 4.5, CAMP[1] + 2, true);
+for (const [x, y] of [[81.5, 43], [92.5, 43.5], [76.5, 48], [87.5, 49]]) put(P.lamp, x, y, true); put(P.barrel, 86.4, 41, true); put(P.barrel, 92.5, 45.5, true); put(ART.coop, 23, -10); put(ART.tent, CAMP[0] + 1.5, CAMP[1] + 2); put(ART.fire, CAMP[0] + 4.5, CAMP[1] + 2, true);
+// 水晶宮：海上的水族博物館
+const PALACE = [124, 40]; put(PORT.palace, PALACE[0], PALACE[1] + .4); block(117, 35, 14, 5);
+for (const [x, y] of [[114.5, 41], [133.5, 41], [118.5, 45], [129.5, 45]]) put(P.lamp, x, y, true); for (const x of [120.2, 127.8]) put(PORT.pearl, x, 41, true); for (const [x, y] of [[114.5, 38], [133.5, 38], [133.5, 45]]) put(PORT.pearl, x, y, true);
+for (const x of [99.2, 105.2, 111.2]) put(P.lamp, x, 42.1); // 橋上的燈靠著矮牆，不擋路
 const KINDS = ['oak', 'deep', 'oak', 'pine', 'lime', 'pink'];
 for (let i = 0; i < 34; i++) for (let r = 0; r < 2; r++) put(ART.tree(KINDS[Math.floor(hash(i, r, 1) * 5.6)], i % 3), 2.6 + i * 1.02 + r * .5, 1.6 + r * 1.2, true, true);
 for (let y = 5.9, i = 0; y < 29; y += 1.25, i++) if (y < 10.8 || y > 15.4) put(ART.tree(KINDS[Math.floor(hash(i, 9, 2) * 6)], i % 3), 35 + (i % 2) * .5, y, false, true);
@@ -251,17 +257,17 @@ function drawGround(c, ox, oy, w, h) {
 function map() { // 小地圖，1 格 1 像素
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
   const g = cv.getContext('2d'), col = { G: '#57ad3c', A: '#f0d083', D: '#d29a4a', S: '#a89a8c', C: '#7a532d', E: '#efb25e', N: '#f1f7fc', I: '#9fd6ee' };
-  eachTile((x, y, i) => { g.fillStyle = onBridge(x, y) ? '#8a4a20' : COAST[i] < -5 ? '#3270c2' : COAST[i] < 0 ? '#4a9fdc' : EDGE[i] < 0 ? '#4a9fdc' : col[TYPE[i]]; g.fillRect(x - X0, y - Y0, 1, 1); });
+  eachTile((x, y, i) => { g.fillStyle = stony(x, y) ? '#cfdbe4' : onBridge(x, y) ? '#8a4a20' : COAST[i] < -5 ? '#3270c2' : COAST[i] < 0 ? '#4a9fdc' : EDGE[i] < 0 ? '#4a9fdc' : col[TYPE[i]]; g.fillRect(x - X0, y - Y0, 1, 1); });
   DECOR.forEach(o => { if (o.tree && !cleared(o)) { g.fillStyle = '#2b7a34'; g.fillRect(Math.floor(o.x) - X0, Math.floor(o.y) - 1 - Y0, 1, 1); } });
   for (let i = 0; i < 9; i++) { g.fillStyle = '#c98a3a'; g.fillRect(Math.round(PYRAMID[0] - i / 2) - X0, PYRAMID[1] - 9 + i - Y0, i + 1, 1); } g.fillStyle = '#0f7a3a'; for (let i = 0; i < 6; i++) g.fillRect(Math.round(XMAS[0] - .5 - i / 2) - X0, XMAS[1] - 6 + i - Y0, i + 1, 1); g.fillStyle = '#ffe03a'; g.fillRect(16 - X0, XMAS[1] - 7 - Y0, 1, 2);
   g.fillStyle = '#ffffff'; g.fillRect(LIGHT[0] - X0, LIGHT[1] - 4 - Y0, 3, 6); g.fillStyle = '#d9483e'; g.fillRect(LIGHT[0] - X0, LIGHT[1] - 2 - Y0, 3, 2);
   SEABED.forEach(z => { g.fillStyle = { reef: '#ff9a8a', whirl: '#ffffff', grass: '#2f9a78', wreck: '#6a4a3a', ruin: '#ffd23c' }[z.k]; g.fillRect(Math.round(z.x - 1.5) - X0, Math.round(z.y - 1) - Y0, 3, 2); });
   VILLAGE.forEach(([x, y]) => { g.fillStyle = '#4288b4'; g.fillRect(Math.round(x - 1.5) - X0, Math.ceil(y) - 2 - Y0, 3, 2); });
-  for (const [q, w, h, col] of [[[87, 39], 5, 3, '#1fb0b8'], [[-19, -75], 4, 3, '#7a6ad8'], [[78, 1], 13, 5, '#8f8c9e'], [[80, -1], 9, 2, '#33509a'], [[37, 7], 5, 3, '#ef8a3a'], [[44, 7], 5, 3, '#4f8fc0'], [[38, 19], 10, 7, '#c9e08e'], [[38, 16], 4, 3, '#b8402f'], [[21, -10], 10, 7, '#f3dc8a'], [[21, -13], 4, 3, '#33689a'], [[20, 5], 5, 4, '#7ce0e8'], [[25, 22], 6, 3, '#8a5a35']]) { g.fillStyle = col; g.fillRect(q[0] - X0, q[1] - Y0, w, h); }
+  for (const [q, w, h, col] of [[[117, 35], 14, 5, '#5fc0e6'], [[122, 32], 4, 3, '#dcf8ff'], [[87, 39], 5, 3, '#1fb0b8'], [[-19, -75], 4, 3, '#7a6ad8'], [[78, 1], 13, 5, '#8f8c9e'], [[80, -1], 9, 2, '#33509a'], [[37, 7], 5, 3, '#ef8a3a'], [[44, 7], 5, 3, '#4f8fc0'], [[38, 19], 10, 7, '#c9e08e'], [[38, 16], 4, 3, '#b8402f'], [[21, -10], 10, 7, '#f3dc8a'], [[21, -13], 4, 3, '#33689a'], [[20, 5], 5, 4, '#7ce0e8'], [[25, 22], 6, 3, '#8a5a35']]) { g.fillStyle = col; g.fillRect(q[0] - X0, q[1] - Y0, w, h); }
   g.fillStyle = '#c0392b'; g.fillRect(3 - X0, 20 - Y0, 5, 3); g.fillStyle = '#fff'; g.fillRect(26 - X0, 6 - Y0, 5, 3);
   return cv;
 }
 const PIERS = BRIDGES.slice(-4);
 const cold = (x, y) => at(COLD, Math.floor(x), Math.floor(y), 0) === 1;
-return { cold, IGLOO, XMAS, desert, SEABED, zoneAt, BOATS, FISHERY, FOOD, MATS, CASTLE, COWS, SHEEP, HENS, GARDENS, CAMP, BENCHES, X0, Y0, W, H, PIERS, setLots, inLot, cleared, buildable, placeable, LIGHT, reach, OLD_TREES, DECOR, LAMPS, COAST, EDGE, TYPE, within, index, inWorld, at, coast, tileType, onBridge, walkable, drawGround, map };
+return { stony, PALACE, cold, IGLOO, XMAS, desert, SEABED, zoneAt, BOATS, FISHERY, FOOD, MATS, CASTLE, COWS, SHEEP, HENS, GARDENS, CAMP, BENCHES, X0, Y0, W, H, PIERS, setLots, inLot, cleared, buildable, placeable, LIGHT, reach, OLD_TREES, DECOR, LAMPS, COAST, EDGE, TYPE, within, index, inWorld, at, coast, tileType, onBridge, walkable, drawGround, map };
 })();

@@ -75,5 +75,52 @@ function bed(z, c, X, Y, t, calm) {
 }
 const STICK = { reef: [[-1.7, .5, 0], [1.5, -.5, 1], [.5, 1.6, 2]], wreck: [[0, 1.3]], ruin: [[-.3, -.5, 0], [-3, .9, 1], [2.9, .7, 1], [-1.6, 2.4, 2], [1.7, 2.3, 2]] }; // 突出水面的東西：[x, 底部 y, 哪一張]
 const parts = z => (STICK[z.k] || []).map(([a, b, i]) => ({ img: z.k === 'ruin' ? ruins[i] : z.k === 'wreck' ? wreck : rocks[i], x: z.x + a, y: z.y + b }));
-return { house, boat, rack, net, crate, buoy, anchor, bed, parts };
+/* ---------- 水晶宮（海上的水族博物館） ---------- */
+const ICE = ['#1f5c94', '#3f97cc', '#86d3ee', '#dcf8ff'], GOLD = ['#a87418', '#e2b23a', '#ffe48a'];
+const palace = sprite(232, 208, () => {
+  const facet = (i, w) => i < w * .2 ? 3 : i < w * .48 ? 2 : i < w * .8 ? 1 : 0;
+  const tower = (x, y, w, h) => { // 水晶柱：左邊亮、右邊暗，中間有斜的反光
+    for (let i = 0; i < w; i++) R(x + i, y, 1, h, ICE[facet(i, w)]); for (let i = 0; i < w; i++) for (let k = 0; k < h; k += 26) { const v = y + ((k + i * 2) % h); R(x + i, v, 1, 2, i < w * .5 ? '#ffffff' : ICE[Math.min(3, facet(i, w) + 1)]); }
+    for (let v = y + 24; v < y + h - 4; v += 30) { R(x - 1, v, w + 2, 3, GOLD[1]); R(x - 1, v, w + 2, 1, GOLD[2]); }
+  };
+  const spire = (cx, y, r, h) => { for (let j = 0; j < h; j++) { const w = r * j / h; for (let i = Math.ceil(-w); i <= w; i++) R(cx + i, y + j, 1, 1, ICE[i < -w * .55 ? 3 : i < 0 ? 2 : i < w * .55 ? 1 : 0]); } R(cx, y + 2, 1, h - 2, '#eafcff'); R(cx - r - 1, y + h, r * 2 + 3, 3, GOLD[1]); R(cx - r - 1, y + h, r * 2 + 3, 1, GOLD[2]); ball(cx, y - 1, 3, 3, ['#c8a0c8', '#f0d4ec', '#fff4fb', '#ffffff']); };
+  const glass = (x, y, w, h) => { blob(x + w / 2, y, w / 2 + 2, w / 2 + 2, GOLD[1]); R(x - 2, y, w + 4, h + 2, GOLD[1]); blob(x + w / 2, y, w / 2, w / 2, '#2a7ab4'); R(x, y, w, h, '#2a7ab4'); R(x, y + h - 5, w, 5, '#e2c684'); for (let i = 0; i < 3; i++) R(x + 2 + i * 3, y + 1 + i, 1, h - 12, 'rgba(220,248,255,.45)'); for (const [u, v] of [[.3, .55], [.68, .3]]) { const fx = x + w * u, fy = y + h * v, c = u < .5 ? '#ff9a3c' : '#ffe04f'; blob(fx, fy, 2.6, 1.8, c); R(fx - 5, fy - 1, 2, 3, c); } R(x + w - 5, y + h - 10, 2, 6, '#ff7a9a'); R(x + w - 7, y + h - 8, 2, 3, '#ff7a9a'); };
+  tower(96, 48, 40, 100); spire(116, 8, 24, 38); // 正中間最高的塔
+  for (const x of [60, 144]) { tower(x, 78, 28, 80); spire(x + 14, 40, 18, 36); }
+  for (const x of [10, 194]) { tower(x, 106, 28, 90); spire(x + 14, 66, 18, 38); }
+  for (let i = 0; i < 160; i++) { const k = Math.floor(i / 20) % 2; R(36 + i, 124, 1, 72, ICE[k ? 2 : 1]); if (i % 20 === 0) R(36 + i, 124, 2, 72, '#dcf8ff'); } // 前面的玻璃大廳
+  R(33, 119, 166, 6, GOLD[1]); R(33, 119, 166, 2, GOLD[2]); R(33, 124, 166, 1, GOLD[0]); for (let x = 40; x < 196; x += 16) { blob(x, 118, 4, 5, ICE[2]); R(x - 2, 114, 1, 4, '#ffffff'); }
+  for (const x of [46, 158]) glass(x, 146, 28, 38); for (const x of [18, 202]) glass(x, 140, 12, 22);
+  for (let i = -8; i <= 8; i++) { const a = -Math.PI / 2 + i * .165, l = 32 - Math.abs(i) * .5; line(116, 146, 116 + Math.cos(a) * l, 146 + Math.sin(a) * l, i % 2 ? '#ffb8cc' : '#fff0f4', 5); } // 門上的大貝殼
+  ball(116, 139, 6, 6, ['#c8a0c8', '#f0d4ec', '#fff4fb', '#ffffff']);
+  R(92, 146, 48, 52, GOLD[1]); R(92, 146, 48, 2, GOLD[2]); R(96, 151, 40, 47, '#123a66'); R(98, 153, 17, 45, '#5fc0e6'); R(117, 153, 17, 45, '#4aa8d6'); for (const x of [98, 117]) { R(x + 2, 155, 2, 40, '#c4f0fc'); for (let j = 0; j < 9; j++) R(x + 5 + j, 172 - j, 2, 1, '#c4f0fc'); } R(112, 175, 2, 6, GOLD[2]); R(118, 175, 2, 6, GOLD[2]);
+  for (const [x, n] of [[6, 0], [40, 1], [80, 2], [148, 0], [190, 1], [222, 2]]) for (const [dx, h] of [[-4, 8], [0, 13], [4, 9]]) { R(x + dx, 196 - h, 3, h, CORAL[n][1]); R(x + dx, 196 - h, 1, h, CORAL[n][2]); R(x + dx + 1, 194 - h, 2, 2, CORAL[n][2]); }
+  R(2, 196, 228, 6, '#dfe6ec'); R(2, 196, 228, 1, '#ffffff'); R(2, 202, 228, 4, '#8c98ac'); R(84, 199, 64, 7, '#eef6fa'); R(84, 202, 64, 1, '#a9bccb');
+}, '#173a66');
+const pearl = sprite(26, 28, () => { R(5, 21, 16, 5, '#b4bfcc'); R(5, 21, 16, 1, '#ffffff'); for (let i = -4; i <= 4; i++) { const a = -Math.PI / 2 + i * .3; line(13, 20, 13 + Math.cos(a) * 11, 20 + Math.sin(a) * 13, i % 2 ? '#e88aa8' : '#ffc8d8', 3); } R(4, 19, 18, 3, '#d8708e'); ball(13, 15, 4, 4, ['#c8a0c8', '#f0d4ec', '#fff4fb', '#ffffff']); }, INK); // 含珍珠的貝殼
+const shark = [0, 1].map(f => sprite(84, 40, () => { // 鯨鯊，頭朝右
+  const at = i => Math.max(1, 10 * Math.sin(Math.PI * Math.min(1, (i + 6) / 74)) ** .8);
+  for (let i = 0; i < 64; i++) { const h = at(i), y = 20; R(14 + i, y - h, 1, h * 2, '#3f6a94'); R(14 + i, y - h, 1, 2, '#6b98be'); R(14 + i, y + h * .35, 1, h * .65, '#dfeaf0'); }
+  for (let i = 0; i < 18; i++) R(24 + i * 2.7, 12 + (i * 5) % 9, 2, 2, '#cfe4f0'); line(15, 20, 5, 8 + f * 3, '#3f6a94', 4); line(15, 20, 7, 30 - f * 3, '#3f6a94', 3); for (let k = 0; k < 7; k++) R(38 + k, 10 - k, 8 - k, 1, '#33597e'); line(54, 26, 45, 35 - f * 2, '#33597e', 4); R(71, 17, 2, 2, INK); R(74, 21, 4, 1, '#28476a');
+}, INK));
+// 館裡的大水槽：底圖畫一次，水裡的生物每次重畫
+let deep = null; const TW = 416, TH = 78;
+function tankBack() {
+  return deep = deep || sprite(TW, TH, () => {
+    for (let y = 0; y < TH; y++) R(0, y, TW, 1, ['#5cc0e8', '#46a8dc', '#3690cc', '#2a78b8', '#2064a2', '#1a5490'][Math.min(5, Math.floor(y / 13))]);
+    for (let k = 0; k < 11; k++) for (let y = 0; y < 52; y++) R(12 + k * 38 - y * .5, y, 7 + y * .12, 1, 'rgba(210,245,255,.13)');
+    for (let x = 0; x < TW; x++) { const h = 7 + noise(x / 26, 3, 91) * 9; R(x, TH - h, 1, h, '#d8c08a'); R(x, TH - h, 1, 1, '#f4e4b4'); }
+    for (let i = 0; i < 26; i++) { const x = 8 + i * 16 + hash(i, 1, 92) * 8, q = CORAL[i % 3]; if (i % 4 === 0) ball(x, TH - 8, 9, 7, ROCK); else if (i % 4 === 2) for (let v = 0; v < 26 + hash(i, 2, 92) * 12; v++) R(x + Math.sin(v / 4 + i) * 2, TH - 6 - v, 2, 1, v % 3 ? '#2f9a78' : '#54c49a'); else for (const [dx, h] of [[-5, 9], [0, 15], [5, 11]]) { R(x + dx, TH - 5 - h, 3, h, q[1]); R(x + dx, TH - 5 - h, 1, h, q[2]); R(x + dx - 1, TH - 7 - h, 4, 3, q[2]); } }
+  });
+}
+function tank(c, x, y, t, calm, art) { // x, y 是畫面上的左上角
+  c.save(); c.beginPath(); c.rect(x, y, TW, TH); c.clip(); c.drawImage(tankBack(), x, y); if (calm) t = 40000;
+  const swim = (im, speed, py, size, wave = 3) => { const span = TW + size * 2, d = speed > 0 ? (t * speed + py * 97) % span : span - (-t * speed + py * 61) % span; c.drawImage(im, Math.round(x + d - size), Math.round(y + py + Math.sin(t / 900 + py) * wave)); };
+  const f = n => Math.floor(t / n) % 2; swim(shark[f(520)], .012, 14, 90, 4); swim(art.ray[f(420)][0], .018, 38, 44); swim(art.turtle[f(520)][1], -.011, 6, 36); swim(art.turtle[f(520)][0], .008, 34, 36); swim(art.dolphin[1][1], -.034, 16, 44, 7);
+  for (let g = 0; g < 3; g++) for (let i = 0; i < 7; i++) { const s = [.022, -.026, .016][g], d = s > 0 ? 0 : 1; c.drawImage(art.fish[g][d], Math.round(x + (((t * s + g * 170 + ((i * 37) % 43)) % (TW + 60)) + TW + 60) % (TW + 60) - 30), Math.round(y + [10, 30, 46][g] + (i * 23) % 17 + Math.sin(t / 400 + i) * 1.5)); }
+  for (let i = 0; i < 5; i++) c.drawImage(art.jelly[f(700)], x + 34 + i * 82, Math.round(y + 24 + Math.sin(t / 2600 + i * 2) * 15));
+  if (!calm) { c.fillStyle = 'rgba(230,250,255,.8)'; for (let i = 0; i < 14; i++) c.fillRect(x + 20 + i * 29 + Math.round(Math.sin(t / 500 + i) * 2), Math.round(y + TH - 8 - (t * .014 + i * 23) % (TH - 8)), 1 + i % 2, 1 + i % 2); }
+  c.restore();
+}
+return { palace, pearl, tank, TW, TH, house, boat, rack, net, crate, buoy, anchor, bed, parts };
 })();

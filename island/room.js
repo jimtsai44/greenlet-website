@@ -23,6 +23,7 @@ const FLOORS = {
   carpet: { name: L('粉紅地毯'), cost: 700, need: { wool: 8 }, pic: (x, y) => mod(x + y * 2, 16) === 0 || mod(x - y * 2, 16) === 0 ? '#e9a3b4' : hash(x, y, 35) > .85 ? '#d88a9d' : '#df95a8' },
   stone: { name: L('石板地'), cost: 500, need: { stone: 30 }, pic: (x, y) => { const row = Math.floor(y / 12), o = (row % 2) * 10, c = Math.floor((x + o) / 20); return mod(y, 12) === 11 || mod(x + o, 20) === 0 ? '#6d6876' : mod(y, 12) === 0 ? '#b9b4ba' : hash(c, row, 36) > .5 ? '#9c97a0' : '#a8a3aa'; } },
   ice: { name: L('冰磚地板'), hall: true, pic: (x, y) => { const a = Math.floor(x / 16), b = Math.floor(y / 16), u = mod(x, 16), v = mod(y, 16); return u === 0 || v === 0 ? '#8fb6d4' : u + v === 9 + (hash(a, b, 56) * 8 | 0) && hash(a, b, 57) > .5 && u > 3 && v > 3 ? '#f4fcff' : (a + b) % 2 ? '#b9d8ec' : '#cde6f4'; } },
+  sea: { name: L('海藍地磚'), hall: true, pic: (x, y) => { const u = mod(x, 32) - 15.5, v = mod(y, 32) - 15.5, d = Math.abs(u) + Math.abs(v); return mod(x, 16) === 0 || mod(y, 16) === 0 ? '#2f6f9c' : d < 4 ? '#e9c866' : d < 6 ? '#2f6f9c' : (u < 0) === (v < 0) ? '#5a9fc8' : '#4c90bb'; } },
   marble: { name: L('大理石'), hall: true, pic: (x, y) => mod(x, 16) === 0 || mod(y, 16) === 0 ? '#aaa4b8' : hash(Math.floor((x + y * 2) / 5), Math.floor(y / 9), 37) > .9 ? '#d2cddb' : (Math.floor(x / 16) + Math.floor(y / 16)) % 2 ? '#c9c4d4' : '#e6e2ea' },
 };
 const PAPERS = {
@@ -34,6 +35,7 @@ const PAPERS = {
   brick: { name: L('紅磚牆'), cost: 500, need: { stone: 14, sand: 8 }, pic: (x, y) => { const row = Math.floor(y / 5), o = (row % 2) * 5; return mod(y, 5) === 4 || mod(x + o, 10) === 0 ? '#8a5548' : hash(Math.floor((x + o) / 10), row, 39) > .6 ? '#b0604a' : '#c4745a'; } },
   star: { name: L('星空'), cost: 800, need: { sand: 10, glass: 2, icecrystal: 4 }, pic: (x, y) => { const h = hash(Math.floor(x / 8), Math.floor(y / 8), 40), u = mod(x, 8) - 4, v = mod(y, 8) - 4; return h > .62 && !u && !v ? '#fff6b8' : h > .85 && Math.abs(u) + Math.abs(v) === 1 ? '#f0cf60' : y % 48 < -30 ? '#27346b' : '#2f3f7d'; } },
   snow: { name: L('雪磚牆'), hall: true, pic: (x, y) => { const row = Math.floor(y / 9), o = (row % 2) * 10; return mod(y, 9) === 8 || mod(x + o, 20) === 0 ? '#a3c3dc' : mod(y, 9) === 0 ? '#ffffff' : hash(Math.floor((x + o) / 20), row, 58) > .6 ? '#d9eaf5' : '#e8f3fa'; } },
+  sea: { name: L('水晶牆'), hall: true, pic: (x, y) => mod(x, 24) === 0 ? '#2a5f94' : mod(x + y, 24) < 3 ? '#8fd0ec' : mod(y, 20) === 0 ? '#3f86ba' : '#5aa8d2' },
   castle: { name: L('城堡石牆'), hall: true, pic: (x, y) => { const row = Math.floor(y / 8), o = (row % 2) * 9; return mod(y, 8) === 7 || mod(x + o, 18) === 0 ? '#77738c' : mod(y, 8) === 0 ? '#bcb8c8' : hash(Math.floor((x + o) / 18), row, 41) > .6 ? '#9a96ac' : '#a6a2b6'; } },
 };
 
@@ -128,6 +130,13 @@ const ITEMS = {
   honor: { hall: true, name: L('榮譽牆'), w: 4, h: 2, layer: 'wall', use: L('看榮譽牆'), img: () => box(64, 34, () => { R(1, 1, 62, 32, '#8a5210'); R(1, 1, 62, 2, '#edb932'); R(4, 5, 56, 25, '#5a2f1a'); for (let i = 0; i < 6; i++) { const x = 8 + (i % 3) * 18, y = 8 + (i > 2 ? 12 : 0); R(x, y, 14, 8, '#edb932'); R(x, y, 14, 1, '#fff08a'); R(x + 3, y + 3, 8, 1, '#8a5210'); R(x + 3, y + 5, 6, 1, '#8a5210'); } }) },
   banner: { hall: true, name: L('旗幟'), w: 1, h: 3, layer: 'wall', img: () => box(16, 42, () => { R(1, 1, 14, 2, '#c08420'); R(2, 3, 12, 30, '#33509a'); R(2, 3, 2, 30, '#4a70c4'); for (let i = 0; i < 6; i++) R(2 + i, 33 + i, 12 - i * 2, 1, '#33509a'); ball(7.5, 15, 4, 4, ['#c08420', '#edb932', '#ffe04f', '#fff6c0']); R(9, 12, 3, 5, '#33509a'); }) },
   glass: { hall: true, name: L('彩繪窗'), w: 2, h: 3, layer: 'wall', img: () => box(28, 44, () => { for (let y = 1; y < 43; y++) { const w = y < 13 ? Math.sqrt(169 - (13 - y) ** 2) : 13; for (let x = Math.ceil(13.5 - w); x < 13.5 + w; x++) { const a = x - 13, b = y - 15, r = Math.hypot(a, b), edge = y > 40 || Math.abs(a) > w - 2; R(x, y, 1, 1, edge ? '#6d6880' : mod(y, 9) === 0 || a === 0 || a === -6 || a === 6 ? '#3a3448' : r < 5 ? '#ffe04f' : ['#e8544a', '#4fa3e0', '#67b957', '#b48cff', '#f0a04a'][Math.floor(hash(Math.floor(a / 6), Math.floor(y / 9), 55) * 5)]); } } }) },
+  /* 水晶宮才有的 */
+  ocean: { hall: true, name: L('大水槽'), w: 26, h: 5, layer: 'wall', use: L('看大水槽'), ocean: true, img: () => box(PORT.TW, PORT.TH, () => { R(0, 0, PORT.TW, PORT.TH, '#2a78b8'); }) },
+  aqua: { hall: true, name: L('水族箱'), w: 2, d: 1, light: 1.7, cold: true, img: () => box(34, 42, () => {
+    R(1, 1, 32, 3, '#a87418'); R(1, 1, 32, 1, '#ffe48a'); R(1, 4, 32, 24, '#2f86bc'); R(1, 4, 32, 5, '#63bce2'); R(1, 9, 32, 7, '#4aa3d2'); R(1, 25, 32, 3, '#e2c684'); R(2, 5, 2, 18, '#a8e4f6'); R(5, 5, 1, 12, '#8ad4ee');
+    for (const [x, h] of [[28, 11], [31, 7], [25, 5]]) for (let i = 0; i < h; i++) R(x + Math.round(Math.sin(i) * .8), 25 - i, 1, 1, i % 3 ? GREEN[2] : GREEN[3]); R(6, 22, 5, 4, '#6d7890'); R(6, 22, 5, 1, '#a2acc0');
+    R(1, 28, 32, 13, '#8c98ac'); R(1, 28, 32, 2, '#e2b23a'); R(1, 30, 3, 11, '#b4bfcc'); R(9, 33, 16, 5, '#fff3d6'); R(11, 35, 12, 1, '#b08a5a'); R(1, 39, 32, 2, '#5c6880'); }) },
+  searug: { hall: true, name: L('海藍地毯'), w: 2, d: 3, layer: 'rug', img: () => sprite(34, 48, () => { R(0, 0, 34, 48, '#e9c866'); R(2, 0, 30, 48, '#1f4f86'); R(4, 0, 1, 48, '#5fb0dc'); R(29, 0, 1, 48, '#5fb0dc'); for (const y of [12, 36]) for (let i = 0; i < 5; i++) { R(17 - i, y - 5 + i, i * 2 + 1, 1, '#5fb0dc'); R(17 - i, y + 4 - i, i * 2 + 1, 1, '#5fb0dc'); } }) },
   /* 冰屋展示室才有的 */
   exhibit: { hall: true, name: L('展示台'), w: 1, d: 1, on: 12, img: () => box(18, 19, () => { R(2, 5, 14, 11, '#8fb6d4'); R(2, 5, 10, 11, '#b4d4e8'); R(2, 5, 2, 11, '#d5ebf6'); R(1, 1, 16, 5, '#eef8fd'); R(1, 5, 16, 1, '#7fa6c6'); R(1, 15, 16, 3, '#7fa6c6'); R(1, 15, 16, 1, '#cfe6f3'); R(5, 9, 8, 4, '#c08420'); R(5, 9, 8, 3, '#edb932'); R(6, 10, 6, 1, '#8a5210'); }) },
   throne1: { hall: true, name: L('第一名王座'), w: 2, d: 1, on: 17, img: () => royal(60, ['#8a5210', '#c08420', '#edb932', '#fff08a'], soft.throne) },
@@ -187,6 +196,15 @@ function museum(list, order, kind) {
   put('labdesk', 10, h - 2); put('plant', 0, h - 1); put('plant', 13, h - 1); for (const x of [2, 4]) put('stool', x, h - 2);
   return { ...size(14, h, 4), floor: 'ice', paper: 'snow', items, zones, keeper: [9.3, h - 1.2] };
 }
+/* 水晶宮裡的水族博物館：後面整面牆是大水槽，前面分三區，一種魚一個水族箱。
+   list 是 [{ name 區名, n 釣過幾種, all: [{ s 種類, f 水族箱裡的魚 }] }]，依序是河湖、近海、深海 */
+const HALLS = [[0, 7, [1, 4]], [8, 10, [9, 12, 15]], [19, 7, [20, 23]]];
+function aquarium(list) {
+  const items = [], zones = [], put = (k, x, y, more) => items.push({ k, x, y, r: 0, ...more }); put('ocean', 0, -5);
+  list.forEach(({ name, n, all }, i) => { const [x, w, cols] = HALLS[i]; zones.push({ name: `${name} ${n} / ${all.length}`, x, y: 1.25, w, h: Math.ceil(all.length / cols.length) * 3 + 1 }); all.forEach((q, j) => put('aqua', cols[j % cols.length], 4 + Math.floor(j / cols.length) * 3, q)); });
+  for (const x of [7, 18]) for (const y of [3, 9, 15]) put('plant', x, y); for (const x of [5, 20]) put('sofa', x, 0); put('searug', 12, 17); for (const x of [0, 25]) put('plant', x, 19);
+  return { ...size(26, 20, 5), floor: 'sea', paper: 'sea', items, zones, keeper: [16.5, 18.2] };
+}
 const FIRST = [['window', 1, -3], ['picture', 5, -3], ['bed', 0, 0], ['drawers', 1, 0], ['tablelamp', 1, 0], ['table', 5, 1], ['chair', 5, 2, 2], ['chair', 4, 1, 1], ['rug', 3, 3], ['plant', 7, 0]]; // 一開始就有的家具
 const basic = () => ({ floor: 'oak', paper: 'cream', lock: false, items: FIRST.map(([k, x, y, r = 0]) => ({ k, x, y, r })) });
 function clean(d) { // 只留下真的有的東西（存檔和別人傳來的資料都會經過這裡）
@@ -239,7 +257,7 @@ function long(room, floor, paper) { // 很長的房間：畫一間 16 格深的�
 function back(room, floor, paper) {
   if (room.h > 20) return long(room, floor, paper);
   const key = [room.w, room.h, room.tall, floor, paper].join(); if (key === backKey) return backPic; backKey = key;
-  const w = room.w * 16, h = room.h * 16, t = room.tall * 16, f = FLOORS[floor].pic, p = PAPERS[paper].pic, edge = '#4a2a20', trim = paper === 'castle' ? ['#6d6880', '#d8d3e0'] : [PLANK[0], PLANK[3]], half = 15, mid = room.door * 16 + 8;
+  const w = room.w * 16, h = room.h * 16, t = room.tall * 16, f = FLOORS[floor].pic, p = PAPERS[paper].pic, edge = '#4a2a20', trim = paper === 'sea' ? ['#a87418', '#ffe48a'] : paper === 'castle' ? ['#6d6880', '#d8d3e0'] : [PLANK[0], PLANK[3]], half = 15, mid = room.door * 16 + 8;
   return backPic = sprite(w + 16, h + t + 20, () => {
     R(0, 0, w + 16, h + t + 12, edge); R(2, 2, w + 12, h + t + 8, '#7a4a34');
     for (let y = 0; y < t; y++) for (let x = 0; x < w; x++) R(8 + x, 8 + y, 1, 1, p(x, y));
@@ -250,5 +268,5 @@ function back(room, floor, paper) {
     R(mid - half + 2, t + h - 4, half * 2 - 4, 10, '#94402f'); R(mid - half + 3, t + h - 3, half * 2 - 6, 8, '#dd7d5a'); R(mid - half + 6, t + h - 1, half * 2 - 12, 4, '#f3a781');
   });
 }
-return { SIZES, FLOORS, PAPERS, ITEMS, TABS, HALL, museum, MAX, FISHES, dims, basic, clean, def, layer, views, pic, cover, icon, swatch, covers, holder, fits, place, split, solid, path, back };
+return { SIZES, FLOORS, PAPERS, ITEMS, TABS, HALL, museum, aquarium, MAX, FISHES, dims, basic, clean, def, layer, views, pic, cover, icon, swatch, covers, holder, fits, place, split, solid, path, back };
 })();

@@ -142,5 +142,5 @@ function draw(e, stamp, part, alpha) {
 }
 const lights = () => list.filter(e => e.k.night && e.kind !== 'kraken' && e.t > 0).map(e => [e.x, e.y - (e.kind === 'glowfish' ? -.1 : .1), e.kind === 'glowfish' ? 2.2 : 1.5, '90,225,255', Math.max(0, Math.min(1, e.t / 700, (e.life - e.t) / 700)) * (.62 + .18 * Math.sin(e.t / 600))]);
 const find = (x, y) => list.find(e => e.t > 0 && Math.abs(x - e.x) < e.k.hit[0] && y < e.y + .7 && y > e.y + .7 - e.k.hit[1] - (e.kind === 'dolphin' ? 1 : 0));
-return { list, KINDS, lights, add, update, draw, find };
+return { ART: { dolphin, turtle, ray, jelly, fish }, list, KINDS, lights, add, update, draw, find };
 })();
