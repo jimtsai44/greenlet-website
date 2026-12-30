@@ -12,9 +12,9 @@ const FLY = .022;                                                  // 每格草�
 
 /* ---------- 圖 ---------- */
 const BAT = ['#4b3a6b', '#6f5a96', '#9a86c0'];
-const bat = [-1, 0, 1].map(up => both(sprite(26, 18, () => { // 翅膀往上、平、往下
-  for (const s of [-1, 1]) for (let i = 0; i < 10; i++) { const y = 9 - up * i * .55 - Math.sin(i / 10 * Math.PI) * 1.5, h = Math.max(1.5, 5 - i * .35) + (i % 3 === 0 ? 1.5 : 0); R(13 + s * (2 + i) - (s < 0 ? 1 : 0), y, 1, h, i % 3 === 0 ? BAT[0] : BAT[1]); R(13 + s * (2 + i) - (s < 0 ? 1 : 0), y, 1, 1, BAT[2]); }
-  ball(12.5, 10, 2.6, 3.4, [BAT[0], BAT[1], BAT[2], BAT[2]]); R(10, 5, 1, 3, BAT[1]); R(14, 5, 1, 3, BAT[1]); R(11, 8, 1, 1, '#ffe14a'); R(14, 8, 1, 1, '#ffe14a');
+const bat = [-1, 0, 1].map(up => both(sprite(16, 11, () => { // 翅膀往上、平、往下
+  for (const s of [-1, 1]) for (let i = 0; i < 6; i++) { const x = s < 0 ? 5 - i : 10 + i, y = Math.round(5 - up * i * .55 - Math.sin(i / 6 * Math.PI)), h = i > 4 ? 1 : i % 2 ? 2 : 3; R(x, y, 1, h, i % 2 ? BAT[1] : BAT[0]); R(x, y, 1, 1, BAT[2]); }
+  R(6, 4, 4, 5, BAT[1]); R(7, 9, 2, 1, BAT[0]); R(6, 2, 1, 2, BAT[1]); R(9, 2, 1, 2, BAT[1]); R(6, 5, 1, 1, '#ffe14a'); R(9, 5, 1, 1, '#ffe14a');
 }, INK)));
 const OW = ['#5b3b22', '#8a6038', '#b98a54', '#e3bd84'];
 const owl = [0, 1, 2].map(f => both(sprite(18, 22, () => { // 0 睜眼，1 閉眼，2 轉頭
@@ -61,7 +61,7 @@ function update(dt, me, cam, hw, hh, wet) { // 蝙蝠從畫面外飛過去
 // 放進要畫的東西裡：things 是 [前後順序, 畫的函式]
 function draw(things, view, t, me, { stamp, part, alpha, shadow, calm, gone }) {
   const [x1, y1, x2, y2] = view;
-  bats.forEach(b => things.push([b.y + 60, () => { shadow(b.x, b.y + 2.6, 4, 1); stamp(bat[calm ? 1 : [0, 1, 2, 1][Math.floor(t / 70 + b.seed) % 4]][b.dir < 0 ? 1 : 0], b.x, b.y); }]));
+  bats.forEach(b => things.push([b.y + 60, () => { shadow(b.x, b.y + 2.6, 2, 1); stamp(bat[calm ? 1 : [0, 1, 2, 1][Math.floor(t / 70 + b.seed) % 4]][b.dir < 0 ? 1 : 0], b.x, b.y); }]));
   if (!night()) return;
   trees.forEach(o => { if (o.x < x1 - 2 || o.x > x2 + 2 || o.y < y1 - 1 || o.y > y2 + 9 || !owlIn(o) || gone(o)) return; const [x, y] = owlAt(o), near = Math.hypot(me.x - x, me.y - y) < 6, k = Math.floor(t / 1000 + (o.x - WORLD.X0) * 7); /* 島的西邊 x 是負的，要先變成正數，不然會找不到圖 */ things.push([o.y + .01, () => stamp(owl[!calm && t % 4100 < 160 ? 1 : near ? 0 : [0, 2, 0, 1][Math.floor(k / 3) % 4]][(near ? me.x < x : k % 12 > 6) ? 1 : 0], x, y)]); });
   const up = rise(); if (!up || kraken.x < x1 - 7 || kraken.x > x2 + 7 || kraken.y < y1 - 3 || kraken.y > y2 + 6) return;

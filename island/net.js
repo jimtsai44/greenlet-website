@@ -62,7 +62,7 @@ async function logout() {
 }
 
 /* ---------- 進島 ---------- */
-// uid 是這台裝置記得的帳號。handlers 有 state、data、cloud、signedOut、noMember、kicked、stale、person、pos、online、jobs、chat、mail、greet、fail
+// uid 是這台裝置記得的帳號。handlers 有 state、data、cloud、signedOut、noMember、kicked、stale、person、everyone（家人的資料第一次收齊）、pos、online、jobs、chat、mail、greet、fail
 async function start(uid, handlers) {
   on = handlers; set('connecting');
   try {
@@ -91,7 +91,7 @@ function kick() { if (gone) return; gone = true; set('off'); at('online/' + me()
 function watch() {
   const bad = () => {}, began = serverNow(), each = (ref, fn) => { ref.on('child_added', fn, bad); ref.on('child_changed', fn, bad); };
   at('online/' + me()).on('value', s => { const v = s.val(); if (gone) return; if (v && v.sid !== sid) kick(); else if (!v && state === 'on') at('online/' + me()).set({ sid, t: now }).catch(() => {}); }, bad); // 舊連線慢一步離開時，會誤刪掉
-  each(at('people'), s => { if (s.key !== me()) on.person(s.key, s.val()); }); each(at('pos'), s => { if (s.key !== me()) on.pos(s.key, s.val()); });
+  each(at('people'), s => { if (s.key !== me()) on.person(s.key, s.val()); }); at('people').once('value').then(() => on.everyone()).catch(bad); each(at('pos'), s => { if (s.key !== me()) on.pos(s.key, s.val()); });
   at('online').on('value', s => on.online(Object.keys(s.val() || {}).filter(k => k !== me())), bad);
   at('jobs').on('value', s => on.jobs(s.val() || {}), bad);
   at('chat').limitToLast(40).on('child_added', s => { const m = s.val() || {}; on.chat(m, m.u === me(), !(m.t > began)); }, bad);

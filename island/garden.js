@@ -186,7 +186,7 @@ const FACTORS = {
   snowfall: { name: L('下雪'), tip: L('雪地高原不會下雨，別的地方下雨時，這裡會下雪'), odds: { ice: .3, silver: .06, color: .1 } },
   // 地形：odds 是地形本身帶來的突變，mul 是把其他原因的機率變成幾倍
   lawn:     { name: L('草原'), tip: L('一般的草地，比較容易變色'), odds: { color: .08 }, mul: { color: 1.3 }, easy: L('變色') },
-  desert:   { name: L('沙漠'), tip: L('右上角的沙漠，很容易變成烈焰和金，很難變成寒冰'), odds: { fire: .12, gold: .02 }, mul: { fire: 3, gold: 2, shape: .7, ice: .2 }, easy: L('烈焰、金') },
+  desert:   { name: L('沙漠'), tip: L('小鎮東北邊的沙漠，很容易變成烈焰和金，很難變成寒冰'), odds: { fire: .12, gold: .02 }, mul: { fire: 3, gold: 2, shape: .7, ice: .2 }, easy: L('烈焰、金') },
   snowland: { name: L('雪原'), tip: L('左上角的雪地高原，很容易變成寒冰和銀，很難變成烈焰'), odds: { ice: .14, silver: .05 }, mul: { ice: 3, silver: 2, color: .7, fire: .2 }, easy: L('寒冰、銀') },
   shore:    { name: L('水邊'), tip: L('離河、湖或海 3 格以內，比較容易變形和變成彩虹'), odds: { shape: .12, rainbow: .006 }, mul: { shape: 1.6, rainbow: 3, fire: .5 }, easy: L('變形、彩虹') },
   dry:   { name: L('沒澆水'), tip: L('土是乾的'), odds: { shape: .1, fire: .02 }, size: 'mini' },

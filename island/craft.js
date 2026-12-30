@@ -64,6 +64,32 @@ const RECIPES = {
     eaststand: { name: L('東洋風展示台'), cost: { plank: 7, wool: 2 }, stand: true, note: L('可以放 1 顆作物，走近會顯示名字和是誰種的') },
     statue:   { name: L('石像'), cost: { stone: 40, ingot: 1 } },
   } },
+  garden: { label: L('庭園擺設'), items: { // open：可以走過去的格子；seats：可以坐的格子
+    rail:     { name: L('白石欄杆'), cost: { stone: 6, sand: 2 }, note: L('一格一格排在一起，會連成一整排') },
+    pillar:   { name: L('白石柱'), cost: { stone: 16, sand: 6 }, note: L('放在鐵門或欄杆的兩邊') },
+    irongate: { name: L('雕花鐵門'), cost: { ingot: 4 }, w: 2, open: [0, 1], note: L('放在兩根白石柱中間，可以走過去') },
+    twinlamp: { name: L('雙頭鐵燈'), cost: { ingot: 2, glass: 2 }, light: 3 },
+    yew:      { name: L('尖錐樹箱'), cost: { wood: 12, sand: 4 } },
+    topiary:  { name: L('修剪樹球'), cost: { wood: 12, stone: 4 } },
+    urn:      { name: L('石雕花甕'), cost: { stone: 14, sand: 4 } },
+    parterre: { name: L('幾何花壇'), cost: { stone: 16, sand: 12, wood: 8 }, w: 3 },
+    rosearch: { name: L('玫瑰拱門'), coins: 1000, cost: { wood: 20, stone: 20 }, w: 3, open: [1], note: L('可以從中間走過去') },
+    fountain: { name: L('噴水池'), coins: 5000, cost: { stone: 60, glass: 2, ingot: 2 }, w: 3 },
+    gazebo:   { name: L('圓頂涼亭'), coins: 8000, cost: { stone: 60, plank: 10, ingot: 4 }, w: 4, seat: true, seats: [1, 2], note: L('裡面可以坐兩個人') },
+  } },
+  block: { label: L('城堡建材'), items: { // n：做一次有幾塊
+    mstone:  { name: L('白石牆面'), cost: { stone: 12, sand: 4 }, n: 4, note: L('從下往上一格一格排，就會變成一面牆') },
+    mwin:    { name: L('白石窗'), cost: { stone: 8, glass: 1 }, n: 2 },
+    mdoor:   { name: L('白石大門'), cost: { stone: 8, plank: 4 } },
+    meave:   { name: L('石雕屋簷'), cost: { stone: 8, sand: 2 }, n: 4, note: L('放在牆的最上面、屋頂的下面') },
+    mroof:   { name: L('石板屋頂'), cost: { stone: 8, wood: 4 }, n: 4, note: L('旁邊沒有接屋頂時，會自動變成斜的') },
+    mdormer: { name: L('雕花天窗'), cost: { stone: 8, glass: 1 }, note: L('放在石板屋頂中間') },
+    mchim:   { name: L('煙囪'), cost: { stone: 8 }, note: L('放在屋頂的最上面') },
+    rwall:   { name: L('圓塔牆面'), cost: { stone: 16, sand: 6 }, w: 3, n: 2, note: L('從下往上排，就會變成一座圓塔') },
+    rwin:    { name: L('圓塔窗'), cost: { stone: 12, glass: 1 }, w: 3 },
+    reave:   { name: L('圓塔屋簷'), cost: { stone: 12, sand: 4 }, w: 3, note: L('放在圓塔的最上面、塔頂的下面') },
+    rcone:   { name: L('圓塔尖頂'), cost: { stone: 14, wood: 10, ingot: 1 }, w: 3 },
+  } },
 };
 /* ---------- 在營火旁邊調配的肥料和生長劑：一份用在一整塊田。效果在 garden.js 的 FACTORS、FAST、TONIC ---------- */
 const BREW = {
@@ -88,7 +114,7 @@ const BREW = {
 };
 const EXTRA = { wool: { name: L('羊毛'), from: L('綿羊牧場') } }; // 不是用採的材料
 const ALL = { ...RES, ...EXTRA }; Object.assign(ALL, BREW); Object.values(RECIPES).forEach(g => Object.assign(ALL, g.items));
-const has = (group, k) => Object.prototype.hasOwnProperty.call(RECIPES[group].items, k) || (group === 'place' && has('charm', k)); // 花盆和突變道具也是可以擺在島上的東西
+const has = (group, k) => Object.prototype.hasOwnProperty.call(RECIPES[group].items, k) || (group === 'place' && ['charm', 'garden', 'block'].some(g => has(g, k))); // 花盆、突變道具、庭園擺設和建材也是可以擺在島上的東西
 const isMat = k => Object.prototype.hasOwnProperty.call(RES, k) || Object.prototype.hasOwnProperty.call(EXTRA, k) || has('part', k);
 
 /* ---------- 圖 ---------- */
@@ -100,6 +126,7 @@ const flowerbed = (seed, flower) => sprite(32, 24, () => { // 花圃：石頭圍
   for (let x = 1; x < 30; x += 5) { R(x, 19, 4, 4, ROCK[2]); R(x, 19, 4, 1, ROCK[3]); R(x, 22, 4, 1, ROCK[0]); R(x + 4, 20, 1, 3, ROCK[0]); }
 }, INK);
 const PICS = {
+  ...MANOR.PICS,
   ...Object.fromEntries(['romestand', 'totemstand', 'eaststand'].map(k => [k, ROOM.pic({ k, r: 0 })])),
   wall: sprite(16, 24, () => { // 左右不描邊，排在一起才會連起來
     R(0, 1, 16, 23, ROCK[0]); R(0, 0, 16, 1, INK); R(0, 23, 16, 1, INK); R(0, 1, 16, 5, ROCK[2]); R(0, 1, 16, 2, ROCK[3]); R(7, 1, 1, 5, ROCK[1]); R(15, 1, 1, 5, ROCK[1]);

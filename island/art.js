@@ -348,38 +348,6 @@ const shedOf = (wall, tiles, hen) => sprite(66, 60, () => {
   if (hen) { R(28, 10, 11, 11, '#f2e3c4'); ball(33, 16, 4, 3, WHITE); R(36, 12, 3, 3, WHITE[2]); R(37, 10, 2, 2, RED[2]); R(39, 13, 2, 1, YELLOW[1]); for (const x of [29, 34]) ball(x, 49, 2, 2.4, WHITE); }
 }, INK);
 const shed = shedOf(['#5d6b3a', '#7f9450', '#a3b86a', '#c9d98e'], TILE), coop = shedOf(['#8a5a35', '#c9a060', '#e8cf90', '#fff0c0'], ['#23456b', '#33689a', '#4a90c4', '#7dc0e8'], true);
-const castle = memo('castle', () => sprite(208, 230, () => { // 象牙白的石牆、藍灰色的尖塔，左右對稱；門在正中間
-  const W = ['#8d8794', '#b9b1b6', '#dfd8d2', '#f8f3ea'], B = ['#28305a', '#3d4f8c', '#5a73b4', '#93abdc'], G = ['#a86a1c', '#e9b83a', '#ffe48a'], M = 104;
-  const wall = (x, y, w, h, round) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const u = i / w, row = Math.floor(j / 7), seam = j % 7 === 6 || (i + (row % 2) * 7) % 14 === 13; let k = round ? (u < .14 ? 2.6 : u < .42 ? 3.2 : u < .66 ? 2.4 : u < .84 ? 1.6 : 1) : u > .93 ? 1.6 : 2.6; if (seam && hash(i >> 2, row, x) > .45) k -= .8; R(x + i, y + j, 1, 1, W[Math.max(0, Math.min(3, Math.round(k)))]); } };
-  const band = (x, y, w) => { R(x - 1, y, w + 2, 1, '#ffffff'); R(x - 1, y + 1, w + 2, 2, W[2]); R(x - 1, y + 3, w + 2, 1, W[0]); };
-  const ledge = (x, y, w) => { band(x - 1, y, w + 2); for (let i = 1; i < w; i += 4) R(x + i, y + 4, 2, 2, W[1]); }; // 屋簷下的小托座
-  const rail = (x, y, w) => { R(x, y - 6, w, 2, '#ffffff'); R(x, y - 4, w, 1, W[1]); for (let i = 1; i < w - 1; i += 4) { R(x + i, y - 3, 2, 3, W[3]); R(x + i + 1, y - 3, 1, 3, W[1]); } band(x, y, w); }; // 欄杆
-  const finial = (cx, y) => { R(cx, y - 7, 1, 7, G[1]); blob(cx, y - 2, 1.6, 1.6, G[1]); R(cx - 1, y - 3, 1, 1, G[2]); };
-  const spire = (cx, y, r, h, flag) => { for (let j = 0; j < h; j++) { const w = r * (j / h) ** 1.22 + .4; for (let i = Math.ceil(-w); i <= w; i++) { const u = i / w; R(cx + i, y + j, 1, 1, B[Math.max(0, (u < -.45 ? 3 : u < .15 ? 2 : u < .65 ? 1 : 0) - ((j + (i & 1)) % 5 === 4 && u > -.7 ? 1 : 0))]); } } R(cx - r - 1, y + h, r * 2 + 3, 1, G[1]); R(cx - r, y + h + 1, r * 2 + 1, 1, B[0]); finial(cx, y); if (flag) for (let i = 0; i < 9; i++) R(cx + 1 + i, y - 7 + Math.floor(i / 4), 1, 4 - Math.floor(i / 3), i % 5 ? '#c23a52' : '#e8667a'); };
-  const win = (cx, y, w, h) => { const r = w / 2; for (let j = -2; j < h + 1; j++) { const k = j < r ? Math.sqrt(Math.max(0, 1 - ((r - j) / (r + 2)) ** 2)) * (r + 1.5) : r + 1.5; R(cx - k, y + j, k * 2, 1, W[3]); } for (let j = 0; j < h; j++) { const k = j < r ? Math.sqrt(1 - ((r - j) / r) ** 2 * .96) * r : r; R(cx - k, y + j, k * 2, 1, j < h * .4 ? '#3c5a92' : j < h * .7 ? '#5f86bc' : '#ffdf9a'); } R(cx - .5, y, 1, h, W[3]); if (h > 12) R(cx - r, y + h * .5, w, 1, W[3]); R(cx - r - 2, y + h, w + 4, 2, '#ffffff'); R(cx - r - 2, y + h + 2, w + 4, 1, W[0]); };
-  const pair = f => { f(-1); f(1); }, at = (s, x, w) => s < 0 ? M - x - w : M + x; // 左右各畫一個，x 是離中線多遠
-  // 後面的主樓和中央高塔
-  wall(M - 13, 54, 26, 60, true); ledge(M - 13, 54, 26); spire(M, 10, 17, 43, true); win(M, 66, 7, 15); band(M - 13, 88, 26);
-  pair(s => { const x = at(s, 30, 16); wall(x, 84, 16, 60, true); ledge(x, 84, 16); spire(x + 8, 48, 12, 35); win(x + 8, 96, 5, 12); });
-  wall(M - 34, 108, 68, 40); for (let j = 0; j < 19; j++) { const w = 27 + j * .5; for (let i = -w; i <= w; i++) R(M + i, 90 + j, 1, 1, B[Math.max(0, (i < -w * .5 ? 3 : i < w * .3 ? 2 : 1) - ((j + (i >> 2) % 2) % 5 === 4 ? 1 : 0))]); } R(M - 27, 89, 54, 2, G[1]); band(M - 36, 108, 72);
-  pair(s => { const x = M + s * 21; R(x - 5, 95, 10, 13, W[3]); for (let j = 0; j < 7; j++) R(x - j, 89 + j, j * 2 + 1, 1, B[j % 3 ? 2 : 3]); win(x, 98, 4, 8); win(x, 118, 6, 13); });
-  // 前面的長廊
-  wall(24, 150, 160, 74); rail(24, 146, 160); band(24, 218, 160); band(24, 184, 160);
-  pair(s => { for (const d of [34, 52]) { win(M + s * d, 157, 8, 20); win(M + s * d, 192, 8, 19); } });
-  // 兩邊的圓塔
-  pair(s => { const x = at(s, 70, 28); wall(x, 116, 28, 108, true); ledge(x, 116, 28); spire(x + 14, 68, 19, 47, true); band(x, 146, 28); band(x, 184, 28); band(x, 218, 28); win(x + 14, 125, 6, 14); win(x + 14, 156, 7, 18); win(x + 14, 193, 7, 17); });
-  // 正中間的門樓：尖頂、玫瑰窗和新月
-  wall(M - 23, 136, 46, 88); for (let j = 0; j < 26; j++) { const w = j * 1.02 + 1; R(M - w, 112 + j, w * 2, 1, W[j % 7 === 6 ? 1 : 3]); R(M - w - 2, 112 + j, 3, 1, B[2]); R(M + w, 112 + j, 3, 1, B[1]); } finial(M, 112); band(M - 25, 138, 50);
-  blob(M - .5, 131, 6.5, 6.5, G[1]); blob(M - .5, 131, 5.4, 5.4, '#2f4684'); blob(M - .5, 131, 3.4, 3.4, G[2]); blob(M + 1, 130, 2.8, 2.8, '#2f4684');
-  pair(s => { const x = at(s, 17, 5); R(x, 142, 5, 76, W[3]); R(x + 4, 142, 1, 76, W[1]); R(x - 1, 142, 7, 2, '#ffffff'); }); win(M, 146, 9, 21); pair(s => win(M + s * 11, 150, 4, 15)); rail(M - 17, 178, 34);
-  // 大門和台階
-  blob(M - .5, 199, 14, 14, W[0]); R(M - 14, 199, 28, 25, W[0]); blob(M - .5, 199, 13, 13, '#ffffff'); R(M - 13, 199, 26, 25, '#ffffff'); blob(M - .5, 200, 10.6, 10.6, INK); R(M - 11, 200, 22, 24, INK); blob(M - .5, 201, 9.6, 9.6, '#5a3324'); R(M - 10, 201, 20, 23, '#5a3324'); for (const x of [M - 8, M - 4, M + 3, M + 7]) R(x, 195, 1, 28, '#7d4a30'); R(M - .5, 191, 1, 33, INK); for (const y of [205, 216]) R(M - 10, y, 20, 1, G[1]); R(M - 3, 210, 2, 3, G[2]); R(M + 1, 210, 2, 3, G[2]); R(M - 2, 185, 4, 3, G[1]);
-  // 深藍色的長旗，上面是金色的新月
-  pair(s => { const x = M + s * 43 - 4; R(x - 1, 155, 10, 1, G[1]); R(x, 156, 8, 42, '#2c3f7c'); R(x, 156, 1, 42, '#4a63ac'); R(x + 7, 156, 1, 42, G[1]); for (let i = 0; i < 4; i++) R(x + i, 198 + i, 8 - i * 2, 1, '#2c3f7c'); blob(x + 3.5, 168, 2.8, 2.8, G[2]); blob(x + 4.8, 167.2, 2.3, 2.3, '#2c3f7c'); });
-  // 牆角爬著玫瑰
-  pair(s => { for (let i = 0; i < 70; i++) { const a = hash(i, 1, 77), b = hash(i, 2, 77) ** 1.8, x = M + s * (62 + a * 13 - b * 5), y = 222 - b * 44; blob(x, y, 1.8, 1.5, GREEN[1 + i % 3]); if (i % 5 === 0) { R(x, y - 1, 2, 2, i % 2 ? '#f07a98' : '#ffd6de'); } } });
-  R(1, 222, 206, 6, W[1]); R(1, 222, 206, 1, '#ffffff'); R(1, 226, 206, 2, W[0]); R(M - 18, 222, 36, 2, '#ffffff'); R(M - 20, 224, 40, 2, W[3]); R(M - 22, 226, 44, 2, W[2]);
-}, INK));
 
 /* ---------- 小物 ---------- */
 const props = {
@@ -578,7 +546,7 @@ function seaPlaza(x, y, w, h) {
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const u = (x + i) % 32, v = (y + j) % 32, d = Math.abs(u - 15.5) + Math.abs(v - 15.5); R(x + i, y + j, 1, 1, u === 0 || v === 0 ? '#93bdd2' : d < 5 ? '#6fb6dc' : d < 6.6 ? '#e9c866' : (u < 16) === (v < 16) ? '#d9edf5' : '#c8e2ee'); }
   R(x, y, w, 3, BLOCK[2]); R(x, y, w, 1, '#ffffff'); R(x, y + h - 3, w, 3, BLOCK[2]); R(x, y + h - 3, w, 1, '#ffffff'); R(x, y, 3, h, BLOCK[2]); R(x, y, 1, h, '#ffffff'); R(x + w - 3, y, 3, h, BLOCK[1]); R(x + 4, y + 4, w - 8, 1, '#e9c866'); R(x + 4, y + h - 5, w - 8, 1, '#e9c866'); R(x + 4, y + 4, 1, h - 8, '#e9c866'); R(x + w - 5, y + 4, 1, h - 8, '#e9c866');
 }
-function ground(X, Y, N, { type, water, coast, bridges, snow = () => -1 }) {
+function ground(X, Y, N, { type, water, coast, bridges, snow = () => -1, crag = () => false }) {
   const M = 8, n = N + M * 2, G = 4, gw = n / G + 2, wa = new Float32Array(gw * gw), co = new Float32Array(gw * gw); // 距離每 4 像素算一次，中間內插
   for (let j = 0; j < gw; j++) for (let i = 0; i < gw; i++) { const x = (X - M + i * G) / 16, y = (Y - M + j * G) / 16, s = coast(x, y); co[j * gw + i] = s; wa[j * gw + i] = s < -6 ? s : water(x, y, s); }
   const mix = (a, i, j) => { i = Math.max(0, i); j = Math.max(0, j); const u = Math.floor(i / G), v = Math.floor(j / G), p = i / G - u, q = j / G - v, k = v * gw + u; return (a[k] * (1 - p) + a[k + 1] * p) * (1 - q) + (a[k + gw] * (1 - p) + a[k + gw + 1] * p) * q; };
@@ -590,12 +558,13 @@ function ground(X, Y, N, { type, water, coast, bridges, snow = () => -1 }) {
       let k = 'W', col;
       if (sd >= 0) {
         k = type(Math.floor((x + (noise(x / 4, y / 4, 2) - .5) * 7) / 16), Math.floor((y + (noise(x / 4, y / 4, 3) - .5) * 7) / 16));
-        if (k !== 'C' && sd < .3) k = 'A';
+        if (k !== 'C' && sd < .3) k = crag(x / 16, y / 16) ? 'C' : 'A';
       }
       kind[j * n + i] = k;
       if (k === 'W') {
         const sea = mix(co, i, j), up = q => mix(wa, i, j - q) + wob >= 0, south = sd > -.7 && mix(wa, i, j - 4) - mix(wa, i, j + 4) > .27; // 只有面南的岸看得到土壁
-        if (south && up(4)) col = hash(x >> 1, y, 4) > .6 ? '#8a5a35' : '#a8713f';
+        if (sd > -2.2 && south && up(20) && crag(x / 16, y / 16 - 1.4)) { const [e, id, v] = cells(x, y, 12, 10, 21); col = !up(17) ? '#d4f3f8' : e < .1 ? '#33405c' : v < -.22 ? '#b7c9dc' : id > .5 ? '#6f839f' : '#5f738e'; } // 斷崖直直落到海裡
+        else if (south && up(4)) col = hash(x >> 1, y, 4) > .6 ? '#8a5a35' : '#a8713f';
         else if (south && up(6)) col = '#2a5aa8';
         else if (sd > -.13) col = '#d4f3f8'; else if (sd > -.3) col = '#8fdcec';
         else if (sea < 1.4 + noise(x / 7, y / 5, 17) * 1.6) { // 海：離岸越遠越深
@@ -652,5 +621,5 @@ const UI = {
   bag: sprite(17, 18, () => { R(6, 1, 5, 3, '#8a5228'); R(3, 4, 11, 12, '#c07a4a'); R(3, 4, 2, 12, '#dca070'); R(3, 8, 11, 2, '#8a4420'); R(7, 8, 3, 4, '#ead08a'); R(4, 12, 9, 3, '#a8623a'); }, INK),
   coin: sprite(16, 16, () => { ball(8, 8, 6, 6, ['#a8641a', '#dba02a', '#f8cf45', '#fff4b0']); R(7, 5, 2, 6, '#a8641a'); }, INK),
 };
-return { RARE, UI, hash, noise, tools: { sprite, flip, R, blob, ball, line, planks, roof, shingle, pane, foliage, tone, BARK, PLANK, GREEN, LIME }, palm, tree, fruitTree, produce, crop, soil, plotBase, barn, foodShop, matShop, fishShop, shed, coop, castle, sitting, greenhouse, silo, stall, props, LOOK, person, beast, bust, tent, fire, ground, shadowOf, SHIRTS, HAIRS, SKINS };
+return { RARE, UI, hash, noise, tools: { paste: (im, x, y) => g.drawImage(im, x, y), sprite, flip, R, blob, ball, line, planks, roof, shingle, pane, foliage, tone, BARK, PLANK, GREEN, LIME }, palm, tree, fruitTree, produce, crop, soil, plotBase, barn, foodShop, matShop, fishShop, shed, coop, sitting, greenhouse, silo, stall, props, LOOK, person, beast, bust, tent, fire, ground, shadowOf, SHIRTS, HAIRS, SKINS };
 })();

@@ -138,6 +138,7 @@ const ITEMS = {
     R(1, 28, 32, 13, '#8c98ac'); R(1, 28, 32, 2, '#e2b23a'); R(1, 30, 3, 11, '#b4bfcc'); R(9, 33, 16, 5, '#fff3d6'); R(11, 35, 12, 1, '#b08a5a'); R(1, 39, 32, 2, '#5c6880'); }) },
   searug: { hall: true, name: L('海藍地毯'), w: 2, d: 3, layer: 'rug', img: () => sprite(34, 48, () => { R(0, 0, 34, 48, '#e9c866'); R(2, 0, 30, 48, '#1f4f86'); R(4, 0, 1, 48, '#5fb0dc'); R(29, 0, 1, 48, '#5fb0dc'); for (const y of [12, 36]) for (let i = 0; i < 5; i++) { R(17 - i, y - 5 + i, i * 2 + 1, 1, '#5fb0dc'); R(17 - i, y + 4 - i, i * 2 + 1, 1, '#5fb0dc'); } }) },
   /* 冰屋展示室才有的 */
+  plinth: { hall: true, name: L('名次展示台'), w: 1, d: 1, on: 14, img: () => box(20, 22, () => { R(3, 5, 14, 14, '#4f78b4'); R(3, 5, 10, 14, '#6f9ad0'); R(3, 5, 2, 14, '#a4c6ea'); R(1, 1, 18, 5, '#f4f9ff'); R(1, 5, 18, 1, '#c08420'); R(1, 4, 18, 1, '#ffe28a'); R(1, 18, 18, 3, '#c08420'); R(1, 18, 18, 1, '#ffe28a'); blob(10, 12, 3.4, 3.4, '#c08420'); blob(10, 11.6, 2.8, 2.8, '#edb932'); R(9, 9, 2, 2, '#fff6c0'); }) },
   exhibit: { hall: true, name: L('展示台'), w: 1, d: 1, on: 12, img: () => box(18, 19, () => { R(2, 5, 14, 11, '#8fb6d4'); R(2, 5, 10, 11, '#b4d4e8'); R(2, 5, 2, 11, '#d5ebf6'); R(1, 1, 16, 5, '#eef8fd'); R(1, 5, 16, 1, '#7fa6c6'); R(1, 15, 16, 3, '#7fa6c6'); R(1, 15, 16, 1, '#cfe6f3'); R(5, 9, 8, 4, '#c08420'); R(5, 9, 8, 3, '#edb932'); R(6, 10, 6, 1, '#8a5210'); }) },
   throne1: { hall: true, name: L('第一名王座'), w: 2, d: 1, on: 17, img: () => royal(60, ['#8a5210', '#c08420', '#edb932', '#fff08a'], soft.throne) },
   throne2: { hall: true, name: L('第二名王座'), w: 2, d: 1, on: 14, img: () => royal(52, ['#5a6478', '#8590a6', '#b4bed0', '#f2f7fc'], ['#27406e', '#3f5f9e', '#5f86c6', '#9fbfe8']) },
@@ -183,18 +184,19 @@ const HALL = { ...size(22, 14, 4), floor: 'marble', paper: 'castle', items: [
   ['stove', 0, 0], ['sink', 1, 0], ['fridge', 3, 0], ['shelf', 5, 0], ['feast', 1, 7], ...[1, 2, 3, 4, 5].flatMap(x => [['chair', x, 6], ['chair', x, 9, 2]]), ['plant', 0, 13], ['plant', 21, 13],
   ['bookshelf', 20, 0], ['piano', 16, 0], ['stool', 16, 1, 0], ['bigrug', 16, 6], ['sofa', 17, 6], ['sidetable', 16, 6], ['armchair', 16, 8, 1], ['armchair', 19, 8, 3], ['fireplace', 17, 12, 0], ['vase', 16, 6],
 ].map(([k, x, y, r = 0]) => ({ k, x, y, r })) };
-/* 冰屋的展示長廊：從最下面的門口一路往上走。同一種作物放在同一區，輪流排在走道兩邊；最裡面是最高價的前三名。
+/* 冰屋的展示長廊：從最下面的門口一路往上走。同一種作物放在同一區，輪流排在走道兩邊；最裡面是最高價的前七名。
    list 是所有要擺的突變作物，價錢高的在前面；order 是作物的先後順序；kind(q) 是哪一種作物 */
-const SIDES = [[0, 2, 4], [9, 11, 13]], ENTRY = 4, STAGE = 7; // 兩邊展台的位置、門口和王座留的深度
+const SIDES = [[1, 3, 5, 7, 9], [14, 16, 18, 20, 22]], ENTRY = 4, STAGE = 11; // 兩邊展台的位置、門口和王座留的深度
+const PLACES = [['throne1', 11, 2, 12, -1], ['throne2', 5, 3, 6, .5], ['throne3', 17, 3, 18, .5], ['plinth', 3, 7, 3.5, 5.5], ['plinth', 8, 7, 8.5, 5.5], ['plinth', 15, 7, 15.5, 5.5], ['plinth', 20, 7, 20.5, 5.5]]; // 前七名：[展示台, x, y, 名次寫在哪裡]
 function museum(list, order, kind) {
   const groups = new Map(); list.forEach(q => { const k = kind(q); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(q); });
-  const off = [0, 0], plan = order.filter(k => groups.has(k)).map(k => { const all = groups.get(k), side = off[1] < off[0] ? 1 : 0, deep = Math.ceil(all.length / 3) * 3 + 1; off[side] += deep; return { k, all, side, deep, up: off[side] }; });
+  const off = [0, 0], plan = order.filter(k => groups.has(k)).map(k => { const all = groups.get(k), side = off[1] < off[0] ? 1 : 0, deep = Math.ceil(all.length / 5) * 3 + 1; off[side] += deep; return { k, all, side, deep, up: off[side] }; });
   let h = ENTRY + STAGE + Math.max(1, ...off); h += h % 2; const items = [], zones = [], put = (k, x, y, more) => items.push({ k, x, y, r: 0, ...more }), show = (q, x, y) => q && put('crop', x, y, { m: q.m, g: q.g, b: q.b, p: q.p });
-  for (let y = h - 3; y > 3; y -= 3) put('icerug', 6, y); for (const x of [1, 11]) put('window', x, -3); for (const x of [4, 9]) put('flake', x, -3); for (const x of [0, 3, 10, 13]) put('icelamp', x, -2);
-  [['throne1', 6, 2], ['throne2', 2, 3], ['throne3', 10, 3]].forEach(([k, x, y], i) => { put(k, x, y); show(list[i], x + .5, y); }); for (const x of [5, 8]) put('candles', x, 3);
-  plan.forEach(({ k, all, side, deep, up }) => { const y = h - ENTRY - up; zones.push({ k, n: all.length, x: side ? 9 : 0, y, w: 5, h: deep }); all.forEach((q, i) => { const a = SIDES[side][i % 3], b = y + 2 + Math.floor(i / 3) * 3; put('exhibit', a, b); show(q, a, b); }); });
-  put('labdesk', 10, h - 2); put('plant', 0, h - 1); put('plant', 13, h - 1); for (const x of [2, 4]) put('stool', x, h - 2);
-  return { ...size(14, h, 4), floor: 'ice', paper: 'snow', items, zones, keeper: [9.3, h - 1.2] };
+  for (let y = h - 3; y > 3; y -= 3) put('icerug', 11, y); for (const x of [2, 20]) put('window', x, -3); for (const x of [5, 8, 15, 18]) put('flake', x, -3); for (const x of [0, 7, 10, 13, 23]) put('icelamp', x, -2);
+  PLACES.forEach(([k, x, y], i) => { put(k, x, y); show(list[i], k === 'plinth' ? x : x + .5, y); }); for (const x of [10, 13]) put('candles', x, 3);
+  plan.forEach(({ k, all, side, deep, up }) => { const y = h - ENTRY - up; zones.push({ k, n: all.length, x: side ? 13 : 0, y, w: 11, h: deep }); all.forEach((q, i) => { const a = SIDES[side][i % 5], b = y + 2 + Math.floor(i / 5) * 3; put('exhibit', a, b); show(q, a, b); }); });
+  put('labdesk', 19, h - 2); put('plant', 0, h - 1); put('plant', 23, h - 1); for (const x of [2, 4]) put('stool', x, h - 2);
+  return { ...size(24, h, 4), floor: 'ice', paper: 'snow', items, zones, keeper: [18.3, h - 1.2] };
 }
 /* 水族博物館裡面：後面整面牆是大水槽，前面分三區，一種魚一個水族箱。
    list 是 [{ name 區名, n 釣過幾種, all: [{ s 種類, f 水族箱裡的魚 }] }]，依序是河湖、近海、深海 */
@@ -268,5 +270,5 @@ function back(room, floor, paper) {
     R(mid - half + 2, t + h - 4, half * 2 - 4, 10, '#94402f'); R(mid - half + 3, t + h - 3, half * 2 - 6, 8, '#dd7d5a'); R(mid - half + 6, t + h - 1, half * 2 - 12, 4, '#f3a781');
   });
 }
-return { SIZES, FLOORS, PAPERS, ITEMS, TABS, HALL, museum, aquarium, MAX, FISHES, dims, basic, clean, def, layer, views, pic, cover, icon, swatch, covers, holder, fits, place, split, solid, path, back };
+return { PLACES, SIZES, FLOORS, PAPERS, ITEMS, TABS, HALL, museum, aquarium, MAX, FISHES, dims, basic, clean, def, layer, views, pic, cover, icon, swatch, covers, holder, fits, place, split, solid, path, back };
 })();
