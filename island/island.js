@@ -1,7 +1,7 @@
 (() => {
 'use strict';
 /* 剛更新的幾分鐘，瀏覽器可能拿到舊網頁配新程式，遊戲會停在一片藍色。版本不一樣就重新拿一次最新的。每次更新要和 index.html 的 ?v= 一起改 */
-const BUILD = '62';
+const BUILD = '63';
 if ((/[?&]v=(\d+)/.exec((document.currentScript || {}).src || '') || [])[1] !== BUILD || typeof L === 'undefined' || typeof ROOM === 'undefined') {
   let again = false; try { again = sessionStorage.getItem('island-fresh') !== BUILD; sessionStorage.setItem('island-fresh', BUILD); } catch (e) { again = false; }
   if (again) { location.replace(`${location.pathname}?fresh=${Date.now()}`); return; }
@@ -32,9 +32,8 @@ const KIWI = { every: 20 * 60e3, odds: .1, spots: [[L('東北邊的森林'), 58,
 const kiwi = roam({ kind: 'kiwi', name: L('奇異鳥'), wild: true, away: true, x: 0, y: 0 }); ANIMALS.push(kiwi);
 const CAMEL = { every: 20 * 60e3, odds: .35, spots: [[80, -35], [100, -60], [95, -30], [74, -50], [114, -52]] }, camels = [0, 1].map(() => roam({ kind: 'camel', name: L('駱駝'), wild: true, away: true, land: 'E', x: 0, y: 0 })); ANIMALS.push(...camels); // 沙漠裡偶爾出現的駱駝
 function tickCamels() {
-  const n = Math.floor(Date.now() / CAMEL.every); if (camels.turn === n) return; const first = camels.turn === undefined; camels.turn = n; const away = ART.hash(n, 5, 812) >= CAMEL.odds;
+  const n = Math.floor(Date.now() / CAMEL.every); if (camels.turn === n) return; camels.turn = n; const away = ART.hash(n, 5, 812) >= CAMEL.odds;
   const [a, b] = CAMEL.spots[Math.floor(ART.hash(n, 6, 812) * CAMEL.spots.length)]; camels.forEach((v, i) => { v.away = away; if (away) return; [v.x, v.y] = wildSpot(a + i * 3, b + i, 'E'); v.target = null; v.path = []; v.home = [v.x, v.y]; roam(v); });
-  if (S.name && !away) setTimeout(() => news(L('沙漠裡出現了駱駝！牠們過一陣子就會離開。')), first ? 10000 : 0);
 }
 const around = () => ANIMALS.filter(v => !v.away); // 現在在島上的動物
 function tickKiwi() {
@@ -98,7 +97,7 @@ const inBag = k => has(ITEMS, k) || has(LIFE.ALL, k);
 const cleanDrop = q => q && typeof q === 'object' && ['egg', 'milk', 'wool'].includes(q.k) && num(q.x, X0, X0 + W, null) !== null && num(q.y, Y0, Y0 + H, null) !== null && num(q.until, 0, 1e15, 0) ? { k: q.k, x: q.x, y: q.y, until: q.until } : null;
 function oldJobs(d) { // 以前拜託村民、還沒收下的東西
   VILLAGERS.forEach(v => { const q = d && d[v.key]; if (q && has(JOBS, q.k) && q.got !== true) Object.entries(JOBS[q.k].give).forEach(([k, n]) => { if (k === 'coins') S.coins += n; else { const box = CRAFT.isMat(k) ? S.mats : S.bag; box[k] = (box[k] || 0) + n; } }); }); }
-const fresh = () => ({ labbed: false, prize: null, potted: false, heft: {}, heavy: {}, mut: {}, special: [], lab: [], was: [], carry: [], combo: {}, dex: {}, stat: {}, claim: {}, bought: { b: 0, n: {} }, seeds: { radish: 6 }, drops: [], lay: [], boost: {}, stall: {}, here: 0, lock: {}, guide: 0, castle: '', mats: {}, goods: {}, tools: {}, wear: {}, nodes: {}, land: 3, things: [], tale: cleanTale(), light: false, gifted: 1, fixed: false, name: '', ...cleanLook({}), coins: 60, bag: {}, found: {}, fields: [], trees: [], house: null, inner: ROOM.basic(), furn: {}, style: HOUSE.basic(), decor: {}, owned: {}, asked: {}, day: null, got: [], took: [], trade: { n: 0, list: [], got: [] } });
+const fresh = () => ({ shut: {}, labbed: false, prize: null, potted: false, heft: {}, heavy: {}, mut: {}, special: [], lab: [], was: [], carry: [], combo: {}, dex: {}, stat: {}, claim: {}, bought: { b: 0, n: {} }, seeds: { radish: 6 }, drops: [], lay: [], boost: {}, stall: {}, here: 0, lock: {}, guide: 0, castle: '', mats: {}, goods: {}, tools: {}, wear: {}, nodes: {}, land: 3, things: [], tale: cleanTale(), light: false, gifted: 1, fixed: false, name: '', ...cleanLook({}), coins: 60, bag: {}, found: {}, fields: [], trees: [], house: null, inner: ROOM.basic(), furn: {}, style: HOUSE.basic(), decor: {}, owned: {}, asked: {}, day: null, got: [], took: [], trade: { n: 0, list: [], got: [] } });
 function upgrade(d) { // 舊版存檔：田地和小屋的位置原本是固定的
   const now = Date.now(), old = (p, need) => p && p.total ? { k: p.k, done: need * Math.max(0, Math.min(1, 1 - (p.ready - now) / p.total)), at: now } : null;
   let n = 0;
@@ -129,7 +128,7 @@ try {
     if (d.style && d.style.v !== 2) { const up = HOUSE.upgrade(d.style, S.owned); S.style = up.style; S.decor = up.spare; S.owned = up.owned; } // 舊的小屋換成可以自由擺放的零件
     S.inner = ROOM.clean(d.inner); S.furn = counts(d.furn, k => has(ROOM.ITEMS, k) && !ROOM.ITEMS[k].hall);
     S.mats = counts(d.mats, CRAFT.isMat); S.goods = counts(d.goods, k => CRAFT.has('place', k) || CRAFT.has('farm', k) || has(BREW, k)); S.tools = counts(d.tools, k => CRAFT.has('tool', k)); S.wear = counts(d.wear, k => !!S.tools[k]); S.nodes = d.land === 3 ? counts(d.nodes, k => /^\d+$/.test(k), 1e15) : {}; S.land = 3;
-    S.things = (Array.isArray(d.things) ? d.things : []).map(cleanThing).filter(Boolean).slice(0, MAX_THINGS); S.tale = cleanTale(d.tale); S.light = d.light === true; S.potted = d.potted === true; S.labbed = d.labbed === true; S.prize = Array.isArray(d.prize) ? cleanPrize(d.prize) : null; S.gifted = d.gifted === 1 ? 1 : 0; S.fixed = d.fixed === undefined ? !unnamed(d.name) : d.fixed === true; // fixed：名字和裝扮選好了。以前的存檔，取過名字的就算選好了
+    S.things = (Array.isArray(d.things) ? d.things : []).map(cleanThing).filter(Boolean).slice(0, MAX_THINGS); S.tale = cleanTale(d.tale); S.light = d.light === true; S.potted = d.potted === true; S.labbed = d.labbed === true; S.shut = counts(d.shut, k => /^[a-z]{1,9}$/.test(k), 1); S.prize = Array.isArray(d.prize) ? cleanPrize(d.prize) : null; S.gifted = d.gifted === 1 ? 1 : 0; S.fixed = d.fixed === undefined ? !unnamed(d.name) : d.fixed === true; // fixed：名字和裝扮選好了。以前的存檔，取過名字的就算選好了
    
     S.mut = {}; Object.entries(counts(d.mut, k => !!MUT.parse(k))).forEach(([k, n]) => { S.mut[MUT.fix(k)] = (S.mut[MUT.fix(k)] || 0) + n; }); S.lab = cleanLab(d.lab, MAX_LAB); S.was = cleanWas(d.was); S.special = (Array.isArray(d.special) ? d.special : []).map(cleanSpecial).filter(Boolean).slice(0, 300);
     S.dex = counts(d.dex, k => { const [a, t] = k.split('|'); return has(MUT.LIST, a) && MUT.LIST[a].includes(t); }); S.stat = counts(d.stat, k => /^[a-z]+$/.test(k)); S.claim = counts(d.claim, k => /^[a-z:]+$/i.test(k), 9); delete S.traits;
@@ -1431,6 +1430,7 @@ function openSeeds(f, i) {
   const have = Object.keys(CROPS).filter(k => S.seeds[k] > 0);
   const odd = Object.keys(S.mut).filter(id => has(CROPS, MUT.parse(id).k));
   if (!have.length && !odd.length) return open(L('要種什麼？'), el('p', { textContent: L('你沒有種子了。園藝店有賣種子，買回來就能種。') }), toShop(), ...bedTools(f));
+  sifts.seeds = ['', '']; const list = [], sift = (node, k, t = []) => { list.push({ node, k, t }); return node; };
   const all = el('input', { type: 'checkbox', checked: true });
   const rows = have.map(k => {
     const d = CROPS[k], b = button(L('種下'), () => {
@@ -1439,14 +1439,16 @@ function openSeeds(f, i) {
       today$().plant += count; bump('plant', count); save(); close(); SFX.play('sow'); toast(L`種下 ${count} 株${d.name}。` + (isWet(f.wet) ? L`土是濕的，${duration(d.grow)}後收成。` : L('記得點一下澆水，長得快一倍。')));
     });
     b.setAttribute('aria-label', L`種${d.name}`);
-    return row('seed_' + k, L`${d.name}種子 × ${S.seeds[k]}`, L`${duration(d.grow)}，${harvestText(d)}`, b);
+    return sift(row('seed_' + k, L`${d.name}種子 × ${S.seeds[k]}`, L`${duration(d.grow)}，${harvestText(d)}`, b), k);
   });
   const special = odd.map(id => {
     const { k } = MUT.parse(id), b = button(L('種 1 株'), () => { f.plots[i] = { k, done: 0, at: Date.now(), m: id }; if (!--S.mut[id]) delete S.mut[id]; today$().plant++; bump('plant'); save(); close(); SFX.play('sow'); toast(L`種下${MUT.name(id)}了！` + (isWet(f.wet) ? '' : L('記得點一下澆水。'))); });
     b.setAttribute('aria-label', L`種${MUT.name(id)}`);
-    return row('m:' + id, L`${MUT.name(id)}種子 × ${S.mut[id]}`, L`${duration(CROPS[k].grow)}，${CROPS[k].again ? L`可以採收 ${CROPS[k].times} 次，每次結 ${CROPS[k].n} 顆，第一顆是這種突變` : L('收成 1 次')}`, b);
+    return sift(row('m:' + id, L`${MUT.name(id)}種子 × ${S.mut[id]}`, L`${duration(CROPS[k].grow)}，${CROPS[k].again ? L`可以採收 ${CROPS[k].times} 次，每次結 ${CROPS[k].n} 顆，第一顆是這種突變` : L('收成 1 次')}`, b), k, MUT.types(id));
   });
-  open(L('要種什麼？'), el('p', { textContent: isWet(f.wet) ? wetText(f) : L('土是乾的。澆水一次可以維持 6 小時；土乾的時候，成長時間會變兩倍。') }), ...(f.k === 'pot' ? [] : [el('label', { className: 'check' }, all, L('種滿這塊田的空地'))]), ...(special.length ? [el('h2', { textContent: L('突變種子') }), ...special, el('h2', { textContent: L('一般種子') })] : []), ...rows, toShop(), ...bedTools(f));
+  const h1 = el('h2', { textContent: L('突變種子') }), h2 = el('h2', { textContent: L('一般種子') }), nothing = el('p', { textContent: L('沒有符合的種子。'), hidden: true }), shown = rows2 => rows2.some(r => !r.hidden);
+  const { bar, run } = siftBar('seeds', list, (on, n) => { h1.hidden = !shown(special); h2.hidden = !special.length || !shown(rows); nothing.hidden = n > 0; });
+  open(L('要種什麼？'), el('p', { textContent: isWet(f.wet) ? wetText(f) : L('土是乾的。澆水一次可以維持 6 小時；土乾的時候，成長時間會變兩倍。') }), ...(f.k === 'pot' ? [] : [el('label', { className: 'check' }, all, L('種滿這塊田的空地'))]), ...(list.length > 1 ? [bar] : []), nothing, h1, ...special, h2, ...rows, toShop(), ...bedTools(f)); run();
 }
 function plantTree(k, m) { if (S.trees.length >= MAX_TREES) return toast(L`最多種 ${MAX_TREES} 棵果樹，先收回幾棵吧。`); startBuild('tree', S.trees.length, k, m); }
 const owned = () => Object.keys(ITEMS).filter(k => S.bag[k] > 0);
@@ -1910,7 +1912,6 @@ function openBuild() {
   S.fields.forEach((f, i) => {
     const n = f.plots.filter(Boolean).length, btns = [button(L('搬移'), () => startBuild('field', i))];
     if (n) btns.push(button(L('清空作物'), e => { const b = e.currentTarget; if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = L('確定清空？'); return; } f.plots.fill(null); save(); openBuild(); toast(L('這塊田清空了，可以重新播種。')); }, { className: 'owned' }));
-    if (f.auto) btns.push(button(L('拿下灑水器'), () => { dropSprinkler(f); S.goods.sprinkler = 1; save(); openBuild(); toast(L('灑水器收進背包了，可以裝到別塊田。')); }, { className: 'owned' }));
     btns.push(button(L('拆除'), e => { const b = e.currentTarget; if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = n ? L('不退費，作物會消失，確定？') : L('不退費，確定？'); return; } if (f.auto) S.goods.sprinkler = 1; S.fields.splice(i, 1); refreshLots(); save(); openBuild(); toast(L('農田拆掉了，變回草地。')); }, { className: 'owned' }));
     rows.push(plain(L`農田 ${i + 1}`, L`${MUT.FACTORS[landAt(f.x + f.w / 2, f.y + f.h / 2)].name}，${f.w} × ${f.h}，種了 ${n} 株${f.auto ? L('，有灑水器') : ''}`, pair(...btns)));
   });
@@ -1918,7 +1919,9 @@ function openBuild() {
   rows.push(el('h2', { textContent: L`果樹 ${S.trees.length} / ${MAX_TREES}` }), el('p', { textContent: saplings.length ? L('可以種在任何草地上，每棵要 3 × 3 格。種一次就會一直結果。') : L('園藝店有賣樹苗。每棵要 3 × 3 格草地，種一次就會一直結果。') }),
     ...saplings.map(k => { const d = TREES[k]; return row('seed_' + k, L`${d.name}樹苗 × ${S.seeds[k]}`, L`${duration(d.grow)}長大，之後每 ${duration(d.again)}收 ${d.n} 個`, button(L('種植'), () => plantTree(k))); }),
     ...S.trees.map((p, i) => row(p.k, L`${TREES[p.k].name}樹`, ripe(p, p.wet) ? L('可以採收了') : L`還要 ${duration(timeLeft(p, p.wet))}`, pair(button(L('搬移'), () => startBuild('tree', i)), button(L('收回'), e => { const b = e.currentTarget; if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = L('變回樹苗？'); return; } S.trees.splice(i, 1); if (p.m) S.mut[p.m] = (S.mut[p.m] || 0) + 1; else S.seeds[p.k] = (S.seeds[p.k] || 0) + 1; refreshLots(); save(); openBuild(); toast(L`${TREES[p.k].name}樹變回樹苗，收進背包了。`); }, { className: 'owned' })))));
-  rows.push(el('h2', { textContent: L('擺設') }), plain(L('擺設和灑水器'), L('在「合成」做好後，從背包點「使用」'), button(L('打開背包'), openBag, { className: 'owned' })));
+  const wet = S.fields.findIndex(f => f.auto), sprink = [...(wet >= 0 ? [row('sprinkler', L('灑水器'), L`裝在農田 ${wet + 1}`, pair(...(S.fields.length > 1 ? [button(L('移到別塊田'), () => useSprinkler(S.fields[wet]))] : []), button(L('收回'), () => { dropSprinkler(S.fields[wet]); S.goods.sprinkler = 1; save(); openBuild(); toast(L('灑水器收進背包了，可以裝到別塊田。')); }, { className: 'owned' })))] : []), ...(S.goods.sprinkler ? [row('sprinkler', L('灑水器'), L('在背包裡，還沒裝'), button(L('裝到田裡'), () => useSprinkler()))] : [])];
+  if (sprink.length) rows.push(el('h2', { textContent: L('自動灑水器') }), ...sprink);
+  rows.push(el('h2', { textContent: L('擺設') }), plain(L('擺設'), L('在「合成」做好後，從背包點「使用」'), button(L('打開背包'), openBag, { className: 'owned' })));
   if (S.things.some(q => GOODS[q.k].flat)) rows.push(plain(L('收回石板'), L('收起你旁邊 2 格內的石板'), button(L('收回'), () => {
     const close2 = q => GOODS[q.k].flat && Math.hypot(q.x + .5 - me.x, q.y + .5 - me.y) < 2.5, n = S.things.filter(close2).length;
     S.things = S.things.filter(q => !close2(q)); if (n) S.goods.path = (S.goods.path || 0) + n; refreshLots(); save(); close(); toast(n ? L`收回 ${n} 塊石板。` : L('旁邊沒有石板。'));
@@ -2058,10 +2061,10 @@ function openNet(note) {
     el('h2', { textContent: L('島上的家人') }), el('div', { id: 'people' }), ...(NET.code ? [el('h2', { textContent: L('家人邀請碼') }), el('p', { className: 'code', textContent: NET.code }), p(L('只告訴家人就好，有邀請碼的人才能加入。')), invite] : []), button(L('登出'), signOut, { className: 'wide owned' }));
   updateOnline(); const old = chatLog.splice(0); old.forEach(q => addChat(...q)); if (!old.length) chat.append(el('p', { id: 'nochat', textContent: L('還沒有人說話。') }));
 }
-function useSprinkler() { // 從背包使用灑水器：選一塊田
+function useSprinkler(from = null) { // 選一塊田裝灑水器。from 是現在裝著的田，搬過去；沒有的話從背包拿
   const list = S.fields.map((f, i) => [f, i]).filter(q => !q[0].auto); if (!list.length) return toast(S.fields.length ? L('每塊農田都有灑水器了。') : L('還沒有農田，先按「建造」蓋一塊吧。'));
-  const put = f => { if (!S.goods.sprinkler) return; if (!--S.goods.sprinkler) delete S.goods.sprinkler; f.auto = true; waterField(f); save(); close(); SFX.play('build'); toast(L('灑水器裝好了，這塊田的土會一直是濕的。')); };
-  open(L('灑水器要裝在哪裡？'), ...list.map(([f, i]) => plain(L`農田 ${i + 1}`, L`${f.w} × ${f.h}，種了 ${f.plots.filter(Boolean).length} 株`, button(L('裝在這裡'), () => put(f)))));
+  const put = f => { if (from) { if (!from.auto) return; dropSprinkler(from); } else { if (!S.goods.sprinkler) return; if (!--S.goods.sprinkler) delete S.goods.sprinkler; } f.auto = true; waterField(f); save(); close(); SFX.play('build'); toast(L('灑水器裝好了，這塊田的土會一直是濕的。')); };
+  open(L('灑水器要裝在哪裡？'), ...list.map(([f, i]) => plain(L`農田 ${i + 1}`, L`${f.w} × ${f.h}，種了 ${f.plots.filter(Boolean).length} 株`, button(L('裝在這裡'), () => put(f)))), ...(from ? [button(L('回到建造'), openBuild, { className: 'wide owned' })] : []));
 }
 function goPlant() { // 從背包使用種子：走到最近的空田地
   const free = beds().flatMap(f => { const i = f.plots.indexOf(null); return i < 0 ? [] : [[f, i, ...plotAt(f, i)]]; }).sort((a, b) => Math.hypot(a[2] - me.x, a[3] - me.y) - Math.hypot(b[2] - me.x, b[3] - me.y))[0];
@@ -2070,23 +2073,38 @@ function goPlant() { // 從背包使用種子：走到最近的空田地
 }
 const useBtn = (what, act, put) => { const b = button(put ? L('擺放') : L('使用'), act, { className: 'owned' }); b.setAttribute('aria-label', put ? L`擺放${what}` : L`使用${what}`); return b; };
 const LOCK = [0, 1].map(on => `<svg viewBox="0 0 12 13" width="28" height="30" shape-rendering="crispEdges" aria-hidden="true"><path fill="none" stroke="#4a2413" stroke-width="2" d="${on ? 'M3 7V3h1V2h4v1h1v4' : 'M3 7V2h1V1h4v1h1v2'}"/><path fill="#4a2413" d="M1 6h10v7H1z"/><path fill="${on ? '#ffcf3a' : '#d9c4a0'}" d="M2 7h8v5H2z"/><path fill="#4a2413" d="M5 8h2v3H5z"/></svg>`);
+/* 依品種和特性篩選。list 是 [{ node 那一列, k 品種, t 突變的類別（一般作物是空的） }]，只列出手上有的選項；done 在每次篩選後執行 */
+const sifts = { bag: ['', ''], seeds: ['', ''] };
+function siftBar(name, list, done) {
+  const now = sifts[name], kinds2 = Object.keys(ITEMS).filter(k => list.some(q => q.k === k)), types = Object.keys(MUT.TYPES).filter(t => list.some(q => q.t.includes(t))), none = list.some(q => !q.t.length);
+  const make = (n, label2, all, opts) => { if (!opts.some(q => q[0] === now[n])) now[n] = ''; const id = `sift${name}${n}`, q = el('select', { id, onchange: () => { now[n] = q.value; run(); } }, el('option', { value: '', textContent: all }), ...opts.map(([value, textContent]) => el('option', { value, textContent }))); q.value = now[n]; return el('label', { htmlFor: id }, el('span', { textContent: label2 }), q); };
+  const bar = el('div', { className: 'sift' }, make(0, L('品種'), L('全部品種'), kinds2.map(k => [k, ITEMS[k].name])), make(1, L('特性'), L('全部特性'), [...(none && types.length ? [['-', L('沒有突變')]] : []), ...types.map(t => [t, MUT.TYPES[t]])]));
+  const run = () => { const on = !!(now[0] || now[1]); let n = 0; list.forEach(q => { q.node.hidden = !((!now[0] || q.k === now[0]) && (!now[1] || (now[1] === '-' ? !q.t.length : q.t.includes(now[1])))); if (!q.node.hidden) n++; }); done(on, n); };
+  return { bar, run };
+}
 function openBag() {
+  if (!(sheet.open && $('sheetTitle').textContent === L('背包'))) sifts.bag = ['', '']; const list = [], sift = (node, k, t = []) => { list.push({ node, k, t }); return node; };
   const again = () => { const top = sheet.scrollTop; openBag(); sheet.scrollTop = top; };
   const lk = (r, name, on, flip) => { const q = el('button', { type: 'button', className: 'lock owned', onclick: () => { flip(); save(); SFX.play('pickup'); again(); toast(on ? L`${name}解鎖了。` : L`${name}鎖起來了，不會被賣掉、送出去或用在合成裡。`); } }); q.innerHTML = LOCK[on ? 1 : 0]; q.setAttribute('aria-label', on ? L`解鎖${name}` : L`鎖住${name}`); q.setAttribute('aria-pressed', on); r.append(q); return r; };
   const keep = (box, k, r, name = nameOf(k)) => { const key = `${box}:${k}`; return lk(r, name, !!S.lock[key], () => { if (S.lock[key]) delete S.lock[key]; else S.lock[key] = 1; }); };
   const have = owned();
   const mats = Object.keys(S.mats).filter(k => S.mats[k] > 0), goods = Object.keys(S.goods), tools = Object.keys(S.tools);
   const seeds = Object.keys(S.seeds), meals = Object.keys(EATS).filter(k => S.bag[k] > 0), raw = Object.keys({ ...FARMED, ...LIFE.CATCH }).filter(k => S.bag[k] > 0), on = Object.keys(LIFE.BOOST).filter(boosted);
-  open(L('背包'), ...(on.length ? [el('p', { textContent: on.map(k => L`${LIFE.BOOST[k]}：還有 ${duration(S.boost[k] - Date.now())}`).join(L('。')) })] : []),
-    ...(meals.length ? [el('h2', { textContent: L('食物') }), ...meals.map(k => keep('bag', k, row(k, `${nameOf(k)} × ${S.bag[k]}`, L`${EATS[k].boost.map(b => LIFE.BOOST[b]).join(L('、'))}，${EATS[k].mins} 分鐘`, useBtn(nameOf(k), () => eat(k)))))] : []),
-    ...(goods.length ? [el('h2', { textContent: L('做好的物品') }), ...goods.map(k => row(k, `${nameOf(k)} × ${S.goods[k]}`, CRAFT.has('charm', k) ? GOODS[k].note : CRAFT.has('place', k) ? L('可以擺在島上') : GOODS[k].note, useBtn(nameOf(k), () => CRAFT.has('place', k) ? placeNew(k) : has(BREW, k) ? useBrew(k) : useSprinkler())))] : []),
-    ...(S.carry.length ? [el('h2', { textContent: L('帶在身上的花盆') }), ...S.carry.map((q, i) => row(oddOnes(q.p).length ? 'm:' + oddOnes(q.p)[0] : q.p.k, plantName(q.p), ripe(q.p, q.wet) ? L('已經成熟了') : L`還要 ${duration(timeLeft(q.p, q.wet))}`, useBtn(plantName(q.p), () => S.things.length >= MAX_THINGS ? toast(L`最多擺 ${MAX_THINGS} 個，先收一些起來吧。`) : startBuild('item', null, 'pot', undefined, i), true)))] : []),
-    el('h2', { textContent: Cap(L('種子').trim()) }), ...(seeds.length ? seeds.map(k => keep('seeds', k, row('seed_' + k, `${ITEMS[k].name}${has(TREES, k) ? L('樹苗') : L('種子')} × ${S.seeds[k]}`, has(TREES, k) ? L('種在草地上，要 3 × 3 格') : L('種在空的田地'), useBtn(ITEMS[k].name + (has(TREES, k) ? L('樹苗') : L('種子')), has(TREES, k) ? () => plantTree(k) : goPlant)), ITEMS[k].name + (has(TREES, k) ? L('樹苗') : L('種子')))) : [el('p', { textContent: L('沒有種子了，去園藝店買吧。') })]),
-    ...(Object.keys(S.mut).length ? [el('h2', { textContent: L('突變種子') }), ...Object.keys(S.mut).map(id => { const { k } = MUT.parse(id), t = has(TREES, k), n = MUT.name(id) + (t ? L('樹苗') : L('種子')); return keep('mut', id, row('m:' + id, `${n} × ${S.mut[id]}`, t ? L('種在草地上，要 3 × 3 格') : L('種在空的田地'), useBtn(n, t ? () => plantTree(k, id) : goPlant)), n); })] : []),
-    el('h2', { textContent: L('材料和工具') }), ...(mats.length + tools.length ? [...mats.map(k => keep('mats', k, row(k, `${nameOf(k)} × ${S.mats[k]}`, (RES[k] || CRAFT.EXTRA[k]) ? L`來自${(RES[k] || CRAFT.EXTRA[k]).from}` : L('加工材料')))), ...tools.map(k => worn(k, row(k, nameOf(k), GOODS[k].note)))] : [el('p', { textContent: L('點島上的樹、石頭、沙堆和礦石就能採集。') })]),
-    ...(S.special.length ? [el('h2', { textContent: L`特殊作物 ${S.special.length} / ${MAX_SPECIAL}` }), ...S.special.map((q, i) => lk(row('m:' + q.m, MUT.name(q.m), MUT.kilos(q.m, q.g), useBtn(MUT.name(q.m), () => placeSpecial(i), true)), MUT.name(q.m), !!q.l, () => { if (q.l) delete q.l; else q.l = 1; }))] : []),
-    el('h2', { textContent: L('收成') }), ...(have.length ? have.map(k => keep('bag', k, row(k, `${ITEMS[k].name} × ${S.bag[k]}`, ''))) : [el('p', { textContent: L('目前是空的，去收成吧！') })]),
-    ...(raw.length ? [el('h2', { textContent: L('蛋、牛奶和魚') }), ...raw.map(k => keep('bag', k, row(k, `${nameOf(k)} × ${S.bag[k]}`, heftText(heftOf(k)))))] : [])); showStock();
+  // 每一類可以縮小或打開，記在 S.shut。篩選的時候只看得到有符合的類別，而且都打開
+  const parts = [], part = (id, title, ...rows) => { const box = el('div', {}, ...rows), head = el('button', { type: 'button', className: 'fold', onclick: () => { if (S.shut[id]) delete S.shut[id]; else S.shut[id] = 1; save(); fold(); } }, el('span', { textContent: Cap(String(title).trim()) }), el('i')), q = { id, box, head, crop: rows.some(r => list.some(o => o.node === r)) }; parts.push(q); return [el('h2', { className: 'foldhead' }, head), box]; };
+  let sifting = false; const fold = () => { parts.forEach(q => { const has2 = [...q.box.children].some(r => !r.hidden), show = !sifting || (q.crop && has2), up = sifting || !S.shut[q.id]; q.head.parentNode.hidden = !show; q.box.hidden = !show || !up; q.head.disabled = sifting; q.head.setAttribute('aria-expanded', up); }); all.textContent = parts.some(q => !S.shut[q.id]) ? L('全部縮小') : L('全部打開'); all.hidden = sifting; };
+  const all = button('', () => { if (parts.some(q => !S.shut[q.id])) parts.forEach(q => { S.shut[q.id] = 1; }); else S.shut = {}; save(); fold(); }, { className: 'owned' }), nothing = el('p', { textContent: L('沒有符合的東西。'), hidden: true });
+  const body2 = [
+    ...(meals.length ? part('food', L('食物'), ...meals.map(k => keep('bag', k, row(k, `${nameOf(k)} × ${S.bag[k]}`, L`${EATS[k].boost.map(b => LIFE.BOOST[b]).join(L('、'))}，${EATS[k].mins} 分鐘`, useBtn(nameOf(k), () => eat(k)))))) : []),
+    ...(goods.length ? part('goods', L('做好的物品'), ...goods.map(k => row(k, `${nameOf(k)} × ${S.goods[k]}`, CRAFT.has('charm', k) ? GOODS[k].note : CRAFT.has('place', k) ? L('可以擺在島上') : GOODS[k].note, useBtn(nameOf(k), () => CRAFT.has('place', k) ? placeNew(k) : has(BREW, k) ? useBrew(k) : useSprinkler())))) : []),
+    ...(S.carry.length ? part('carry', L('帶在身上的花盆'), ...S.carry.map((q, i) => sift(row(oddOnes(q.p).length ? 'm:' + oddOnes(q.p)[0] : q.p.k, plantName(q.p), ripe(q.p, q.wet) ? L('已經成熟了') : L`還要 ${duration(timeLeft(q.p, q.wet))}`, useBtn(plantName(q.p), () => S.things.length >= MAX_THINGS ? toast(L`最多擺 ${MAX_THINGS} 個，先收一些起來吧。`) : startBuild('item', null, 'pot', undefined, i), true)), q.p.k, [...new Set(oddOnes(q.p).flatMap(MUT.types))]))) : []),
+    ...part('seeds', L('種子'), ...(seeds.length ? seeds.map(k => sift(keep('seeds', k, row('seed_' + k, `${ITEMS[k].name}${has(TREES, k) ? L('樹苗') : L('種子')} × ${S.seeds[k]}`, has(TREES, k) ? L('種在草地上，要 3 × 3 格') : L('種在空的田地'), useBtn(ITEMS[k].name + (has(TREES, k) ? L('樹苗') : L('種子')), has(TREES, k) ? () => plantTree(k) : goPlant)), ITEMS[k].name + (has(TREES, k) ? L('樹苗') : L('種子'))), k)) : [el('p', { textContent: L('沒有種子了，去園藝店買吧。') })])),
+    ...(Object.keys(S.mut).length ? part('mut', L('突變種子'), ...Object.keys(S.mut).map(id => { const { k } = MUT.parse(id), t = has(TREES, k), n = MUT.name(id) + (t ? L('樹苗') : L('種子')); return sift(keep('mut', id, row('m:' + id, `${n} × ${S.mut[id]}`, t ? L('種在草地上，要 3 × 3 格') : L('種在空的田地'), useBtn(n, t ? () => plantTree(k, id) : goPlant)), n), k, MUT.types(id)); })) : []),
+    ...part('mats', L('材料和工具'), ...(mats.length + tools.length ? [...mats.map(k => keep('mats', k, row(k, `${nameOf(k)} × ${S.mats[k]}`, (RES[k] || CRAFT.EXTRA[k]) ? L`來自${(RES[k] || CRAFT.EXTRA[k]).from}` : L('加工材料')))), ...tools.map(k => worn(k, row(k, nameOf(k), GOODS[k].note)))] : [el('p', { textContent: L('點島上的樹、石頭、沙堆和礦石就能採集。') })])),
+    ...(S.special.length ? part('special', L`特殊作物 ${S.special.length} / ${MAX_SPECIAL}`, ...S.special.map((q, i) => sift(lk(row('m:' + q.m, MUT.name(q.m), MUT.kilos(q.m, q.g), useBtn(MUT.name(q.m), () => placeSpecial(i), true)), MUT.name(q.m), !!q.l, () => { if (q.l) delete q.l; else q.l = 1; }), MUT.parse(q.m).k, MUT.types(q.m)))) : []),
+    ...part('crops', L('收成'), ...(have.length ? have.map(k => sift(keep('bag', k, row(k, `${ITEMS[k].name} × ${S.bag[k]}`, '')), k)) : [el('p', { textContent: L('目前是空的，去收成吧！') })])),
+    ...(raw.length ? part('raw', L('蛋、牛奶和魚'), ...raw.map(k => keep('bag', k, row(k, `${nameOf(k)} × ${S.bag[k]}`, heftText(heftOf(k)))))) : [])]; const { bar, run } = siftBar('bag', list, (on2, n) => { sifting = on2; nothing.hidden = !on2 || n > 0; fold(); });
+  open(L('背包'), ...(on.length ? [el('p', { textContent: on.map(k => L`${LIFE.BOOST[k]}：還有 ${duration(S.boost[k] - Date.now())}`).join(L('。')) })] : []), ...(list.length ? [bar] : []), all, nothing, ...body2); run(); showStock();
 }
 /* ---------- 成就：達到目標就能領獎勵，從右上角的齒輪「設定」打開 ---------- */
 const total = set => Object.keys(set).reduce((a, k) => a + (S.found[k] || 0), 0), kinds = set => Object.keys(set).filter(k => S.found[k]).length, st$ = k => S.stat[k] || 0;

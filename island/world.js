@@ -146,8 +146,11 @@ function pen([x, y, w, h], gates) {
 pen(COWS, [[10, 25], [10, 26], [-1, 27], [4, 30]]); pen(SHEEP, [[37, 22], [37, 23], [43, 26], [48, 22]]); pen(HENS, [[20, -7], [20, -6], [31, -7], [26, -3]]);
 for (const [x, y] of [[46.5, 20], [29.5, -9]]) put(P.hay, x, y, true);
 for (const [x, y] of [[36.5, 10], [42.9, 10], [49.6, 10], [80.5, 9], [88.5, 9], [82.5, 12], [86.5, 12]]) put(P.lamp, x, y, true);
-for (const [x, y] of [[78.5, 7], [90.5, 7], [79.5, 9], [89.5, 9]]) put(P.bush, x, y, true);
-[[78, 11], [87, 11]].forEach(([bx, by]) => { for (let i = 0; i < 12; i++) put(P[['flowerP', 'flowerY', 'flowerB'][Math.floor(i / 4)]], bx + .5 + i % 4, by + Math.floor(i / 4) * .8); }); // 城堡前的花圃
+for (const [x, y] of [[78.5, 7], [90.5, 7]]) put(P.bush, x, y, true);
+const none = ART.tools.sprite(1, 1, () => {});
+// 城堡外圍：用玩家也能做的石牆、花圃、石像和花盆圍成庭院。有人在這裡蓋過東西的話，會自動讓開
+{ const deck = (k, x, y, w = 1) => { for (let i = 0; i < w; i++) grow(CRAFT.PICS[i ? '' : k] || none, i ? x - w / 2 + i + .5 : x, y, true); };
+  for (const s of [-1, 1]) { const at = d => CASTLE[0] + s * d; for (const d of [3, 4, 5, 6, 7]) deck('wall', at(d), 10); for (const y of [8, 9]) deck('wall', at(7), y); deck('statue', at(2), 10); deck('planter', at(2), 7); deck('rosebed', at(5.5), 9, 2); deck('lavenderbed', at(3.5), 12, 2); deck('tulipbed', at(5.5), 12, 2); } }
 // 沿路的路燈
 ROADS.forEach(r => { for (let i = 1; i < r.length; i++) { const x = Math.floor(r[i][0]) + 2, y = Math.floor(r[i][1]); if (inWorld(x, y) && !within(x, y, FARM) && at(COAST, x, y) > 2 && at(EDGE, x, y) > 1 && 'GEN'.includes(tileType(x, y))) put(P.lamp, x + .5, y + 1, true); } });
 
@@ -161,8 +164,8 @@ const LIGHT = (() => {
   block(best[0], best[1], 3, 2); return best;
 })();
 // 長椅：每個地點附近找一塊四周都空著的地方，一張可以坐兩個人
-const BENCHES = [];
-for (const [bx, by] of [[11, 10], [84, -39], [92, -38], [104, -22], [48, -50], [42, 11], [49, 9], [80, 8], [87, 8], [13, 28], [50, 21], [18, -4], [-10, 9], [63, 4], [70, 4], [58, -4], [26, -24], [32, -25], [14, -8], [20, -38], [94, 10], [98, 15], [6, 40], [1, 42], [58, 30], [74, 32], [30, 36], [60, -26], [72, -14], [LIGHT[0] + 4, LIGHT[1] + 3], [0, 9], [-21, -67], [-6, -70]]) {
+const BENCHES = [[76, 11], [91, 11]]; BENCHES.forEach(([x, y]) => { block(x, y, 2, 1); DECOR.push({ img: P.bench, x: x + 1, y: y + 1, tile: index(x, y) }); }); // 城堡花圃的兩邊，位置固定
+for (const [bx, by] of [[11, 10], [84, -39], [92, -38], [104, -22], [48, -50], [42, 11], [49, 9], [13, 28], [50, 21], [18, -4], [-10, 9], [63, 4], [70, 4], [58, -4], [26, -24], [32, -25], [14, -8], [20, -38], [94, 10], [98, 15], [6, 40], [1, 42], [58, 30], [74, 32], [30, 36], [60, -26], [72, -14], [LIGHT[0] + 4, LIGHT[1] + 3], [0, 9], [-21, -67], [-6, -70]]) {
   let best = null, bd = 9;
   for (let y = by - 8; y <= by + 8; y++) for (let x = bx - 8; x <= bx + 8; x++) {
     const d = Math.hypot(x - bx, y - by); if (d >= bd) continue; let ok = true;

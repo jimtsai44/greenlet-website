@@ -267,3 +267,13 @@ dialog #renew { top: calc(12px + env(safe-area-inset-top)); }
   .touch #menu { right: calc(136px + env(safe-area-inset-right)); bottom: calc(20px + env(safe-area-inset-bottom)); }
   .touch #btnTasks { left: calc(80px + env(safe-area-inset-left)); bottom: calc(142px + env(safe-area-inset-bottom)); }
 }
+
+/* 背包和種子的篩選、可以縮小的分類 */
+[hidden] { display: none !important; }
+.sift { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 6px 0 10px; }
+.sift span { display: block; font-weight: 700; margin-bottom: 4px; }
+.sift select { width: 100%; min-height: 48px; padding: 0 10px; font: inherit; font-size: 17px; color: #43200f; background: #fff6dc; border: 3px solid #8a4a24; border-radius: 0; }
+.fold { display: flex; justify-content: space-between; align-items: center; width: 100%; min-height: 48px; padding: 0 12px; font-size: 18px; text-align: left; background: #f3cf8c; color: #43200f; }
+.fold i { width: 11px; height: 11px; margin-right: 4px; border: solid currentColor; border-width: 0 3px 3px 0; transform: translateY(-3px) rotate(45deg); }
+.fold[aria-expanded="false"] i { transform: translateY(0) rotate(-45deg); }
+.fold:disabled { opacity: 1; } .foldhead { margin: 10px 0 4px; }
