@@ -27,14 +27,14 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
-<link rel="stylesheet" href="island.css?v=56">
+<link rel="stylesheet" href="island.css?v=57">
 </head>
 <body>
 <canvas id="game" tabindex="0" role="application" aria-label="小島農場。方向鍵走路，空白鍵與旁邊的東西互動。"></canvas>
 
 <div class="hud">
   <div class="coins"><i aria-hidden="true"></i><span id="coins">0</span><span class="unit">島幣</span></div>
-  <div class="side"><button id="btnSet" type="button" aria-label="設定"><svg viewBox="0 0 15 15" width="33" height="33" shape-rendering="crispEdges" aria-hidden="true"><path fill="#4a2413" fill-rule="evenodd" d="M6 0h3v2h2v1h1V2h1v1h-1v1h1v2h2v3h-2v2h-1v1h1v1h-1v-1h-1v1H9v2H6v-2H4v-1H3v1H2v-1h1v-1H2V9H0V6h2V4h1V3H2V2h1v1h1V2h2zM6 5v1H5v3h1v1h3V9h1V6H9V5z"/></svg></button><button id="online" type="button" hidden></button></div>
+  <div class="side"><button id="btnSet" type="button" aria-label="設定"></button><button id="online" type="button" hidden></button></div>
 </div>
 <button id="goal" type="button" hidden></button>
 <div id="boosts" role="group" aria-label="食物的效果"></div>
@@ -43,19 +43,18 @@
   <button id="btnCraft" type="button">合成</button>
   <button id="btnBuild" type="button">建造</button>
   <button id="btnMap" type="button">地圖</button>
-  <button id="btnTasks" type="button">任務</button>
 </div>
-<button id="btnChat" type="button" aria-label="打字聊天"><svg viewBox="0 0 16 15" width="38" height="36" shape-rendering="crispEdges" aria-hidden="true"><path fill="#4a2413" d="M2 0h12v1h1v1h1v8h-1v1h-1v1H8v1H7v1H6v1H4v-3H2v-1H1v-1H0V2h1V1h1z"/><path fill="#fff6dc" d="M2 1h12v1h1v8h-1v1H7v1H6v1H5v-2H2v-1H1V2h1z"/><path fill="#4a2413" d="M4 5h2v2H4zM7 5h2v2H7zM10 5h2v2h-2z"/></svg></button>
+<button id="btnTasks" type="button" aria-label="任務"></button>
+<button id="btnChat" type="button" aria-label="打字聊天"></button>
 <div id="chatbar" hidden>
   <div id="chatlast" role="log" aria-label="最近的聊天"></div>
   <form id="chatform"><input id="chatInput" type="text" maxlength="40" placeholder="說點什麼…" autocomplete="off" enterkeyhint="send" aria-label="聊天內容"><button type="submit">送出</button><button id="chatNo" class="owned" type="button">收起</button></form>
 </div>
 <div id="stick" aria-hidden="true"><i></i></div>
 <button id="act" type="button" disabled>動作</button>
-<button id="btnMenu" type="button" aria-expanded="false" aria-controls="menu">選單</button>
+<button id="btnMenu" type="button" aria-expanded="false" aria-controls="menu" aria-label="選單"></button>
 <div id="menu" role="group" aria-label="選單" hidden>
   <button id="mMap" type="button">地圖</button>
-  <button id="mTasks" type="button">任務</button>
   <button id="mBuild" type="button">建造</button>
   <button id="mCraft" type="button">合成</button>
   <button id="mBag" type="button">背包</button>
@@ -85,21 +84,21 @@
   <button id="lackOk" class="wide" type="button">知道了</button>
 </dialog>
 <noscript>這個遊戲需要開啟 JavaScript。</noscript>
-<script src="lang.js?v=56"></script>
-<script src="sound.js?v=56"></script>
-<script src="art.js?v=56"></script>
-<script src="garden.js?v=56"></script>
-<script src="house.js?v=56"></script>
-<script src="room.js?v=56"></script>
-<script src="port.js?v=56"></script>
-<script src="town.js?v=56"></script>
-<script src="world.js?v=56"></script>
-<script src="sea.js?v=56"></script>
-<script src="night.js?v=56"></script>
-<script src="net.js?v=56"></script>
-<script src="craft.js?v=56"></script>
-<script src="life.js?v=56"></script>
-<script src="story.js?v=56"></script>
-<script src="island.js?v=56"></script>
+<script src="lang.js?v=57"></script>
+<script src="sound.js?v=57"></script>
+<script src="art.js?v=57"></script>
+<script src="garden.js?v=57"></script>
+<script src="house.js?v=57"></script>
+<script src="room.js?v=57"></script>
+<script src="port.js?v=57"></script>
+<script src="town.js?v=57"></script>
+<script src="world.js?v=57"></script>
+<script src="sea.js?v=57"></script>
+<script src="night.js?v=57"></script>
+<script src="net.js?v=57"></script>
+<script src="craft.js?v=57"></script>
+<script src="life.js?v=57"></script>
+<script src="story.js?v=57"></script>
+<script src="island.js?v=57"></script>
 </body>
 </html>

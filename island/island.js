@@ -1,7 +1,7 @@
 (() => {
 'use strict';
 /* 剛更新的幾分鐘，瀏覽器可能拿到舊網頁配新程式，遊戲會停在一片藍色。版本不一樣就重新拿一次最新的。每次更新要和 index.html 的 ?v= 一起改 */
-const BUILD = '56';
+const BUILD = '57';
 if ((/[?&]v=(\d+)/.exec((document.currentScript || {}).src || '') || [])[1] !== BUILD || typeof L === 'undefined' || typeof ROOM === 'undefined') {
   let again = false; try { again = sessionStorage.getItem('island-fresh') !== BUILD; sessionStorage.setItem('island-fresh', BUILD); } catch (e) { again = false; }
   if (again) { location.replace(`${location.pathname}?fresh=${Date.now()}`); return; }
@@ -1484,9 +1484,10 @@ function openCold() { // 寒帶作物研究所的種子：只賣稀有以上
   openStore(storeOf('snowlab'), 'buy', [], openCold, buy, [], false);
   $('restock').after(el('p', { textContent: L('這裡只賣稀有以上的種子。傳說以上的種子，進貨機率是園藝店的 2 倍。') }));
 }
+const inShop = k => !has(ART.RARE, k); // 燈塔開店時加的 10 種種子，園藝店不賣
 function openShop(tab = owned().length ? 'sell' : 'buy') {
   const broke = !Object.keys(S.seeds).length && S.coins < CROPS.radish.cost; // 沒錢又沒種子時送一包，永遠不會卡關
-  const buy = Object.entries(ITEMS).sort((a, b) => a[1].rare - b[1].rare).map(([k, d]) => seedLot(k, d, broke && k === 'radish'));
+  const buy = Object.entries(ITEMS).filter(([k]) => inShop(k)).sort((a, b) => a[1].rare - b[1].rare).map(([k, d]) => seedLot(k, d, broke && k === 'radish'));
   openStore(L('園藝店'), tab, [L('買入'), L('賣出')], openShop, buy, owned().map(k => boxItem(k, ITEMS[k].price)), true);
 }
 function openFood(tab = 'buy') {
@@ -1535,7 +1536,7 @@ function islandNews(v) { // 現在島上的事，會看當下的狀況
   if (!o.path.length && o.slot) out.push(L`${o.name}${placeName(o)}。你可以去看看。`);
   if (!trader.away && trader.stop) out.push(L`旅行商人在${trader.stop}。天黑就走了。`);
   out.push(sky.kind ? L('外面在下雨。今天不用急著出門。') : CLOCK.night() ? L`再 ${duration(CLOCK.left())}天亮。` : L`再 ${duration(CLOCK.left())}天黑。`, L`漁市場今天收${FISH[catchOfDay()].name}，付兩倍的錢。`, L`研究所今天要「${MUT.TYPES[wanted()]}」的作物，多付一半。`);
-  const [, d] = Object.entries(ITEMS).filter(([k, d]) => stockOf(k, RARITY[d.rare])).sort((a, b) => b[1].rare - a[1].rare)[0] || []; if (d) out.push(L`園藝店現在最稀有的種子是${d.name}。`);
+  const [, d] = Object.entries(ITEMS).filter(([k, d]) => inShop(k) && stockOf(k, RARITY[d.rare])).sort((a, b) => b[1].rare - a[1].rare)[0] || []; if (d) out.push(L`園藝店現在最稀有的種子是${d.name}。`);
   return one(out);
 }
 const newsOf = v => { if (Math.random() < .3) return islandNews(v); const list = v.tips.filter(q => q !== v.tip); return v.tip = one(list); };
@@ -1748,7 +1749,7 @@ function openTower() {
   const buy = [item('twinpot', GOODS.twinpot.shop, { odds: 1, lo: 1, hi: 2 }, GOODS.twinpot.note, S.goods, GOODS.twinpot.max), ...Object.entries(BREW).filter(([, d]) => d.shop).map(([k, d]) => item(k, d.shop, { odds: .85, lo: 1, hi: 3 }, d.note, S.goods)),
     item('lanternpot', 900, { odds: 1, lo: 1, hi: 3 }, L`${EATS.lanternpot.boost.map(b => LIFE.BOOST[b]).join(L('、'))}，${EATS.lanternpot.mins} 分鐘`, S.bag), ...Object.entries(ITEMS).filter(([, d]) => d.rare > 3).sort((a, b) => a[1].rare - b[1].rare || a[1].cost - b[1].cost).map(([k, d]) => seedLot(k, d, false, 'l_' + k, TOWER_SEEDS[d.rare]))];
   openStore(L('燈塔商店'), 'buy', [], openTower, buy, [], false);
-  $('restock').after(el('p', { textContent: L`配種盆栽每人最多 ${GOODS.twinpot.max} 個。這裡只賣神話以上的種子，比園藝店常常有貨。` }));
+  $('restock').after(el('p', { textContent: L`配種盆栽每人最多 ${GOODS.twinpot.max} 個。這裡只賣神話以上的種子，比園藝店常常有貨，其中 10 種園藝店沒有賣。` }));
 }
 function finale(i, back = close) { const F = STORY.FINALE, end = i === F.say.length - 1; open(L('燈塔'), el('p', { className: 'tale', textContent: fill(F.say[i]) }), el('div', { className: 'choices' }, button(end ? L('回到島上') : L('繼續'), () => end ? back() : finale(i + 1, back)))); }
 
@@ -1768,7 +1769,7 @@ function hurry() { // 第一批蘿蔔澆水後 1 分鐘就熟
 }
 function guidePage(i) { // 做完第 i 步的故事，和下一步要做什麼。i 是 -1 就是剛上岸
   const next = GUIDE.steps[i + 1], say = i < 0 ? GUIDE.intro : GUIDE.steps[i].say;
-  open(L('序章　上岸'), ...say.map(t => el('p', { className: 'read', textContent: fill(t) })), ...(next ? [el('h2', { textContent: L`第 ${i + 2} 步　${next.t}` }), el('p', { textContent: next.how })] : [el('p', { textContent: L('接下來的故事在島上的人身上。選單裡有「任務」，會寫誰有話想說。') })]), button(L('我知道了'), close, { className: 'wide' }));
+  open(L('序章　上岸'), ...say.map(t => el('p', { className: 'read', textContent: fill(t) })), ...(next ? [el('h2', { textContent: L`第 ${i + 2} 步　${next.t}` }), el('p', { textContent: next.how })] : [el('p', { textContent: L('接下來的故事在島上的人身上。畫面左邊的卷軸圖示是「任務」，會寫誰有話想說。') })]), button(L('我知道了'), close, { className: 'wide' }));
 }
 function tickGuide() {
   const box = $('goal'); if (!box) return; const on = S.guide < 6 && !!S.name && S.fixed && !starting && !held;
@@ -1782,7 +1783,7 @@ function tickGuide() {
 }
 setInterval(tickGuide, 400); $('goal').onclick = () => openTasks();
 
-/* ---------- 任務頁：現在要做的事、聽過的故事、今天的任務。從選單打開 ---------- */
+/* ---------- 任務頁：現在要做的事、聽過的故事、今天的任務。從左邊的卷軸圖示打開 ---------- */
 const DOORS = { garden: [27.5, 9.5], trade: [22.5, 9.5], food: [WORLD.FOOD[0], WORLD.FOOD[1] + .5], mats: [WORLD.MATS[0], WORLD.MATS[1] + .5], fish: [WORLD.FISHERY[0], WORLD.FISHERY[1] + .5], snowlab: [WORLD.IGLOO[0], WORLD.IGLOO[1] + .5] };
 function seek(v) { // 走去找這個人
   leaveRoom(); close(); if (v.store) { const [x, y] = DOORS[v.id]; return go({ x, y: y - 1, fx: x, fy: y, act: () => openMenu(v.id) }); }
@@ -2163,7 +2164,7 @@ function firstLot() { // 新玩家的房子：預設的位置被家人用了，�
 function openHelp() {
   const p = textContent => el('p', { textContent });
   open(L('怎麼玩'), p(L('點地面就會走過去，電腦也能用方向鍵和空白鍵，滾輪可以調整遠近。')),
-    el('h2', { textContent: L('手機和平板') }), p(L('左下角的搖桿可以控制走路，推得越多走得越快。走到東西旁邊，右下角的按鈕會變成「採收」「聊天」「砍樹」等，按下去就會做。點地面走路也可以。')), p(L('兩根手指可以縮放畫面。背包、合成、建造、地圖和任務在動作按鈕上方的「選單」裡，點一下就會往上展開。成就、家人、玩法、聲音和畫面遠近在右上角的齒輪「設定」裡。')), button(L('怎麼加到主畫面'), openInstall, { className: 'owned' }),
+    el('h2', { textContent: L('手機和平板') }), p(L('左下角的搖桿可以控制走路，推得越多走得越快。走到東西旁邊，右下角的按鈕會變成「採收」「聊天」「砍樹」等，按下去就會做。點地面走路也可以。')), p(L('兩根手指可以縮放畫面。動作按鈕上方有三條線的圖示是「選單」，點一下就會展開背包、合成、建造和地圖。左邊的卷軸圖示是「任務」。成就、家人、玩法、聲音和畫面遠近在右上角的齒輪「設定」裡。')), button(L('怎麼加到主畫面'), openInstall, { className: 'owned' }),
     el('h2', { textContent: L('建造') }), p(L('按「建造」可以蓋小屋和農田。每塊農田要 10 個木頭和 5 個石頭。第一塊小農田不用付島幣，之後小的 500$、中的 1000$、大的 2000$。第 4 塊的島幣是 2 倍、材料是 10 倍，第 5 塊是 4 倍和 20 倍，越後面越貴。最多 8 塊，自己選地點，之後隨時能搬或拆除。進到小屋裡按「佈置」，可以買家具、造型和裝飾。')),
     el('h2', { textContent: L('種田') }), p(L('種子在園藝店買，買好後點空的田地播種。作物照真實時間長大，最快 15 分鐘，關掉遊戲也會繼續長。')),
     p(L('點作物會替整塊田澆水，一次維持 6 小時。小塊地要澆 3 秒，中塊地 5 秒，大塊地 10 秒，圓圈跑滿才算澆好，中途走開會停下來。土乾的時候也會長，但要花兩倍時間。走到作物旁邊，對到的那一格會有框線，上面顯示名稱和還要多久。採收一次收一格；按住動作按鈕（電腦是空白鍵）一邊走，可以一路採收。草莓、番茄等作物收成後會留在田裡繼續結果，但有採收次數上限，用完那一格就會空出來。走到作物旁邊會顯示還可以採收幾次。果樹沒有上限。')),
@@ -2178,10 +2179,10 @@ function openHelp() {
     el('h2', { textContent: L('成就') }), p(L('成就在右上角的齒輪「設定」裡。種田、突變、釣魚和島上生活都有目標，達到目標就能領獎勵。作物和魚類圖鑑也在裡面。有獎勵可以領的時候，右上角的齒輪「設定」會有紅點。')),
     el('h2', { textContent: L('採集和合成') }), p(L('點樹、石頭、沙灘上的沙堆和有橘色亮點的礦石，可以採到木頭、石頭、沙和金屬。砍樹要 3 秒，敲石頭和挖礦要 5 秒，挖沙要 0.5 秒。沒有工具時會出現手的圖示，時間要 2 倍，拿到的也比較少。圓圈跑滿就完成，中途走開會停下來。採過的地方，過一陣子會長回來。')), p(L('「合成」的擺設裡有羅馬柱、圖騰柱和東洋風三種作物展示台。擺在島上後點一下，就能放上 1 顆作物，家人走近也看得到名字和是誰種的。')), p(L('按「合成」做工具、玻璃、灑水器和擺設。先做石斧和十字鎬，採得比較快；有十字鎬才能採金屬。')), p(L('工具有耐久度：石斧、十字鎬和鏟子可以用 40 次，釣竿可以釣 30 條魚，高級釣竿 60 條，超級釣竿 120 條，用完就壞掉，要重新合成。在背包和合成裡，工具圖片下面的長條就是剩下的耐久度。沒有工具時，還是能空手採木頭、石頭和沙，只是比較少。')), p(L('雪地高原可以採冰晶，沙漠裡有少少幾處藍寶石礦。藍寶石要用十字鎬挖，一次 1 顆，要 8 秒，挖過以後 12 小時才會長回來。突變道具、部分肥料、房子的裝飾和家具會用到。')),
     el('h2', { textContent: L('背包上鎖') }), p(L('背包裡的作物、食物、材料和種子旁邊都有一個鎖。鎖起來以後，不會被賣掉、送出去、放上攤位，也不會用在合成和任務裡。再點一下就解鎖。上鎖的食物和種子，自己還是可以使用。')),
-    el('h2', { textContent: L('任務') }), p(L('選單裡的「任務」會寫進行中的故事還要做什麼、要去找誰，也能重看聽過的故事，還有每個人今天的任務。')),
+    el('h2', { textContent: L('任務') }), p(L('畫面左邊的卷軸圖示是「任務」，會寫進行中的故事還要做什麼、要去找誰，也能重看聽過的故事，還有每個人今天的任務。')),
     el('h2', { textContent: L('村民的故事') }), p(L('村民每天會依時間到島上不同的地方做事，打開地圖可以找到他們。頭上有驚嘆號，就是有故事想跟你說；有放大鏡，就是今天的任務還沒完成。故事不用等到明天，條件做到了就會繼續，而且一個人的故事會帶出另一個人的。先是西邊那座不亮的燈塔，之後還有第二部。')), p(L('故事每說完一章都有謝禮。第一部給島幣、基礎的肥料和種子；第二部給比較好的種子、物品和更多島幣。')),
     p(L('有故事的七位村民每隔幾分鐘就會換一件事做：釣魚、種田、收集資源、看海、坐在椅子上發呆，或在島上散步。跟人說話時，可以點「故事」、「今天的任務」，或問「有什麼新鮮事？」，會聽到島上的小訣竅。')),
-    el('h2', { textContent: L('燈塔商店') }), p(L('聽完第一部七位村民的故事，西邊海岸的燈塔就會建好。點亮燈塔以後，點燈塔就能打開燈塔商店。那裡賣配種盆栽、四種高級肥料、安康魚燈籠鍋，還有神話以上的種子，比園藝店常常有貨。')), p(L('配種盆栽占兩格，可以種 2 株。種兩株一樣的突變作物，都成熟後採收其中一株，掉混合種子的機率是 45%，掉同一種突變種子的機率是 30%，都是平常的 3 倍。')),
+    el('h2', { textContent: L('燈塔商店') }), p(L('聽完第一部七位村民的故事，西邊海岸的燈塔就會建好。點亮燈塔以後，點燈塔就能打開燈塔商店。那裡賣配種盆栽、四種高級肥料、安康魚燈籠鍋，還有神話以上的種子，比園藝店常常有貨，其中 10 種園藝店沒有賣。')), p(L('配種盆栽占兩格，可以種 2 株。種兩株一樣的突變作物，都成熟後採收其中一株，掉混合種子的機率是 45%，掉同一種突變種子的機率是 30%，都是平常的 3 倍。')),
     el('h2', { textContent: L('商店') }), p(L('吃了食物，畫面左邊會出現小圖示和剩下的時間（時:分），點圖示可以看是什麼效果。吃了好幾種效果一樣的食物，只算最高的，不會疊加。')), p(L('點商店可以選買入、賣出，也能跟店員說話。每位店員都有自己的故事，也有每天一個的任務。')), p(L('農場中間的園藝店賣種子和樹苗，也收購一般作物。每 5 分鐘補貨一次，越稀有的種子越少出現，數量也越少。登入以後，存貨是大家共用的，有人買走，大家看到的數量都會變少。往東走是食物店，賣吃了有幫助的食物，也收購雞蛋、牛奶和魚。再旁邊是材料店，可以買賣木頭、羊毛等材料。')),
     el('h2', { textContent: L('牧場') }), p(L('小鎮北邊是雞舍，西南邊是乳牛牧場，東邊是綿羊牧場。母雞偶爾會掉雞蛋，乳牛會掉牛奶，綿羊會掉羊毛，走過去就會撿起來。掉在地上約 10 分鐘就會消失，快消失時會閃爍。急著用的時候，食物店也有賣雞蛋和牛奶。')),
     el('h2', { textContent: L('花盆和突變道具') }), p(L('在「合成」做「培育花盆」，草地、沙灘、沙漠和雪地都能放，每人最多 12 個，每個種 1 株。放在水邊容易變形和變成彩虹，放在沙漠容易變成烈焰和金，放在雪地容易變成寒冰和銀。')), p(L('澆過水後點花盆裡的作物，可以搬到別的地方，或帶在身上再從背包放下。田裡還在長的作物，也能挖進花盆帶走。帶在身上時會繼續長，但不會突變。')), p(L('突變道具要放在作物旁邊，只對周圍 1 格有效，例如冰晶座帶來寒冰，避雷針會把雷引過來。放在農田邊時，只有靠近的那幾株有效。做道具要付島幣，還要稀有的作物和難釣的魚。特別的魚不會被用掉。')),
@@ -2194,7 +2195,7 @@ function openHelp() {
     el('h2', { textContent: L('白天和晚上') }), p(L('島上的白天是 7 小時，晚上是 5 小時，一直輪替。每天早上 8 點和晚上 8 點天黑，下午 1 點和凌晨 1 點天亮。打開「設定」會寫還有多久天黑或天亮。')), p(L('天黑以後會出現不一樣的生物：蝙蝠成群飛過，貓頭鷹停在樹上，草地上有螢火蟲，海裡有發光的水母和小魚。運氣好的話，還會看到大章魚怪從海裡冒出來。點一下就能跟牠們打招呼。')),
     el('h2', { textContent: L('天氣') }), p(L('島上偶爾會下小雨或大雨，下大雨時可能會打雷。過一陣子就會停。雪地高原不下雨，只會下雪。')), p(L('每 2 小時裡，只要有下雨，就會有 1 次雷打中你的一株作物或一棵果樹，變成轟雷。旁邊 1 格以內的作物，很可能變成烈焰。種在雪地高原的不會被雷打中。')),
     el('h2', { textContent: L('聲音') }), p(L('按右上角齒輪「設定」裡的「聲音」，可以分別調整動作音效、動物和大自然的聲音，還有背景音樂。')),
-    el('h2', { textContent: L('一起玩') }), p(L('每個人建立自己的帳號，輸入同一組家人邀請碼，就會住在同一座島上。按右上角的「幾人在線」，或「設定」裡的「家人」，可以聊天、看誰在線上。想快一點說話，點左下角的對話框就能打字，用鍵盤也可以按 T。點家人可以送東西、揮手，點家人的田可以幫忙澆水，離線的家人也可以。')), p(L('送東西給家人時，從背包選一樣，再選數量。作物、食物、材料、種子和做好的物品都能送。對方在線上會馬上收到，離線的話下次登入會收到。')), p(L('離線以後，角色會在島上四處走動，慢慢採集木頭、石頭、金屬、雞蛋、牛奶和羊毛，也會釣魚。島上白天的時候，大約 20 分鐘拿到 1 個，晚上會回家睡在自己的床上，沒有床就待在房間裡，不會採集。最多算 24 小時，下次上線會告訴你拿到什麼。')), p(L('離線的家人會留在島上。點一下就能送東西，也能付島幣請角色採集木頭、石頭、沙、金屬、雞蛋、牛奶或羊毛 30 分鐘，做完你會收到東西，對方下次登入會收到工錢。如果時間還沒到對方就上線，委託會停止，工錢全部退還。')),
+    el('h2', { textContent: L('一起玩') }), p(L('每個人建立自己的帳號，輸入同一組家人邀請碼，就會住在同一座島上。按右上角的「幾人在線」，或「設定」裡的「家人」，可以聊天、看誰在線上。想快一點說話，點左下角的對話泡泡就能打字，用鍵盤也可以按 T。點家人可以送東西、揮手，點家人的田可以幫忙澆水，離線的家人也可以。')), p(L('送東西給家人時，從背包選一樣，再選數量。作物、食物、材料、種子和做好的物品都能送。對方在線上會馬上收到，離線的話下次登入會收到。')), p(L('離線以後，角色會在島上四處走動，慢慢採集木頭、石頭、金屬、雞蛋、牛奶和羊毛，也會釣魚。島上白天的時候，大約 20 分鐘拿到 1 個，晚上會回家睡在自己的床上，沒有床就待在房間裡，不會採集。最多算 24 小時，下次上線會告訴你拿到什麼。')), p(L('離線的家人會留在島上。點一下就能送東西，也能付島幣請角色採集木頭、石頭、沙、金屬、雞蛋、牛奶或羊毛 30 分鐘，做完你會收到東西，對方下次登入會收到工錢。如果時間還沒到對方就上線，委託會停止，工錢全部退還。')),
     el('h2', { textContent: L('賺島幣') }), p(L('把收成拿到園藝店賣，把蛋和牛奶拿到食物店賣，漁獲拿到漁市場賣，或完成村民的任務。島上有 14 位村民和 6 位店員，每位每天有一個新任務，一天限完成一次。打開地圖可以找到他們。')),
     el('h2', { textContent: L('看海') }), p(L('沿著小路走到海邊，再走上碼頭，偶爾會遇到海豚、鯨魚、海豹和寄居蟹，要有耐心等。點一下可以跟牠們打招呼。走遠了就打開地圖，按「回到小屋」。')),
     el('h2', { textContent: L('進度') }), p(L('登入後，進度會存在雲端，換一台裝置登入也能接著玩。同一個帳號一次只能在一個地方玩。沒有登入的話，進度只在這台裝置的瀏覽器裡，清除瀏覽資料會一起清掉。有新版本時，遊戲會先存好進度，再自動更新，並回到原來的地方。')));
@@ -2734,10 +2735,13 @@ function openSet() { // 右上角的設定：平常比較少用的功能
     el('p', { textContent: L`島上現在是${CLOCK.night() ? L('晚上') : L('白天')}，再 ${duration(CLOCK.left())}${CLOCK.night() ? L('天亮') : L('天黑')}。` }), el('h2', { textContent: L('畫面遠近') }), el('div', { className: 'grid two' }, far, near), el('h2', { textContent: EN ? 'Language / 語言' : '語言 / Language' }), langBtn(), el('p', { textContent: L`版本 ${BUILD}${trouble ? L`。畫面出了一點問題，請截圖回報：${trouble}` : ''}` }));
 }
 /* 選單在動作按鈕上方，點了往上展開 */
+const uiPic = (k, n) => el('img', { className: 'pic', src: ART.UI[k].toDataURL(), alt: '', width: n, height: n });
+for (const [id, k, n] of [['btnSet', 'gear', 34], ['btnTasks', 'task', 34], ['btnChat', 'chat', 34], ['btnMenu', 'menu', 32], ['btnBag', 'bag', 28], ['btnCraft', 'craft', 28], ['btnBuild', 'build', 28], ['btnMap', 'map', 28], ['mBag', 'bag', 30], ['mCraft', 'craft', 30], ['mBuild', 'build', 30], ['mMap', 'map', 30]]) $(id).prepend(uiPic(k, n));
+document.querySelector('.coins i').append(uiPic('coin', 24));
 const menu = $('menu'), menuBtn = $('btnMenu');
-function openMain(on = menu.hidden) { menu.hidden = !on; menuBtn.setAttribute('aria-expanded', on); menuBtn.textContent = on ? L('收起') : L('選單'); }
-for (const [id, act] of Object.entries({ mBag: openBag, mCraft: openCraft, mBuild: () => $('btnBuild').onclick(), mMap: openMap, mTasks: () => openTasks() })) $(id).onclick = () => { openMain(false); act(); };
-function taskDot() { const on = TELLERS.some(taleReady); for (const id of ['mTasks', 'btnTasks']) { $(id).classList.toggle('dot', on); $(id).setAttribute('aria-label', on ? L('任務，有人有話想說') : L('任務')); } } // 有人有話想說，「任務」就有紅點
+function openMain(on = menu.hidden) { menu.hidden = !on; menuBtn.setAttribute('aria-expanded', on); menuBtn.setAttribute('aria-label', on ? L('收起') : L('選單')); menuBtn.replaceChildren(uiPic(on ? 'shut' : 'menu', 32)); }
+for (const [id, act] of Object.entries({ mBag: openBag, mCraft: openCraft, mBuild: () => $('btnBuild').onclick(), mMap: openMap })) $(id).onclick = () => { openMain(false); act(); };
+function taskDot() { const on = TELLERS.some(taleReady); $('btnTasks').classList.toggle('dot', on); $('btnTasks').setAttribute('aria-label', on ? L('任務，有人有話想說') : L('任務')); } // 有人有話想說，「任務」就有紅點
 taskDot(); setInterval(taskDot, 2000);
 menuBtn.onclick = () => openMain();
 addEventListener('pointerdown', e => { if (!menu.hidden && !e.target.closest('#menu, #btnMenu, #stick')) { openMain(false); if (e.target === canvas) e.stopPropagation(); } }, true); // 點旁邊就收起來

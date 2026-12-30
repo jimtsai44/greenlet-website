@@ -23,13 +23,21 @@ button:focus-visible, input:focus-visible { outline: 3px solid #1d4f8c; outline-
 
 .hud { position: fixed; top: 0; left: 0; right: 0; display: flex; justify-content: space-between; align-items: center; gap: 10px;
   padding: calc(12px + env(safe-area-inset-top)) 14px 0; pointer-events: none; }
-.coins, .hud button, .bar button { background: var(--paper); color: var(--ink); border: 3px solid var(--edge); min-height: 50px; box-shadow: inset 0 0 0 3px #d98b3e, 0 4px 0 rgba(40, 20, 20, .35); }
-.coins { display: flex; align-items: center; gap: 8px; padding: 0 18px 0 12px; font-weight: 800; font-size: 20px; font-variant-numeric: tabular-nums; }
-.coins i { width: 24px; height: 24px; background: var(--sun); border: 3px solid #a8641a; box-shadow: inset 3px 3px 0 #fff0a0; }
-.coins .unit { font-size: 15px; font-weight: 400; }
+:root { --veil: rgba(28, 22, 40, .5); }
+/* 畫面上的按鈕：圖示加半透明的深色底，沒有外框，露出多一點島 */
+.coins, .hud button, .bar button, #menu button { background: var(--veil); color: #fff; border: 0; border-radius: 24px; min-height: 46px; box-shadow: none; }
+.pic { flex: none; object-fit: contain; image-rendering: pixelated; }
+#btnSet, #btnTasks, #btnChat, .touch #btnMenu { display: grid; place-items: center; width: 54px; height: 54px; min-height: 0; padding: 0; border: 0; border-radius: 50%; background: var(--veil); box-shadow: none; }
+.bar button, #menu button { display: flex; align-items: center; justify-content: center; gap: 8px; }
+@media (hover: hover) { .hud button:hover, .bar button:hover, #btnTasks:hover, #btnChat:hover { background: rgba(28, 22, 40, .68); } }
+.hud button:active, .bar button:active, #menu button:active, #btnTasks:active, #btnChat:active, #btnMenu:active { background: rgba(28, 22, 40, .78); }
+.hud button:focus-visible, .bar button:focus-visible, #menu button:focus-visible, #btnTasks:focus-visible, #btnChat:focus-visible, #btnMenu:focus-visible, #boosts button:focus-visible { outline: 3px solid #fff; }
+.coins { display: flex; align-items: center; gap: 8px; padding: 0 16px 0 10px; font-weight: 800; font-size: 20px; font-variant-numeric: tabular-nums; }
+.coins i { display: grid; }
+.coins .unit { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .hud { align-items: flex-start; }
 .side { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
-.hud button { pointer-events: auto; font-size: 16px; padding: 8px 12px; }
+.hud button { pointer-events: auto; font-size: 15px; padding: 6px 14px; } #online { min-height: 38px; } .hud #btnSet { padding: 0; border-radius: 50%; }
 .bar { position: fixed; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; gap: 8px; padding: 0 8px calc(12px + env(safe-area-inset-bottom)); pointer-events: none; }
 .bar button { pointer-events: auto; }
 .building .bar { display: none; }
@@ -136,7 +144,7 @@ input[type=text], input[type=password], input[type=number] { width: 100%; min-he
 @media (max-width: 480px) {
   .hud { gap: 6px; padding-left: 10px; padding-right: 10px; }
   .bar { gap: 4px; padding-left: 4px; padding-right: 4px; }
-  .bar button { flex: 1; padding: 8px 2px; min-width: 0; font-size: 17px; }
+  .bar button { flex: 1; gap: 4px; padding: 8px 2px; min-width: 0; font-size: 15px; } .bar .pic { width: 24px; height: 24px; }
 }
 
 /* 店員和商店選單 */
@@ -154,11 +162,10 @@ input[type=text], input[type=password], input[type=number] { width: 100%; min-he
 .two { grid-template-columns: 1fr 1fr; }
 ol { margin: 6px 0 12px; padding-left: 1.4em; line-height: 1.9; }
 .touch .bar { display: none; }
-.touch #btnMenu { display: block; position: fixed; right: calc(18px + env(safe-area-inset-right)); bottom: calc(160px + env(safe-area-inset-bottom)); width: 112px; min-height: 54px; font-size: 19px; background: var(--paper); color: var(--ink); box-shadow: inset 0 0 0 3px #d98b3e, 0 4px 0 rgba(40, 20, 20, .35); }
+.touch #btnMenu { position: fixed; right: calc(47px + env(safe-area-inset-right)); bottom: calc(160px + env(safe-area-inset-bottom)); }
 #menu { display: none; }
-.touch #menu { position: fixed; right: calc(18px + env(safe-area-inset-right)); bottom: calc(224px + env(safe-area-inset-bottom)); display: grid; grid-template-columns: 112px; gap: 8px; z-index: 2; animation: rise .16s ease-out; transform-origin: bottom right; }
-#menu button { min-height: 52px; padding: 6px; background: var(--paper); color: var(--ink); box-shadow: inset 0 0 0 3px #d98b3e, 0 3px 0 rgba(40, 20, 20, .35); }
-#menu button:disabled { background: #d9b67c; color: #5f3b1c; }
+.touch #menu { position: fixed; right: calc(18px + env(safe-area-inset-right)); bottom: calc(224px + env(safe-area-inset-bottom)); display: grid; justify-items: end; gap: 8px; z-index: 2; animation: rise .16s ease-out; transform-origin: bottom right; }
+#menu button { min-width: 112px; min-height: 50px; padding: 6px 18px 6px 12px; background: rgba(28, 22, 40, .62); }
 @keyframes rise { from { transform: translateY(24px); opacity: 0; } }
 .touch.building #menu, .touch.building #btnMenu { display: none; }
 .dot { position: relative; }
@@ -185,8 +192,8 @@ ol { margin: 6px 0 12px; padding-left: 1.4em; line-height: 1.9; }
   .touch .hud { padding-top: calc(8px + env(safe-area-inset-top)); }
   .touch #stick { bottom: calc(16px + env(safe-area-inset-bottom)); width: 120px; height: 120px; }
   .touch #act { bottom: calc(20px + env(safe-area-inset-bottom)); width: 104px; height: 104px; }
-  .touch #btnMenu { bottom: calc(134px + env(safe-area-inset-bottom)); width: 104px; min-height: 48px; }
-  .touch #menu { bottom: calc(190px + env(safe-area-inset-bottom)); grid-template-columns: repeat(3, 100px); gap: 6px; } #menu button { min-height: 46px; }
+  .touch #btnMenu { right: calc(43px + env(safe-area-inset-right)); bottom: calc(132px + env(safe-area-inset-bottom)); }
+  .touch #menu { bottom: calc(190px + env(safe-area-inset-bottom)); grid-template-columns: repeat(2, 1fr); gap: 6px; } #menu button { min-height: 44px; }
   .touch #toast { top: auto; bottom: calc(14px + env(safe-area-inset-bottom)); max-width: calc(100% - 330px); padding: 8px 14px; font-size: 16px; }
   .touch.building #toast { bottom: calc(92px + env(safe-area-inset-bottom)); }
   dialog { width: min(640px, calc(100% - 24px)); max-height: 94dvh; margin: auto; padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
@@ -197,11 +204,12 @@ ol { margin: 6px 0 12px; padding-left: 1.4em; line-height: 1.9; }
 }
 
 /* 左下角的對話按鈕，和打字的那一條 */
-#btnChat { position: fixed; left: calc(14px + env(safe-area-inset-left)); bottom: calc(12px + env(safe-area-inset-bottom)); width: 60px; height: 56px; padding: 0; display: grid; place-items: center; background: var(--paper); box-shadow: inset 0 0 0 3px #d98b3e, 0 4px 0 rgba(40, 20, 20, .35); }
-@media (max-width: 640px) { #btnChat { bottom: calc(76px + env(safe-area-inset-bottom)); } }
-.touch #btnChat { left: calc(18px + env(safe-area-inset-left)); bottom: calc(174px + env(safe-area-inset-bottom)); }
-@media (max-height: 500px) { .touch #btnChat { bottom: calc(150px + env(safe-area-inset-bottom)); } }
-.building #btnChat, .chatting #btnChat, .chatting .bar, .chatting #stick, .chatting #act, .chatting #btnMenu, .chatting #menu { display: none !important; }
+#btnTasks, #btnChat { position: fixed; left: calc(14px + env(safe-area-inset-left)); bottom: calc(12px + env(safe-area-inset-bottom)); }
+#btnTasks { bottom: calc(74px + env(safe-area-inset-bottom)); }
+@media (max-width: 640px) { #btnChat { bottom: calc(76px + env(safe-area-inset-bottom)); } #btnTasks { bottom: calc(138px + env(safe-area-inset-bottom)); } }
+.touch #btnChat { left: calc(18px + env(safe-area-inset-left)); bottom: calc(174px + env(safe-area-inset-bottom)); } .touch #btnTasks { left: calc(18px + env(safe-area-inset-left)); bottom: calc(238px + env(safe-area-inset-bottom)); }
+@media (max-height: 500px) { .touch #btnChat { bottom: calc(142px + env(safe-area-inset-bottom)); } .touch #btnTasks { bottom: calc(202px + env(safe-area-inset-bottom)); } }
+.building #btnTasks, .chatting #btnTasks, .building #btnChat, .chatting #btnChat, .chatting .bar, .chatting #stick, .chatting #act, .chatting #btnMenu, .chatting #menu { display: none !important; }
 #chatbar { position: fixed; z-index: 3; left: 50%; bottom: calc(var(--kb, 0px) + max(10px, env(safe-area-inset-bottom))); transform: translateX(-50%); width: min(560px, calc(100% - 16px)); padding: 10px; border: 3px solid var(--edge); background: var(--paper); box-shadow: inset 0 0 0 3px #d98b3e; }
 #chatform { display: flex; gap: 6px; }
 #chatform input { flex: 1; min-width: 0; min-height: 48px; }
@@ -240,16 +248,22 @@ dialog #renew { top: calc(12px + env(safe-area-inset-top)); }
 @media (max-height: 500px) { #renew { top: calc(76px + env(safe-area-inset-top)); } .touch.renewing #toast { top: auto; } }
 /* 食物的效果：左邊的小圖示和時間 */
 #boosts { position: fixed; left: calc(14px + env(safe-area-inset-left)); top: calc(76px + env(safe-area-inset-top)); display: flex; flex-direction: column; align-items: flex-start; gap: 3px; pointer-events: none; }
-#boosts button { pointer-events: auto; display: flex; align-items: center; gap: 3px; min-height: 22px; padding: 1px 5px 1px 3px; border: 2px solid var(--edge); background: var(--paper); box-shadow: none; color: var(--ink); font-size: 12px; line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums; opacity: .92; }
+#boosts button { pointer-events: auto; display: flex; align-items: center; gap: 3px; min-height: 22px; padding: 2px 9px 2px 5px; border: 0; border-radius: 12px; background: var(--veil); box-shadow: none; color: #fff; font-size: 12px; line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums; }
 #boosts img { width: 15px; height: 15px; object-fit: contain; image-rendering: pixelated; }
 .indoors #boosts { top: calc(134px + env(safe-area-inset-top)); } .fixing #boosts { visibility: hidden; }
 @media (max-height: 500px) { #boosts, .indoors #boosts { flex-direction: row; top: calc(66px + env(safe-area-inset-top)); } }
 /* 序章的目標、故事和上鎖 */
-#goal { position: fixed; left: calc(14px + env(safe-area-inset-left)); top: calc(76px + env(safe-area-inset-top)); max-width: min(340px, 74vw); min-height: 44px; padding: 5px 10px; text-align: left; border: 3px solid var(--edge); background: var(--paper); box-shadow: none; color: var(--ink); line-height: 1.3; }
+#goal { position: fixed; left: calc(14px + env(safe-area-inset-left)); top: calc(76px + env(safe-area-inset-top)); max-width: min(340px, 74vw); min-height: 44px; padding: 5px 10px; text-align: left; border: 0; border-radius: 14px; background: rgba(28, 22, 40, .62); box-shadow: none; color: #fff; line-height: 1.3; }
 #goal[hidden] { display: none; }
-#goal b { display: block; font-size: 16px; } #goal small { display: block; font-size: 14px; color: var(--ink); font-variant-numeric: tabular-nums; }
+#goal b { display: block; font-size: 16px; } #goal small { display: block; font-size: 14px; color: #fff; font-variant-numeric: tabular-nums; }
 .guiding #boosts { top: calc(146px + env(safe-area-inset-top)); } .indoors #goal { top: calc(134px + env(safe-area-inset-top)); } .indoors.guiding #boosts { top: calc(204px + env(safe-area-inset-top)); }
 @media (max-height: 500px) { #goal, .indoors #goal { top: calc(66px + env(safe-area-inset-top)); } .guiding #boosts, .indoors.guiding #boosts { top: calc(126px + env(safe-area-inset-top)); } }
 .read { font-size: 19px; line-height: 1.7; margin: 0 0 12px; } .read.mine { color: var(--soft); }
 .row .lock { flex: none; width: 48px; min-height: 48px; padding: 4px; display: grid; place-items: center; }
 .menu button.dot { position: relative; } .menu button:disabled { opacity: .7; }
+#btnSet.dot::after, #btnTasks.dot::after { right: 0; top: 0; width: 14px; height: 14px; border-width: 2px; }
+@media (max-height: 500px) { .side { flex-direction: row-reverse; align-items: center; } .indoors .side { flex-direction: column; align-items: flex-end; } .touch.indoors:has(#menu:not([hidden])) #online { visibility: hidden; } }
+@media (max-height: 350px) { /* 很矮的畫面：選單放動作按鈕左邊，任務放對話旁邊 */
+  .touch #menu { right: calc(136px + env(safe-area-inset-right)); bottom: calc(20px + env(safe-area-inset-bottom)); }
+  .touch #btnTasks { left: calc(80px + env(safe-area-inset-left)); bottom: calc(142px + env(safe-area-inset-bottom)); }
+}

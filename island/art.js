@@ -623,5 +623,18 @@ function ground(X, Y, N, { type, water, coast, bridges, snow = () => -1 }) {
   });
 }
 const shadowOf = (rx, ry) => memo(`sh${rx}${ry}`, () => sprite(rx * 2 + 3, ry * 2 + 3, () => shade(rx + 1, ry + 1, rx, ry)));
-return { RARE, hash, noise, tools: { sprite, flip, R, blob, ball, line, planks, roof, shingle, pane, foliage, tone, BARK, PLANK, GREEN, LIME }, palm, tree, fruitTree, produce, crop, soil, plotBase, barn, foodShop, matShop, fishShop, shed, coop, castle, sitting, greenhouse, silo, stall, props, LOOK, person, beast, bust, tent, fire, ground, shadowOf, SHIRTS, HAIRS, SKINS };
+/* 畫面上按鈕的圖示：深色外框，放在半透明的圓底上 */
+const UI = {
+  gear: sprite(17, 17, () => { for (let i = 0; i < 8; i++) { const n = i * Math.PI / 4; blob(8 + Math.cos(n) * 5.6, 8 + Math.sin(n) * 5.6, 1.5, 1.5, '#b8c4d2'); } ball(8, 8, 5, 5, ['#7d8a9a', '#a4b0c0', '#d2dce6', '#ffffff']); blob(8, 8, 2, 2, INK); }, INK),
+  task: sprite(17, 18, () => { R(3, 3, 11, 12, '#ffeec0'); R(3, 3, 2, 12, '#fff9e2'); R(12, 3, 2, 12, '#e6c484'); for (const y of [1, 14]) { R(2, y, 13, 3, '#d9964a'); R(2, y, 13, 1, '#f3bd76'); } R(5, 6, 6, 1, '#9a6a3a'); R(5, 8, 7, 1, '#9a6a3a'); R(5, 10, 4, 1, '#9a6a3a'); }, INK),
+  chat: sprite(18, 17, () => { R(3, 2, 12, 10, '#ffffff'); R(2, 3, 14, 8, '#ffffff'); R(2, 10, 14, 1, '#c8dcea'); R(5, 12, 4, 1, '#ffffff'); R(5, 13, 2, 2, '#ffffff'); for (const x of [5, 8, 11]) R(x, 6, 2, 2, '#6a7f96'); }, INK),
+  menu: sprite(17, 17, () => { for (const y of [2, 7, 12]) { R(2, y, 13, 3, '#e4cfa4'); R(2, y, 13, 1, '#fff3d6'); } }, INK), // 三條米色的木條
+  shut: sprite(17, 17, () => { line(3, 3, 13, 13, '#e4cfa4', 3); line(13, 3, 3, 13, '#fff3d6', 3); }, INK),
+  map: sprite(18, 16, () => { R(2, 3, 5, 10, '#b4cf8c'); R(7, 2, 4, 10, '#98b872'); R(11, 3, 5, 10, '#b4cf8c'); R(3, 8, 4, 3, '#86b4cc'); R(8, 5, 2, 1, '#c98d50'); line(9, 6, 13, 9, '#c0564a'); R(13, 5, 2, 2, '#c0564a'); }, INK),
+  build: sprite(17, 17, () => { line(4, 14, 10, 6, '#a4622f', 3); R(6, 2, 9, 5, '#a4b0c0'); R(6, 2, 9, 2, '#dce6ee'); R(13, 3, 2, 5, '#7d8a9a'); }, INK),
+  craft: sprite(17, 17, () => { R(2, 8, 13, 3, '#c98544'); R(2, 8, 13, 1, '#e8b065'); R(3, 11, 2, 4, '#8a5228'); R(12, 11, 2, 4, '#8a5228'); ball(6, 5, 2.6, 2.6, ['#5f8aa8', '#a4cadc', '#ffffff']); R(10, 3, 3, 5, '#b8604e'); R(10, 3, 3, 1, '#e0a090'); }, INK),
+  bag: sprite(17, 18, () => { R(6, 1, 5, 3, '#8a5228'); R(3, 4, 11, 12, '#c07a4a'); R(3, 4, 2, 12, '#dca070'); R(3, 8, 11, 2, '#8a4420'); R(7, 8, 3, 4, '#ead08a'); R(4, 12, 9, 3, '#a8623a'); }, INK),
+  coin: sprite(16, 16, () => { ball(8, 8, 6, 6, ['#a8641a', '#dba02a', '#f8cf45', '#fff4b0']); R(7, 5, 2, 6, '#a8641a'); }, INK),
+};
+return { RARE, UI, hash, noise, tools: { sprite, flip, R, blob, ball, line, planks, roof, shingle, pane, foliage, tone, BARK, PLANK, GREEN, LIME }, palm, tree, fruitTree, produce, crop, soil, plotBase, barn, foodShop, matShop, fishShop, shed, coop, castle, sitting, greenhouse, silo, stall, props, LOOK, person, beast, bust, tent, fire, ground, shadowOf, SHIRTS, HAIRS, SKINS };
 })();
