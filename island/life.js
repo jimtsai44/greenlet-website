@@ -24,41 +24,41 @@ const FARMED = { egg: { name: L('雞蛋'), price: 8, cost: 20 }, milk: { name: L
 const ZONES = { open: L('一般海面'), reef: L('礁岩區'), whirl: L('漩渦'), grass: L('海草區'), wreck: L('沈船'), ruin: L('海底遺跡'), fresh: L('河和湖') };
 const SEAS = Object.keys(ZONES).filter(z => z !== 'fresh'), sea = (n, more) => ({ ...Object.fromEntries(SEAS.map(z => [z, n])), ...more }); // sea(n)：所有海域一樣多。常見的魚到處都有，特殊地形的稀有魚才不會太好釣
 const FISH = {
-  sardine:  { name: L('沙丁魚'), price: 5, at: sea(40) },
-  mackerel: { name: L('竹筴魚'), price: 8, at: sea(28) },
-  shrimp:   { name: L('蝦子'), price: 10, at: sea(14) },
-  bream:    { name: L('鯛魚'), price: 16, at: sea(14) },
-  squid:    { name: L('花枝'), price: 20, at: sea(12), night: true },
-  clown:    { name: L('小丑魚'), price: 22, at: { reef: 12 } },
-  crab:     { name: L('梭子蟹'), price: 26, at: { grass: 9, wreck: 8 } },
-  seahorse: { name: L('海馬'), price: 28, at: { grass: 8 } },
-  puffer:   { name: L('河豚'), price: 30, at: { reef: 6, grass: 5 } },
-  parrot:   { name: L('鸚哥魚'), price: 35, at: { reef: 7, ruin: 6 } },
-  octopus:  { name: L('章魚'), price: 40, at: { wreck: 8, reef: 1.5, ruin: 6 } },
-  lionfish: { name: L('獅子魚'), price: 45, at: { reef: 5 } },
-  grouper:  { name: L('石斑魚'), price: 55, at: { wreck: 4, reef: 1, ruin: 4 } },
-  tuna:     { name: L('鮪魚'), price: 60, at: sea(5) },
-  lobster:  { name: L('龍蝦'), price: 70, at: { reef: 1.5, wreck: 2, ruin: 2.5 } },
-  sunfish:  { name: L('翻車魚'), price: 90, at: { whirl: 3, open: .8 } },
-  nautilus: { name: L('鸚鵡螺'), price: 120, at: { wreck: 1, whirl: 1, ruin: 1 } },
-  angler:   { name: L('安康魚'), price: 130, at: { whirl: 1.5, wreck: 1, ruin: 1 }, night: true },
-  marlin:   { name: L('旗魚'), price: 150, at: { whirl: 2 } },
-  oarfish:  { name: L('皇帶魚'), price: 300, at: { whirl: .4 } },
-  coelacanth: { name: L('腔棘魚'), price: 500, at: { wreck: .25, ruin: .25 } },
-  kingcrab: { name: L('帝王蟹'), price: 260, at: { wreck: .3, reef: .3, ruin: .3 } },
-  bluefin:  { name: L('黑鮪魚'), price: 450, at: sea(.3) },
-  giantsquid: { name: L('大王烏賊'), price: 600, at: { whirl: .2, wreck: .2, open: .15, ruin: .2 }, night: true },
-  ancient:  { name: L('古腔棘魚'), price: 3000, at: { ruin: .15 } },
-  crucian:  { name: L('鯽魚'), price: 5, at: { fresh: 34 } },
-  carp:     { name: L('鯉魚'), price: 9, at: { fresh: 24 } },
-  crayfish: { name: L('小龍蝦'), price: 12, at: { fresh: 14 } },
-  catfish:  { name: L('鯰魚'), price: 14, at: { fresh: 12 } },
-  trout:    { name: L('鱒魚'), price: 16, at: { fresh: 12 } },
-  ayu:      { name: L('香魚'), price: 20, at: { fresh: 9 } },
-  eel:      { name: L('鰻魚'), price: 24, at: { fresh: 12 }, night: true },
-  eleceel:  { name: L('電鰻'), price: 75, at: { fresh: 4 } },
-  gold:     { name: L('黃金鯉'), price: 80, at: { fresh: 2 } },
-  sturgeon: { name: L('鱘龍魚'), price: 350, at: { fresh: .7 } },
+  sardine:  { name: L('沙丁魚'), price: 5, kg: .12, at: sea(40) },
+  mackerel: { name: L('竹筴魚'), price: 8, kg: .3, at: sea(28) },
+  shrimp:   { name: L('蝦子'), price: 10, kg: .05, at: sea(14) },
+  bream:    { name: L('鯛魚'), price: 16, kg: 1.8, at: sea(14) },
+  squid:    { name: L('花枝'), price: 20, kg: .6, at: sea(12), night: true },
+  clown:    { name: L('小丑魚'), price: 22, kg: .03, at: { reef: 12 } },
+  crab:     { name: L('梭子蟹'), price: 26, kg: .4, at: { grass: 9, wreck: 8 } },
+  seahorse: { name: L('海馬'), price: 28, kg: .02, at: { grass: 8 } },
+  puffer:   { name: L('河豚'), price: 30, kg: 1.2, at: { reef: 6, grass: 5 } },
+  parrot:   { name: L('鸚哥魚'), price: 35, kg: 3, at: { reef: 7, ruin: 6 } },
+  octopus:  { name: L('章魚'), price: 40, kg: 4, at: { wreck: 8, reef: 1.5, ruin: 6 } },
+  lionfish: { name: L('獅子魚'), price: 45, kg: .8, at: { reef: 5 } },
+  grouper:  { name: L('石斑魚'), price: 55, kg: 12, at: { wreck: 4, reef: 1, ruin: 4 } },
+  tuna:     { name: L('鮪魚'), price: 60, kg: 30, at: sea(5) },
+  lobster:  { name: L('龍蝦'), price: 70, kg: 2, at: { reef: 1.5, wreck: 2, ruin: 2.5 } },
+  sunfish:  { name: L('翻車魚'), price: 90, kg: 600, at: { whirl: 3, open: .8 } },
+  nautilus: { name: L('鸚鵡螺'), price: 120, kg: 1.1, at: { wreck: 1, whirl: 1, ruin: 1 } },
+  angler:   { name: L('安康魚'), price: 130, kg: 20, at: { whirl: 1.5, wreck: 1, ruin: 1 }, night: true },
+  marlin:   { name: L('旗魚'), price: 150, kg: 160, at: { whirl: 2 } },
+  oarfish:  { name: L('皇帶魚'), price: 300, kg: 90, at: { whirl: .4 } },
+  coelacanth: { name: L('腔棘魚'), price: 500, kg: 60, at: { wreck: .25, ruin: .25 } },
+  kingcrab: { name: L('帝王蟹'), price: 260, kg: 5, at: { wreck: .3, reef: .3, ruin: .3 } },
+  bluefin:  { name: L('黑鮪魚'), price: 450, kg: 250, at: sea(.3) },
+  giantsquid: { name: L('大王烏賊'), price: 600, kg: 180, at: { whirl: .2, wreck: .2, open: .15, ruin: .2 }, night: true },
+  ancient:  { name: L('古腔棘魚'), price: 3000, kg: 75, at: { ruin: .15 } },
+  crucian:  { name: L('鯽魚'), price: 5, kg: .4, at: { fresh: 34 } },
+  carp:     { name: L('鯉魚'), price: 9, kg: 4, at: { fresh: 24 } },
+  crayfish: { name: L('小龍蝦'), price: 12, kg: .06, at: { fresh: 14 } },
+  catfish:  { name: L('鯰魚'), price: 14, kg: 3, at: { fresh: 12 } },
+  trout:    { name: L('鱒魚'), price: 16, kg: 1.5, at: { fresh: 12 } },
+  ayu:      { name: L('香魚'), price: 20, kg: .1, at: { fresh: 9 } },
+  eel:      { name: L('鰻魚'), price: 24, kg: .6, at: { fresh: 12 }, night: true },
+  eleceel:  { name: L('電鰻'), price: 75, kg: 12, at: { fresh: 4 } },
+  gold:     { name: L('黃金鯉'), price: 80, kg: 5, at: { fresh: 2 } },
+  sturgeon: { name: L('鱘龍魚'), price: 350, kg: 80, at: { fresh: .7 } },
 };
 const LURE = 2.5; // 吃了容易釣到稀有魚的食物時，40 島幣以上的魚機率變幾倍
 const RARE = 75; // 幾島幣以上算稀有魚，超級釣竿會讓這些魚的機率變 3 倍
@@ -72,12 +72,52 @@ function catchFish(zone, hour, lure, times = 1) {
 }
 
 /* ---------- 特別的魚：釣起來的時候決定。x 是價格幾倍，odds 是機率。背包裡的代號是「魚_種類」，例如 tuna_gold、tuna_big_gold ---------- */
-const GRADE = { big: { name: L('巨大'), x: 2, odds: .05 }, gold: { name: L('黃金'), x: 4, odds: .005 }, holy: { name: L('聖光'), x: 10, odds: .001 } };
-const MIXES = ['big', 'gold', 'holy', 'big_gold', 'big_holy', 'gold_holy', 'big_gold_holy'], times = g => g.split('_').reduce((a, q) => a * GRADE[q].x, 1); // 可以疊加，價格把倍率相乘
+const GRADE = { big: { x: 2, odds: .05 }, gold: { x: 4, odds: .005 }, holy: { x: 10, odds: .001 }, alt: { x: 3, odds: .02 } }; // 體型大、金色、發白光、換了顏色。新的要加在最後面，舊存檔的代號才不會變
+// 每種魚有自己的稱呼：[大的, 換顏色的, 金色的, 發白光的, 換成什麼色相]
+const WORDS = {
+  sardine: [L('壯碩'), L('櫻花'), L('秋穗'), L('鱗光'), 340],
+  mackerel: [L('領隊'), L('薰衣'), L('麥浪'), L('晨霧'), 270],
+  shrimp: [L('長鬚'), L('青瓷'), L('麥芽'), L('玻璃'), 165],
+  bream: [L('宴席'), L('湖水'), L('福氣'), L('初雪'), 195],
+  squid: [L('寬袍'), L('墨紫'), L('夕照'), L('珍珠'), 280],
+  clown: [L('團長'), L('藍調'), L('獎盃'), L('白紗'), 215],
+  crab: [L('鐵鉗'), L('磚紅'), L('銅鑼'), L('貝白'), 8],
+  seahorse: [L('駿馬'), L('松針'), L('騎士'), L('神駒'), 140],
+  puffer: [L('氣球'), L('粉撲'), L('燈籠'), L('棉絮'), 335],
+  parrot: [L('歌王'), L('晚霞'), L('金嗓'), L('白羽'), 15],
+  octopus: [L('船錨'), L('海溝'), L('船長'), L('白霧'), 225],
+  lionfish: [L('鬃王'), L('青銅'), L('驕陽'), L('霜鬃'), 175],
+  grouper: [L('磐石'), L('青苔'), L('礦脈'), L('白堊'), 110],
+  tuna: [L('遠洋'), L('緋紅'), L('旭日'), L('北極'), 355],
+  lobster: [L('將軍'), L('靛藍'), L('戰甲'), L('骨瓷'), 225],
+  sunfish: [L('飛碟'), L('青梅'), L('正午'), L('滿月'), 155],
+  nautilus: [L('迴廊'), L('星雲'), L('羅盤'), L('螺鈿'), 270],
+  angler: [L('深淵'), L('磷火'), L('提燈'), L('燈塔'), 130],
+  marlin: [L('長槍'), L('朱砂'), L('冠軍'), L('白帆'), 8],
+  oarfish: [L('龍王'), L('紫綢'), L('錦緞'), L('流星'), 285],
+  coelacanth: [L('祖父'), L('鐵鏽'), L('古幣'), L('化石'), 18],
+  kingcrab: [L('霸主'), L('松石'), L('權杖'), L('冰山'), 160],
+  bluefin: [L('重砲'), L('烏梅'), L('頭獎'), L('浪花'), 310],
+  giantsquid: [L('海怪'), L('綠潮'), L('海盜'), L('蒼白'), 140],
+  ancient: [L('太古'), L('火山'), L('神殿'), L('黎明'), 5],
+  crucian: [L('圓胖'), L('藍布'), L('稻草'), L('豆腐'), 210],
+  carp: [L('龍門'), L('丹頂'), L('節慶'), L('白玉'), 355],
+  crayfish: [L('拳王'), L('牛仔'), L('銅鈴'), L('瓷娃'), 215],
+  catfish: [L('泥沼'), L('芋頭'), L('奶油'), L('麵粉'), 275],
+  trout: [L('激流'), L('楓葉'), L('銀杏'), L('溪霧'), 15],
+  ayu: [L('頭目'), L('紫藤'), L('蜂蜜'), L('清泉'), 265],
+  eel: [L('長龍'), L('墨綠'), L('蒲燒'), L('絲帶'), 150],
+  eleceel: [L('高壓'), L('霓虹'), L('燈泡'), L('白熾'), 315],
+  gold: [L('富翁'), L('青花'), L('金磚'), L('柳絮'), 220],
+  sturgeon: [L('元老'), L('藏青'), L('金鱗'), L('冰川'), 230],
+};
+const word = (k, g) => WORDS[k][['big', 'alt', 'gold', 'holy'].indexOf(g)], ORDER = ['big', 'alt', 'gold', 'holy'], words = (k, g) => ORDER.filter(q => g.split('_').includes(q)).map(q => word(k, q));
+const MIXES = Object.keys(GRADE).reduce((all, g) => [...all, ...all.map(q => [...q, g])], [[]]).slice(1).sort((a, b) => a.length - b.length).map(q => q.join('_')), times = g => g.split('_').reduce((a, q) => a * GRADE[q].x, 1); // 可以疊加，價格把倍率相乘
 const grade = () => Object.keys(GRADE).filter(g => Math.random() < GRADE[g].odds).join('_'); // 每一種各自抽，都抽中就疊在一起
-const titled = (g, name) => g.split('_').reverse().reduce((a, q) => q === 'big' ? L`巨大${a}` : q === 'gold' ? L`黃金${a}` : L`聖光${a}`, name);
-const GRAND = Object.fromEntries(Object.entries(FISH).flatMap(([k, d]) => MIXES.map(g => [`${k}_${g}`, { name: titled(g, d.name), price: d.price * times(g), of: k, grade: g }])));
+const titled = (k, g, name) => EN ? `${words(k, g).join(' ')} ${name.toLowerCase()}` : words(k, g).join('') + name;
+const GRAND = Object.fromEntries(Object.entries(FISH).flatMap(([k, d]) => MIXES.map(g => [`${k}_${g}`, { name: titled(k, g, d.name), price: d.price * times(g), of: k, grade: g }])));
 const CATCH = { ...FISH, ...GRAND };
+const weigh = k => { const { of, grade } = GRAND[k]; return +(FISH[of].kg * (.75 + Math.random() * .5) * (/big/.test(grade) ? 2 + Math.random() : 1)).toPrecision(3); }; // 特別的魚多重（公斤），巨大的是 2 到 3 倍
 
 /* ---------- 食物店：boost 吃了的效果, mins 維持幾分鐘 ---------- */
 const BOOST = { walk: L('走路變快'), gather: L('採集每次多 1 個'), fish: L('魚比較快上鉤'), lure: L('容易釣到稀有的魚'), mutate: L('作物容易突變'), glow: L('晚上身邊會發光') };
@@ -213,15 +253,21 @@ const ACTS = {
   sell: sprite(20, 16, () => { R(1, 8, 18, 6, PLANK[2]); R(1, 8, 18, 1, PLANK[3]); ball(6, 6, 3, 2.4, ['#8f5524', '#c07f38', '#e0a855', '#f8d58c']); ball(13, 6, 3, 2.4, ['#7d1626', '#b92430', '#e2433b', '#ff8a6b']); }, INK),
   broom: sprite(18, 28, () => { line(14, 2, 7, 19, BARK[2], 2); for (let y = 18; y < 27; y++) R(7 - (y - 17) * .6, y, 5 + (y - 18) * .5, 1, y % 2 ? '#e0b04a' : '#c08a30'); R(5, 18, 6, 2, '#a4532f'); }, INK),
 };
-/* 特別的魚用原本的圖改：巨大放大，黃金和聖光換顏色。用到的時候才畫 */
+/* 特別的魚用原本的圖改：巨大放大，黃金、聖光和異色換顏色。用到的時候才畫 */
 const TINT = { gold: ['#7a4a08', '#c4860f', '#f4c22e', '#fff3a0'], holy: ['#8a7ac8', '#c8c0f4', '#f4f0ff', '#ffffff'], gold_holy: ['#c4860f', '#f8cf4a', '#fff6c0', '#ffffff'] };
+function altered(d, to) { // 整條換成另一個色系：原本顏色的差別留一些，灰白的地方也染上顏色
+  const read = i => { const r = d[i], g = d[i + 1], b = d[i + 2], hi = Math.max(r, g, b), lo = Math.min(r, g, b), c = hi - lo; return { h: !c ? 0 : 60 * (hi === r ? ((g - b) / c + 6) % 6 : hi === g ? (b - r) / c + 2 : (r - g) / c + 4), s: !c ? 0 : c / Math.max(1, 255 - Math.abs(hi + lo - 255)), l: (hi + lo) / 510 }; };
+  let x = 0, y = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 3]) { const q = read(i); if (q.l > .15) { x += Math.cos(q.h * Math.PI / 180) * q.s; y += Math.sin(q.h * Math.PI / 180) * q.s; } } const mean = Math.atan2(y, x) * 180 / Math.PI;
+  return i => { const { h, s, l } = read(i); if (l > .94) return [d[i], d[i + 1], d[i + 2]]; const off = ((h - mean + 540) % 360) - 180, hue = (to + (s < .2 ? 0 : off * .35) + 360) % 360, m = Math.max(.55, Math.min(.85, s)) * Math.min(l, 1 - l); return [0, 8, 4].map(n => { const k = (n + hue / 30) % 12; return Math.round(255 * (l - m * Math.max(-1, Math.min(k - 3, 9 - k, 1)))); }); };
+}
 function dressed(k, g) {
-  const im = PICS[k], big = /big/.test(g) ? 1.6 : 1, hue = g.replace(/^big_?/, ''), cv = document.createElement('canvas'); cv.width = Math.round(im.width * big); cv.height = Math.round(im.height * big);
-  const c = cv.getContext('2d', { willReadFrequently: true }); c.imageSmoothingEnabled = false; c.drawImage(im, 0, 0, cv.width, cv.height); if (!hue) return cv;
-  const rgb = TINT[hue].map(q => [1, 3, 5].map(i => parseInt(q.slice(i, i + 2), 16))), d = c.getImageData(0, 0, cv.width, cv.height);
-  for (let i = 0; i < d.data.length; i += 4) { const l = d.data[i] * .3 + d.data[i + 1] * .59 + d.data[i + 2] * .11; if (d.data[i + 3] && !(d.data[i] === 42 && d.data[i + 1] === 26 && d.data[i + 2] === 31)) rgb[l < 80 ? 0 : l < 125 ? 1 : l < 190 ? 2 : 3].forEach((v, j) => { d.data[i + j] = v; }); }
+  const im = PICS[k], big = /big/.test(g) ? 1.6 : 1, alt = /alt/.test(g), hue = g.split('_').filter(q => TINT[q]).join('_'), cv = document.createElement('canvas'); cv.width = Math.round(im.width * big); cv.height = Math.round(im.height * big);
+  const c = cv.getContext('2d', { willReadFrequently: true }); c.imageSmoothingEnabled = false; c.drawImage(im, 0, 0, cv.width, cv.height); if (!hue && !alt) return cv;
+  const rgb = hue && TINT[hue].map(q => [1, 3, 5].map(i => parseInt(q.slice(i, i + 2), 16))), d = c.getImageData(0, 0, cv.width, cv.height), tint = alt && altered(d.data.slice(), WORDS[k][4]);
+  const lights = []; for (let i = 0; i < d.data.length; i += 4) if (d.data[i + 3] && d.data[i] + d.data[i + 1] + d.data[i + 2] > 110) lights.push(d.data[i] * .3 + d.data[i + 1] * .59 + d.data[i + 2] * .11); const half = Math.min(140, lights.sort((a, b) => a - b)[lights.length >> 1]);
+  for (let i = 0; i < d.data.length; i += 4) { const p = d.data, l = p[i] * .3 + p[i + 1] * .59 + p[i + 2] * .11; if (p[i + 3] && !(p[i] === 42 && p[i + 1] === 26 && p[i + 2] === 31)) (hue && !(alt && l < half) ? rgb[l < 80 ? 0 : l < 125 ? 1 : l < 190 ? 2 : 3] : tint(i)).forEach((v, j) => { p[i + j] = v; }); } // 異色又是黃金或聖光：暗的地方留異色
   c.putImageData(d, 0, 0); return cv;
 }
 Object.keys(GRAND).forEach(k => { let im; Object.defineProperty(PICS, k, { get: () => im = im || dressed(GRAND[k].of, GRAND[k].grade) }); });
-return { RARE, GRADE, MIXES, grade, GRAND, CATCH, GONE, LAY, FARMED, FISH, ZONES, catchFish, BOOST, MEALS, SNACKS, DISHES, EATS, ALL, TRADE, WORK, JOBS, PICS, ACTS };
+return { weigh, word, words, RARE, GRADE, MIXES, grade, GRAND, CATCH, GONE, LAY, FARMED, FISH, ZONES, catchFish, BOOST, MEALS, SNACKS, DISHES, EATS, ALL, TRADE, WORK, JOBS, PICS, ACTS };
 })();

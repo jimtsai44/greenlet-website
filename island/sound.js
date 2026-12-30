@@ -138,6 +138,7 @@ const LIST = {
   sizzle: () => { hiss(1.1, { freq: 5200, to: 3200, q: .7, vol: .22 }); for (let i = 0; i < 6; i++) hiss(.03, { freq: 3000 + Math.random() * 2000, vol: .3, at: i * .13 + Math.random() * .08 }); notes([659, 880], .1, { type: 'sine', dur: .25, vol: .14, at: 0 }); },
   sit: () => { tone(240, .1, { to: 170, vol: .16 }); tone(190, .12, { to: 150, vol: .14, at: .08 }); },
   cast: () => { hiss(.28, { freq: 900, to: 3600, vol: .22 }); hiss(.18, { freq: 1500, to: 600, vol: .3, at: .35 }); tone(500, .12, { to: 900, type: 'sine', vol: .14, at: .37 }); },
+  tug: () => { hiss(.25, { freq: 1800, to: 900, vol: .09 }); tone(300, .08, { to: 220, type: 'sine', vol: .05 }); },
   bite: () => { hiss(.2, { freq: 1200, to: 500, vol: .4 }); notes([880, 1175], .09, { type: 'square', dur: .1, vol: .11 }); },
   reel: () => { for (let i = 0; i < 6; i++) hiss(.03, { freq: 3000, q: 5, vol: .3, at: i * .045 }); hiss(.25, { freq: 700, to: 2000, vol: .35, at: .25 }); notes([659, 784, 1047], .08, { dur: .2 }); },
   fail: () => notes([330, 247], .13, { dur: .2, vol: .18 }),
