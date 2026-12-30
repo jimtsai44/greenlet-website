@@ -12,7 +12,7 @@ const eachTile = fn => { for (let y = Y0; y < Y0 + H; y++) for (let x = X0; x < 
 const OLD_TREES = [[24, 16], [27, 16], [30, 16], [24, 19], [27, 19], [30, 19]];
 const FARM = [0, -1, 37, 31];
 const STONE = [[4, 12, 32, 2], [7, 9, 2, 3], [21, 9, 2, 3], [27, 9, 2, 3], [21, 14, 2, 8], [22, 22, 1, 2], [8, 17, 2, 3], [9, 19, 3, 2],
-  [76, 42, 17, 9], [93, 42, 4, 3], [36, 10, 14, 2], [14, 7, 5, 5], [13, 8, 7, 3], [80, 6, 9, 3], [83, 9, 3, 3], [162, -48, 9, 3], [165, -45, 3, 3], [-20, -119, 7, 3]]; // 商店街、聖誕樹廣場、噴泉廣場、城堡庭院、雪山頂的觀景台
+  [76, 42, 17, 9], [93, 42, 4, 3], [36, 10, 14, 2], [14, 7, 5, 5], [13, 8, 7, 3], [80, 6, 9, 3], [83, 9, 3, 3], [162, -48, 9, 3], [165, -45, 3, 3], [-20, -119, 7, 3]]; // 商店街、聖誕樹廣場、涼亭廣場、城堡庭院、雪山頂的觀景台
 const DIRT = [[0, 23, 10, 7]];
 
 /* ---------- 海岸、河流、湖泊 ---------- */
@@ -175,8 +175,7 @@ const SETS = [];
     deck('rosearch', cx, cy + 4);
     for (const s of [-1, 1]) { const at = d => cx + s * d; for (const d of [2, 3, 4, 5, 6, 7]) deck('rail', at(d), cy + 4); for (const y of [2, 3]) deck('rail', at(7), cy + y); deck('topiary', at(6), cy + 3); deck('twinlamp', at(2), cy + 6); deck('fountain', at(5), cy + 6); deck('gazebo', at(10.5), cy + 3); } };
   yard(CASTLE); for (const s of [-1, 1]) deck('topiary', CASTLE[0] + s * 2, CASTLE[1] + 1);
-  yard(OLD); deck('fountain', OLD[0], OLD[1]); // 城堡搬走以後，原來的地方變成噴泉廣場
-  for (const s of [-1, 1]) { const at = d => OLD[0] + s * d; deck('parterre', at(4), OLD[1]); deck('urn', at(2), OLD[1] - 1); deck('yew', at(7), OLD[1]); deck('twinlamp', at(3), OLD[1] + 2); }
+  deck('gazebo', OLD[0] + .5, OLD[1] + 2); // 城堡搬走以後，原來的地方留一座涼亭
   for (const y of [-9, -7, -5, -3]) for (let i = 0; i < 5; i++) deck('lavenderbed', 171 + i * 2, y); // 玫瑰平原的薰衣草田
   for (const [x, y] of [[147, -18], [156, -9], [165, -9], ...[-37, -33, -29, -25, -21].flatMap(y => [[163, y], [170, y]])]) deck('rosebed', x, y); // 路邊的玫瑰，還有通往城堡的玫瑰大道
   for (const x of [-20.5, -19.5, -18.5, -15.5, -14.5, -13.5]) deck('rail', x, -119); for (const x of [-20.5, -13.5]) deck('twinlamp', x, -116); } // 雪山頂
@@ -265,21 +264,22 @@ const BOATS = [[86.2, 56.5, 0], [94.4, 53.8, 1], [75.6, 55.5, 2]]; // 停在漁�
 const SIZE = { whirl: 2.8, wreck: 3, ruin: 4 };
 const near = (x, y, r) => { for (let i = 0; i < 16; i++) { const a = x + Math.cos(i * Math.PI / 8) * r, b = y + Math.sin(i * Math.PI / 8) * r; if (coast(a, b) > .9 && walkable(Math.floor(a), Math.floor(b))) return true; } return false; }; // 附近有沒有可以站的岸
 const PIER_N = BRIDGES[BRIDGES.length - 1][1];
-const SEABED = [['wreck', -18, -18], ['whirl', 19, PIER_N - 3.6], ['wreck', 80, -96], ['wreck', 130, -30], ['wreck', 96, 26], ['wreck', 55, 49], ['wreck', 12, 51], ['ruin', 112, -78]].map(([k, tx, ty], seed) => {
+const SEABED = [['wreck', -18, -18, 0], ['whirl', 19, PIER_N - 3.6], ['wreck', 80, -96, 1], ['wreck', 130, -30, 2], ['wreck', 96, 26, 1], ['wreck', 55, 49, 2], ['wreck', 12, 51, 0], ['ruin', 112, -78]].map(([k, tx, ty, look = 0], seed) => { // look：沈船的樣子
   let best = [tx, ty], bd = 1e9; if (k !== 'whirl') for (let y = ty - 14; y <= ty + 14; y += .5) for (let x = tx - 14; x <= tx + 14; x += .5) { // 找離岸剛好的地方，避開碼頭
     const d = Math.hypot(x - tx, y - ty), sea = d < bd ? coast(x, y) : 0; if (sea > -2.4 || sea < -4.6 || !near(x, y, SIZE[k] + 1.6) || BRIDGES.some(b => x > b[0] - 3.4 && x < b[0] + b[2] + 3.4 && y > b[1] - 2.6 && y < b[1] + b[3] + 3)) continue; bd = d; best = [x, y]; }
-  return { k, x: best[0], y: best[1], r: SIZE[k], seed };
+  return { k, x: best[0], y: best[1], r: SIZE[k], seed, look };
 });
-// 珊瑚礁和海草：沿著海岸一片一片，大小和形狀由雜訊決定。1 是礁岩，2 是海草
+// 珊瑚礁和海草：沿著海岸一片一片，從中心往外長，形狀由雜訊決定，一片 24 到 64 格。1 是礁岩，2 是海草
 const BED = new Uint8Array(W * H), PATCHES = [];
-eachTile((x, y, i) => {
-  const d = COAST[i]; if (d > -1.8 || d < -9 || onBridge(x, y) || SEABED.some(z => Math.hypot(x + .5 - z.x, (y + .5 - z.y) * 1.25) < z.r + 3) || BOATS.some(b => Math.abs(x + .5 - b[0]) < 4 && y > b[1] - 5 && y < b[1] + 2)) return;
-  const v = (a, b) => noise(x / 11, y / 11, a) + (noise(x / 4, y / 4, b) - .5) * .3; if (d < -2.4 && v(140, 141) > .74) BED[i] = 1; else if (v(142, 143) > .7) BED[i] = 2;
-});
-for (let gy = Y0; gy < Y0 + H; gy += 12) for (let gx = X0; gx < X0 + W; gx += 12) for (const k of [1, 2]) { // 每一小區找一格放名字
-  const a = []; for (let y = gy; y < Math.min(gy + 12, Y0 + H); y++) for (let x = gx; x < Math.min(gx + 12, X0 + W); x++) if (BED[index(x, y)] === k) a.push([x + .5, y + .5]); if (a.length < 10) continue;
-  const mx = a.reduce((s, q) => s + q[0], 0) / a.length, my = a.reduce((s, q) => s + q[1], 0) / a.length, [x, y] = a.sort((p, q) => Math.hypot(p[0] - mx, p[1] - my) - Math.hypot(q[0] - mx, q[1] - my))[0]; PATCHES.push({ k: k === 1 ? 'reef' : 'grass', x, y });
-}
+{ const want = [[], []], v = (k, x, y) => noise(x / 11, y / 11, 138 + k * 2) + (noise(x / 4, y / 4, 139 + k * 2) - .5) * .3;
+  const free = (x, y, k) => { if (!inWorld(x, y)) return false; const d = COAST[index(x, y)]; return d < (k === 1 ? -2.4 : -1.8) && d > -9 && !BED[index(x, y)] && !onBridge(x, y) && !SEABED.some(z => Math.hypot(x + .5 - z.x, (y + .5 - z.y) * 1.25) < z.r + 3) && !BOATS.some(b => Math.abs(x + .5 - b[0]) < 4 && y > b[1] - 5 && y < b[1] + 2); };
+  eachTile((x, y, i) => { const d = COAST[i]; if (d > -2.4 || d < -6.5) return; for (const k of [1, 2]) { const n = v(k, x, y); if (n > .7) want[k - 1].push([n, x, y, k]); } });
+  for (const [, x0, y0, k] of [...want[0], ...want[1]].sort((a, b) => b[0] - a[0])) {
+    if (PATCHES.some(p => Math.hypot(p.x - x0, p.y - y0) < (p.k === (k === 1 ? 'reef' : 'grass') ? 19 : 13)) || !free(x0, y0, k)) continue;
+    const size = 24 + Math.floor(hash(x0, y0, 146) * 41), got = [], seen = new Set([index(x0, y0)]), edge = [[9, x0, y0]];
+    while (got.length < size && edge.length) { let b = 0; edge.forEach((q, n) => { if (q[0] > edge[b][0]) b = n; }); const [, x, y] = edge.splice(b, 1)[0]; got.push([x, y]);
+      for (const [a, c] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) { const i = index(a, c); if (seen.has(i) || !free(a, c, k)) continue; seen.add(i); edge.push([v(k, a, c) * .8 + hash(a, c, 147) * .12 - Math.hypot(a - x0, c - y0) * .09, a, c]); } }
+    if (got.length < 20) continue; got.forEach(([x, y]) => { BED[index(x, y)] = k; }); PATCHES.push({ k: k === 1 ? 'reef' : 'grass', x: x0 + .5, y: y0 + .5, n: got.length }); } }
 const zoneAt = (x, y) => { // 這個水面屬於哪一種地形
   if (inWorld(Math.floor(x), Math.floor(y)) && COAST[index(Math.floor(x), Math.floor(y))] > 1) return 'fresh';
   const z = SEABED.find(q => Math.hypot(x - q.x, (y - q.y) * 1.25) < q.r); return z ? z.k : ['open', 'reef', 'grass'][at(BED, Math.floor(x), Math.floor(y), 0)];

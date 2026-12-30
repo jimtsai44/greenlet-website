@@ -1,7 +1,7 @@
 (() => {
 'use strict';
 /* 剛更新的幾分鐘，瀏覽器可能拿到舊網頁配新程式，遊戲會停在一片藍色。版本不一樣就重新拿一次最新的。每次更新要和 index.html 的 ?v= 一起改 */
-const BUILD = '64';
+const BUILD = '65';
 if ((/[?&]v=(\d+)/.exec((document.currentScript || {}).src || '') || [])[1] !== BUILD || typeof L === 'undefined' || typeof ROOM === 'undefined') {
   let again = false; try { again = sessionStorage.getItem('island-fresh') !== BUILD; sessionStorage.setItem('island-fresh', BUILD); } catch (e) { again = false; }
   if (again) { location.replace(`${location.pathname}?fresh=${Date.now()}`); return; }
@@ -566,12 +566,12 @@ const bestRod = () => ['rod3', 'rod2', 'rod'].find(k => S.tools[k]); // 有好�
 function cast(x, y) {
   if (!bestRod()) return toast(L('有釣竿就能在這裡釣魚。先去綿羊牧場撿羊毛，合成繩子，再做釣竿。'));
   const p = castPoint(x, y); if (!p) return toast(L('離水太遠了，再靠近一點。'));
-  me.sit = null; me.path = []; me.then = null; face(p.x - me.x, p.y - me.y); me.fish = newCast(p, { rod: bestRod() }); SFX.play('cast'); const z = WORLD.zoneAt(p.x, p.y); toast(L`${has(LIFE.ZONES, z) && z !== 'open' && z !== 'fresh' ? L`拋到${LIFE.ZONES[z]}了！` : ''}魚會先拉著浮標跑，等浮標沉下去、出現「！」，再點一下畫面。`);
+  me.sit = null; me.path = []; me.then = null; face(p.x - me.x, p.y - me.y); me.fish = newCast(p, { rod: bestRod() }); SFX.play('cast'); const z = WORLD.zoneAt(p.x, p.y); if (has(LIFE.ZONES, z) && z !== 'open' && z !== 'fresh') toast(L`拋到${LIFE.ZONES[z]}了！`); // 怎麼釣只有失敗時才提醒
 }
-function tickFish() { const f = me.fish, t = performance.now(); if (f && !f.felt && t > f.bite - f.tug) { f.felt = true; SFX.play('tug'); } if (f && t > f.bite && !f.rang) { f.rang = true; SFX.play('bite'); } if (f && t > f.bite + (f.practice ? 5000 : f.last)) { nibble(f); SFX.play('fail'); toast(L('魚跑掉了，再等下一條。')); } }
+function tickFish() { const f = me.fish, t = performance.now(); if (f && !f.felt && t > f.bite - f.tug) { f.felt = true; SFX.play('tug'); } if (f && t > f.bite && !f.rang) { f.rang = true; SFX.play('bite'); } if (f && t > f.bite + (f.practice ? 5000 : f.last)) { nibble(f); SFX.play('fail'); toast(L('魚跑掉了。浮標沉下去、出現「！」的時候，要馬上點一下畫面。')); } }
 function reel() {
   const f = me.fish, t = performance.now(); me.fish = null;
-  if (t < f.bite) { SFX.play('fail'); return toast(f.felt && !f.practice ? L('太早拉了，要等浮標沉下去再拉。') : f.practice ? L('太早拉了！等「！」出現再點。找阿海可以再練習一次。') : L('太早拉了，魚還沒上鉤。')); }
+  if (t < f.bite) { SFX.play('fail'); return toast(f.practice ? L('太早拉了！等「！」出現再點。找阿海可以再練習一次。') : L('太早拉了。魚會先拉著浮標跑，等浮標沉下去、出現「！」再點一下畫面。')); }
   const base = LIFE.catchFish(WORLD.zoneAt(f.x, f.y), CLOCK.hour(), boosted('lure'), (GOODS[f.rod] || {}).rare), g = f.practice ? '' : LIFE.grade(), k = g ? `${base}_${g}` : base, first = !S.found[base]; let w = 0; if (g) { weighAll(); w = LIFE.weigh(k); addHeft(S, k, [w]); S.heavy[k] = Math.max(S.heavy[k] || 0, w); S.found[k] = (S.found[k] || 0) + 1; setTimeout(() => SFX.play('sparkle'), 450); }
   S.prize = topFish([...(S.prize || []), { k, w }]); topsNew = true; put(k, 1); if (!f.practice) wearOut(f.rod); S.found[base] = (S.found[base] || 0) + 1; const d = today$(); d.fish = (d.fish || 0) + 1; d.catch = d.catch || {}; d.catch[base] = (d.catch[base] || 0) + 1; TELLERS.forEach(v => { const o = opened(v); if (o && (o.fish || (o.night && CLOCK.night()))) S.tale[v.key].n++; }); SFX.play('reel'); float(me.x, me.y - 1.9, `${nameOf(k)} +1`);
   if (f.practice && !S.lesson) { S.lesson = true; put('rope', 1); toast(L`釣到${nameOf(k)}了！阿海送你 1 條繩子，可以拿來做釣竿。`); } else toast(`${L`${first ? L('第一次釣到') : L('釣到')}${nameOf(k)}了！`}${w ? L`重 ${kg(w)}。` : ''}`);
@@ -2023,7 +2023,7 @@ function openDecor(tab) {
   open(L('佈置小屋'), homeTabs(true), el('div', { className: 'decor' }, el('div', { className: 'stage' }, cv), el('div', { id: 'decoTools' })), tabs, ...rows); showStock(); paintDecor(); decoTools(); sheet.scrollTop = top;
 }
 addEventListener('resize', () => { if (sheet.open) paintDecor(); });
-const netOpen = () => sheet.open && $('sheetTitle').textContent === L('家人');
+const netOpen = () => sheet.open && $('sheetTitle').textContent === L('群組');
 const waiting = () => sheet.open && $('sheetTitle').textContent === L('連線中');
 let invited = ''; try { invited = NET.cleanCode(sessionStorage.getItem('island-room')); sessionStorage.removeItem('island-room'); } catch (e) { /* 沒有邀請 */ }
 function forget() { try { sessionStorage.removeItem(ACTIVE); localStorage.removeItem(ACTIVE); localStorage.removeItem(HELLO); } catch (e) { /* 沒關係 */ } }
@@ -2070,8 +2070,8 @@ function openNet(note) {
   const chat = el('div', { id: 'chat', className: 'chat' }); chat.setAttribute('role', 'log'); chat.setAttribute('aria-label', L('聊天'));
   const input = el('input', { type: 'text', maxLength: 40, placeholder: L('說點什麼…'), autocomplete: 'off' }); input.setAttribute('aria-label', L('聊天內容'));
   const form = el('form', { className: 'say' }, input, el('button', { type: 'submit', textContent: L('送出') })); form.onsubmit = e => { e.preventDefault(); if (say(input.value)) input.value = ''; };
-  open(L('家人'), ...hint, chat, form, el('div', { className: 'quick' }, ...[L('大家好！'), L('來我家玩'), L('謝謝你'), L('我先下線囉')].map(q => button(q, () => say(q), { className: 'owned' }))),
-    el('h2', { textContent: L('島上的家人') }), el('div', { id: 'people' }), ...(NET.code ? [el('h2', { textContent: L('家人邀請碼') }), el('p', { className: 'code', textContent: NET.code }), p(L('只告訴家人就好，有邀請碼的人才能加入。')), invite] : []), button(L('登出'), signOut, { className: 'wide owned' }));
+  open(L('群組'), ...hint, chat, form, el('div', { className: 'quick' }, ...[L('大家好！'), L('來我家玩'), L('謝謝你'), L('我先下線囉')].map(q => button(q, () => say(q), { className: 'owned' }))),
+    el('h2', { textContent: L('島上的家人') }), el('div', { id: 'people' }), ...(NET.code ? [el('h2', { textContent: L('家人邀請碼') }), el('p', { className: 'code', textContent: NET.code }), p(L('只告訴家人就好，有邀請碼的人才能加入。')), invite] : []));
   updateOnline(); const old = chatLog.splice(0); old.forEach(q => addChat(...q)); if (!old.length) chat.append(el('p', { id: 'nochat', textContent: L('還沒有人說話。') }));
 }
 function useSprinkler(from = null) { // 選一塊田裝灑水器。from 是現在裝著的田，搬過去；沒有的話從背包拿
@@ -2217,7 +2217,7 @@ function openMap() {
   const home = el('button', { type: 'button', className: 'wide', textContent: L('回到小屋') });
   home.onclick = () => { leaveRoom(true); Object.assign(me, homeSpot(), { dir: 'down', path: [], then: null }); cam.x = me.x; cam.y = me.y; close(); };
   const next = S.guide !== 5 ? '' : !soldCrop() ? L('園藝店') : hotRadish() && !st$('lab') ? L('蔬果研究所') : !st$('seed') ? L('園藝店') : ''; // 新手教學的下一站
-  open(L('地圖'), ...(next ? [el('p', { textContent: L`黃色的方塊是你。按下面的「${next}」，就會自己走過去。` })] : []), cv, home, el('h2', { textContent: L('想去哪裡') }), el('div', { className: 'quick' }, ...[[L('園藝店'), [27.5, 9.5]], [L('蔬果研究所'), [22.5, 9.5]], [L('食物店'), [WORLD.FOOD[0], WORLD.FOOD[1] + .5]], [L('材料店'), [WORLD.MATS[0], WORLD.MATS[1] + .5]], [L('乳牛牧場'), [8.5, 26.5]], [L('雞舍'), [22.5, -6.5]], [L('綿羊牧場'), [39.5, 22.5]], [L('城堡'), [WORLD.CASTLE[0], WORLD.CASTLE[1] + .5]], [L('寒帶作物研究所'), [WORLD.IGLOO[0], WORLD.IGLOO[1] + .5]], [L('聖誕樹廣場'), [16.5, 12.5]], [L('沙漠綠洲'), [88.5, -37]], [L('海底遺跡'), [108.5, -71.5]], [L('雪地高原'), [-16.5, -70]], [L('雪山頂'), [-16.5, -116.5]], [L('北方森林'), [56.5, -88]], [L('噴泉廣場'), [84.5, 8.5]], [L('漁港'), [WORLD.FISHERY[0], WORLD.FISHERY[1] + .5]], [L('水族博物館'), [WORLD.PALACE[0], WORLD.PALACE[1] + .5]]].map(([n, [x, y]]) => button(n, () => { leaveRoom(); close(); me.then = null; me.path = pathTo(me, x, y); toast(L`走去${n}。`); }, { className: n === next ? 'hint' : 'owned' }))),
+  open(L('地圖'), ...(next ? [el('p', { textContent: L`黃色的方塊是你。按下面的「${next}」，就會自己走過去。` })] : []), cv, home, el('h2', { textContent: L('想去哪裡') }), el('div', { className: 'quick' }, ...[[L('園藝店'), [27.5, 9.5]], [L('蔬果研究所'), [22.5, 9.5]], [L('食物店'), [WORLD.FOOD[0], WORLD.FOOD[1] + .5]], [L('材料店'), [WORLD.MATS[0], WORLD.MATS[1] + .5]], [L('乳牛牧場'), [8.5, 26.5]], [L('雞舍'), [22.5, -6.5]], [L('綿羊牧場'), [39.5, 22.5]], [L('城堡'), [WORLD.CASTLE[0], WORLD.CASTLE[1] + .5]], [L('寒帶作物研究所'), [WORLD.IGLOO[0], WORLD.IGLOO[1] + .5]], [L('聖誕樹廣場'), [16.5, 12.5]], [L('沙漠綠洲'), [88.5, -37]], [L('海底遺跡'), [108.5, -71.5]], [L('雪地高原'), [-16.5, -70]], [L('雪山頂'), [-16.5, -116.5]], [L('北方森林'), [56.5, -88]], [L('涼亭'), [84.5, 8.5]], [L('漁港'), [WORLD.FISHERY[0], WORLD.FISHERY[1] + .5]], [L('水族博物館'), [WORLD.PALACE[0], WORLD.PALACE[1] + .5]]].map(([n, [x, y]]) => button(n, () => { leaveRoom(); close(); me.then = null; me.path = pathTo(me, x, y); toast(L`走去${n}。`); }, { className: n === next ? 'hint' : 'owned' }))),
     el('h2', { textContent: L('旅行商人') }), trader.away ? plain(trader.name, L('天黑後回去休息了，天亮後會再來')) : plain(trader.name, L`在${trader.stop || L('路上')}，賣突變種子`, button(L('去找'), () => { close(); go({ x: trader.x, y: trader.y, fx: trader.x + (trader.x > me.x ? -1 : 1), fy: trader.y, villager: trader, act: () => { if (Math.hypot(trader.x - me.x, trader.y - me.y) < 3) openTrader(); else toast(L`${trader.name}已經走開了。`); } }); })),
     el('h2', { textContent: L('村民在哪裡') }),
     ...PEOPLE.map(v => plain(v.name, `${placeName(v)}${taleReady(v) ? L('，有故事想說') : S.asked[v.key] !== today() ? L('，有任務') : ''}`, seekBtn(v))));
@@ -2494,13 +2494,12 @@ $('btnSet').onclick = openSet; $('online').onclick = () => openNet();
 /* ---------- 輸入與畫面 ---------- */
 let zoom = 0; try { zoom = int(+localStorage.getItem('family-island-zoom'), -4, 4, 0); } catch (e) { /* 用預設大小 */ }
 let vw, vh, scale, cam = { x: me.x, y: me.y };
-let zoomEnds = [false, false];
 function setZoom(n) { zoom = n; resize(); try { localStorage.setItem('family-island-zoom', zoom); } catch (e) { /* 這次有效 */ } }
 function resize() {
   const r = Math.min(devicePixelRatio || 1, 2); vw = canvas.clientWidth || innerWidth; vh = canvas.clientHeight || innerHeight;
   canvas.width = Math.round(vw * r); canvas.height = Math.round(vh * r);
   const base = Math.max(2, Math.round(Math.max(40, Math.min(64, vw / 9, vh / 10)) * r / 16)), lo = Math.ceil(1.5 * r), hi = Math.round(6 * r);
-  zoom = Math.max(Math.min(lo, base) - base, Math.min(hi - base, zoom)); zoomEnds = [zoom + base <= lo, zoom + base >= hi]; scale = (base + zoom) * 16 / r;
+  zoom = Math.max(Math.min(lo, base) - base, Math.min(hi - base, zoom)); scale = (base + zoom) * 16 / r;
   low.width = Math.ceil(vw * 16 / scale) + 2; low.height = Math.ceil(vh * 16 / scale) + 2;
   main.resetTransform(); main.scale(r, r);
 }
@@ -2842,7 +2841,7 @@ function doAction() {
 const actBtn = $('act');
 let aim = null, hold = false; // aim：現在對到的東西；hold：按住動作可以一路採收
 function showAction() { // 按鈕上的字跟著身邊的東西變
-  if (inside) { aim = null; if (!document.body.classList.contains('touch') || sheet.open || fix) return; const t = ro.sit ? null : roomNear(), text = ro.sit ? L('站起來') : t ? t.verb : exitNear() ? L('離開') : ''; actBtn.textContent = text || L('動作'); actBtn.disabled = !text; return actBtn.classList.remove('bite'); }
+  if (inside) { aim = null; if (!document.body.classList.contains('touch') || sheet.open || fix) return; const t = ro.sit ? null : roomNear(), text = ro.sit ? L('站起來') : t ? t.verb : exitNear() ? L('出門') : ''; actBtn.textContent = text || L('動作'); actBtn.disabled = !text; return actBtn.classList.remove('bite'); }
   aim = sheet.open || build || me.fish || me.work || me.sit ? null : nearest();
   if (hold && aim && aim.plot && aim.plot[2] && !me.then) { const [f, i] = aim.plot, p = f.plots[i]; if (p && ripe(p, f.wet) && S.special.length + oddOnes(p).length <= MAX_SPECIAL) { harvest(f, i); aim = null; } }
   if (!document.body.classList.contains('touch') || sheet.open || build) return;
@@ -2868,9 +2867,8 @@ function openInstall() {
 const langBtn = () => button(EN ? '切換成中文' : 'Switch to English', () => { if (!setLang(EN ? 'zh' : 'en')) return toast(L('這個瀏覽器存不了設定，沒有換成功。')); save(); location.reload(); }, { className: 'wide owned', lang: EN ? 'zh-Hant' : 'en' }); // 換語言要重新載入，村民的話和物品名稱才會一起換
 function openSet() { // 右上角的設定：平常比較少用的功能
   const item = (text, act) => button(text, act, { className: 'owned' }), prize = Object.values(TABS).flat().some(winnable), deeds = item(L('成就'), () => openDeeds()); if (prize) { deeds.classList.add('dot'); deeds.setAttribute('aria-label', L('成就，有獎勵可以領')); }
-  const far = item(L('拉遠'), () => { setZoom(zoom - 1); ends(); }), near = item(L('拉近'), () => { setZoom(zoom + 1); ends(); }), ends = () => { far.disabled = zoomEnds[0]; near.disabled = zoomEnds[1]; }; ends();
-  open(L('設定'), el('div', { className: 'grid two' }, deeds, item(USER ? L('家人') : L('登入'), () => openNet()), item(L('玩法'), () => openHelp()), item(SFX.silent() ? L('聲音：關') : L('聲音'), openSound), item(L('加到主畫面'), openInstall), ...(oldSave() && behind(S, oldSave()) ? [item(L('找回舊進度'), openOld)] : [])),
-    el('p', { textContent: L`島上現在是${CLOCK.night() ? L('晚上') : L('白天')}，再 ${duration(CLOCK.left())}${CLOCK.night() ? L('天亮') : L('天黑')}。` }), el('h2', { textContent: L('畫面遠近') }), el('div', { className: 'grid two' }, far, near), el('h2', { textContent: EN ? 'Language / 語言' : '語言 / Language' }), langBtn(), el('p', { textContent: L`版本 ${BUILD}${trouble ? L`。畫面出了一點問題，請截圖回報：${trouble}` : ''}` }));
+  open(L('設定'), el('div', { className: 'grid two' }, deeds, item(USER ? L('群組') : L('登入'), () => openNet()), item(L('玩法'), () => openHelp()), item(SFX.silent() ? L('聲音：關') : L('聲音'), openSound), item(L('加到主畫面'), openInstall), ...(oldSave() && behind(S, oldSave()) ? [item(L('找回舊進度'), openOld)] : [])),
+    el('p', { textContent: L`島上現在是${CLOCK.night() ? L('晚上') : L('白天')}，再 ${duration(CLOCK.left())}${CLOCK.night() ? L('天亮') : L('天黑')}。` }), el('h2', { textContent: EN ? 'Language / 語言' : '語言 / Language' }), langBtn(), ...(USER ? [button(L('登出'), signOut, { className: 'wide owned' })] : []), el('p', { textContent: L`版本 ${BUILD}${trouble ? L`。畫面出了一點問題，請截圖回報：${trouble}` : ''}` }));
 }
 /* 選單在動作按鈕上方，點了往上展開 */
 const uiPic = (k, n) => el('img', { className: 'pic', src: ART.UI[k].toDataURL(), alt: '', width: n, height: n });
@@ -3048,8 +3046,8 @@ function tick(t) {
   const keep = (v, half, from, size) => half * 2 > size ? from + size / 2 : Math.max(from + half, Math.min(from + size - half, v)); // 鏡頭不超出地圖
   if (inside) { roomCam(k, hw, hh, keep); updateFriends(dt, t); return draw(t); }
   // 靠近海邊時，鏡頭往海的方向移一些，才看得到海裡的動物
-  const at = build ? { x: build.x + build.w / 2, y: build.y + build.h / 2 } : me.fish ? { x: (me.x + me.fish.x) / 2, y: (me.y + me.fish.y) / 2 + .6 } : me;
-  const shore = build || me.fish ? 0 : Math.max(0, Math.min(1, (6 - coast(me.x, me.y)) / 4)), gx = coast(me.x + 3, me.y) - coast(me.x - 3, me.y), gy = coast(me.x, me.y + 3) - coast(me.x, me.y - 3), g = Math.max(4, Math.hypot(gx, gy)), soft = Math.min(1, dt * .0015); // 碼頭和小島兩邊都是海，方向不明顯時就少偏一點，而且慢慢移，畫面才不會晃
+  const at = build ? { x: build.x + build.w / 2, y: build.y + build.h / 2 } : me; // 釣魚時鏡頭不動
+  const shore = build ? 0 : Math.max(0, Math.min(1, (6 - coast(me.x, me.y)) / 4)), gx = coast(me.x + 3, me.y) - coast(me.x - 3, me.y), gy = coast(me.x, me.y + 3) - coast(me.x, me.y - 3), g = Math.max(4, Math.hypot(gx, gy)), soft = Math.min(1, dt * .0015); // 碼頭和小島兩邊都是海，方向不明顯時就少偏一點，而且慢慢移，畫面才不會晃
   lean.x += (gx / g * shore - lean.x) * soft; lean.y += (gy / g * shore - lean.y) * soft;
   cam.x += (keep(at.x - lean.x * hw * .55, hw, X0, W) - cam.x) * k; cam.y += (keep(at.y - lean.y * hh * .45, hh, Y0, H) - cam.y) * k;
   updateFriends(dt, t); if (!sheet.open && !build) ambient(dt);

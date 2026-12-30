@@ -36,12 +36,35 @@ function beds(c, X, Y, x1, y1, x2, y2, t, calm) { // 畫面裡的珊瑚和海草
   }
   c.globalAlpha = 1;
 }
-const wreck = sprite(112, 92, () => { // 斜斜沉在水裡的木船，破了一個洞
+const wrecks = [sprite(112, 92, () => { // 斜斜沉在水裡的木船，破了一個洞
   for (let i = 0; i < 92; i++) { const x = 8 + i, top = 58 - i * .2 - (i > 74 ? (i - 74) * .7 : 0) + (i < 14 ? (14 - i) * .5 : 0), end = 82; for (let y = Math.round(top); y < end; y++) { const v = y - Math.round(top), hole = Math.hypot((i - 36) / 11, (y - 68) / 7) < 1 + hash(i, y >> 1, 46) * .25; if (hole) { R(x, y, 1, 1, '#1a1a2a'); continue; } R(x, y, 1, 1, v < 2 ? '#a8845c' : v % 7 === 0 ? '#2f2028' : hash(x >> 2, y / 7 | 0, 47) > .72 ? '#4c3a36' : hash(x >> 3, y, 48) > .9 ? '#4f8a5c' : '#6b5044'); } }
   line(44, 52, 34, 8, '#3a2a28', 4); line(45, 52, 35, 8, '#7a5c48', 2); line(22, 22, 52, 15, '#5a4438', 3); for (let y = 0; y < 22; y++) for (let x = 0; x < 20; x++) if (hash(x >> 1, y >> 1, 49) > .2 + y * .022) R(27 + x + y * .15, 21 + y - x * .23, 1, 1, (x + y) % 9 ? '#c8bfa8' : '#968c78');
   line(76, 40, 82, 16, '#5a4438', 3); for (const x of [60, 70, 80]) { R(x, 46 - (x - 60) * .2, 2, 7, '#8a6a4c'); } R(58, 45, 28, 2, '#8a6a4c');
   for (let x = 2; x < 108; x++) if (hash(x, 5, 50) > .22) R(x, 81 + (x % 6 ? 0 : 1), 1, 2 + (x % 3), x % 4 ? '#bfe8f4' : '#f0fbfe');
-}, INK);
+}, INK),
+sprite(124, 92, () => { // 生鏽的鐵殼蒸汽船：船尾沉下去，船頭翹起來
+  const deck = i => 74 - i * .38 - (i > 80 ? (i - 80) * .3 : 0);
+  line(52, 48, 45, 14, '#2c2a38', 13); line(52, 48, 45, 14, '#5a5664', 10); line(50, 48, 43, 14, '#8a8690', 3); line(47, 25, 45, 16, '#a8442e', 11); blob(44.5, 13, 6, 3, '#1c1a26'); // 煙囪
+  for (let i = 0; i < 40; i++) { const x = 36 + i, y = Math.round(deck(i + 28)) - 17; R(x, y, 1, 18, i % 13 > 4 && i % 13 < 10 ? '#1d3048' : '#b9b4a8'); R(x, y, 1, 4, '#d8d2c2'); R(x, y + 11, 1, 7, hash(i >> 1, 3, 63) > .6 ? '#a8623e' : '#958e84'); } // 船艙
+  for (let i = 0; i < 108; i++) { const x = 8 + i, top = Math.round(deck(i)), end = 83 - Math.max(0, i - 84) * .9; for (let y = top; y < end; y++) { const v = y - top, rust = hash(x >> 1, 0, 64) > .62 && v < 6 + hash(x >> 1, 1, 64) * 22; R(x, y, 1, 1, v < 2 ? '#c8c0b0' : v < 5 ? '#59677a' : rust ? '#a45a34' : v > 24 ? '#7c3426' : (x + (v >> 3) * 5) % 17 === 0 ? '#2a3444' : '#435268'); } }
+  for (let i = 40; i < 100; i += 12) { const y = Math.round(deck(i)) + 11; blob(8 + i, y, 3, 3, '#8a93a0'); blob(8 + i, y, 2, 2, '#14202e'); } // 圓窗
+  for (let i = 74; i < 106; i += 6) R(8 + i, Math.round(deck(i)) - 6, 1, 7, '#c8c0b0'); line(82, Math.round(deck(74)) - 6, 113, Math.round(deck(105)) - 6, '#c8c0b0', 1);
+  line(98, 34, 94, 6, '#6a6470', 2); line(95, 9, 108, 22, '#8a8690', 1); for (const [x, y, h] of [[20, 69, 7], [60, 78, 5], [84, 72, 8]]) R(x, y, 3, h, '#4f8a5c');
+  for (let x = 2; x < 104; x++) if (hash(x, 6, 50) > .22) R(x, 82 + (x % 6 ? 0 : 1), 1, 2 + (x % 3), x % 4 ? '#bfe8f4' : '#f0fbfe');
+}, INK),
+sprite(124, 96, () => { // 斷成兩半的大帆船：左邊是船尾的樓，右邊只剩一根根肋骨和船頭
+  const WD = ['#3a2620', '#5e4032', '#80583e', '#a87a50'], GO = ['#8a6420', '#d8a83c', '#ffe08a'];
+  for (let i = 0; i < 8; i++) { const x = 52 + i * 7, h = 36 - Math.abs(i - 1.5) * 3.2; for (const [s, col] of [[-6, WD[0]], [4, WD[2]]]) for (let k = 0; k < h; k++) { const u = k / h; R(x + s + Math.sin(u * 2.6) * (s < 0 ? -3 : 5), 84 - k, 3, 1, u > .9 ? WD[3] : col); } } // 肋骨
+  line(48, 82, 104, 80, WD[1], 5); line(48, 80, 104, 78, WD[3], 1);
+  for (let k = 0; k < 44; k++) { const x = 98 + (k / 44) ** 2 * 14; R(x, 84 - k, 6 - k * .05, 1, k % 8 ? WD[2] : WD[0]); R(x + 4, 84 - k, 2, 1, WD[3]); } line(108, 44, 121, 34, WD[2], 3); ball(111, 41, 4, 4, GO); // 船頭和金色的船首像
+  line(66, 82, 74, 20, WD[0], 5); line(67, 82, 75, 20, WD[2], 3); line(60, 34, 88, 41, WD[1], 3); // 桅杆，掛著破掉的帆
+  for (let y = 0; y < 26; y++) for (let x = 0; x < 24; x++) if (hash(x >> 2, 4, 65) * 26 + 6 > y && hash(x >> 1, y >> 1, 66) > .12) R(62 + x - y * .1, 37 + y + x * .25, 1, 1, x % 7 === 0 ? '#b0a48c' : y < 3 ? '#efe6cc' : '#d6cbb0');
+  for (let y = 0; y < 60; y++) { const top = 26 + y, l = 7 + y * .16, r = 43 + (y > 36 ? Math.sin(y * 1.7) * 3 : 0); for (let x = Math.round(l); x < r; x++) R(x, top + (x - 25) * -.1, 1, 1, y % 6 === 0 ? WD[0] : x < l + 3 ? WD[3] : hash(x >> 3, y / 6 | 0, 67) > .74 ? WD[1] : hash(x >> 3, y >> 1, 68) > .93 ? '#4f8a5c' : WD[2]); }
+  for (const y of [26, 42, 60]) line(6 + (y - 26) * .1, y + 2, 44, y - 2, GO[1], 2); // 金邊
+  for (const [y, n] of [[31, 3], [48, 3]]) for (let i = 0; i < n; i++) { const x = 12 + i * 10, yy = y - i; R(x, yy, 7, 9, GO[0]); R(x + 1, yy + 1, 5, 7, '#1c2c40'); R(x + 3, yy + 1, 1, 7, GO[0]); R(x + 1, yy + 1, 2, 2, '#4a7a94'); }
+  for (let x = 8; x < 44; x += 5) R(x, 21 - (x - 25) * .1, 2, 6, WD[3]); line(6, 22, 44, 18, WD[3], 2); R(9, 9, 2, 13, WD[0]); ball(9.5, 8, 4, 4.5, GO); // 船尾燈
+  for (let x = 2; x < 112; x++) if (hash(x, 7, 50) > .22) R(x, 84 + (x % 6 ? 0 : 1), 1, 2 + (x % 3), x % 4 ? '#bfe8f4' : '#f0fbfe');
+}, INK)];
 // 海底遺跡：沉在水裡的石板廣場，柱子和石門露出水面
 const SAND = ['#5a5470', '#8c8494', '#c4b8a8', '#efe4c8'];
 const ruinBed = sprite(140, 104, () => {
@@ -78,7 +101,7 @@ function bed(z, c, X, Y, t, calm) {
   c.globalAlpha = 1;
 }
 const STICK = { wreck: [[0, 1.3]], ruin: [[-.3, -.5, 0], [-3, .9, 1], [2.9, .7, 1], [-1.6, 2.4, 2], [1.7, 2.3, 2]] }; // 突出水面的東西：[x, 底部 y, 哪一張]
-const parts = z => (STICK[z.k] || []).map(([a, b, i]) => ({ img: z.k === 'ruin' ? ruins[i] : wreck, x: z.x + a, y: z.y + b }));
+const parts = z => (STICK[z.k] || []).map(([a, b, i]) => ({ img: z.k === 'ruin' ? ruins[i] : wrecks[z.look], x: z.x + a, y: z.y + b }));
 /* ---------- 海上的水族博物館：現代玻璃建築，三片高低不一樣的圓弧屋頂 ---------- */
 const GLASS = ['#1b5a8a', '#2f83b6', '#58b0d6', '#93d6ec', '#d2f3fb'], FRAME = ['#9fb4c6', '#dce8ef', '#ffffff'];
 const POOLS = [[16, 164, 62, 26], [152, 158, 38, 32]]; // 一樓的兩個魚缸：[x, y, 寬, 高]，裡面的魚每次重畫
