@@ -134,7 +134,6 @@ input[type=text], input[type=password], input[type=number] { width: 100%; min-he
 .nudge { display: flex; gap: 8px; margin-top: 8px; } .nudge button { flex: 1; min-height: 48px; padding: 0; }
 #decoTools .swatches { margin: 14px 4px 4px; } #decoTools .swatches button { color: #fff; font-size: 14px; text-shadow: 0 1px 2px #000, 0 0 3px #000; }
 .owned { background: #f0b25c; box-shadow: inset 0 3px 0 #ffd58a, inset 0 -3px 0 #c57a30; color: var(--ink); }
-.swatch { width: 34px; height: 34px; flex: none; border: 3px solid var(--edge); }
 .code { font-size: 30px; font-weight: 800; letter-spacing: 4px; text-align: center; margin: 4px 0 8px; user-select: all; }
 .chat { max-height: 180px; overflow-y: auto; padding: 8px 12px; background: #fff6dc; border: 3px solid var(--wood); }
 .chat p { margin: 2px 0; overflow-wrap: anywhere; }
@@ -287,3 +286,16 @@ dialog #renew { top: calc(12px + env(safe-area-inset-top)); }
 .fold i { width: 11px; height: 11px; margin-right: 4px; border: solid currentColor; border-width: 0 3px 3px 0; transform: translateY(-3px) rotate(45deg); }
 .fold[aria-expanded="false"] i { transform: translateY(0) rotate(-45deg); }
 .fold:disabled { opacity: 1; } .foldhead { margin: 10px 0 4px; }
+
+/* 建造模式：下面的抽屜 */
+#yardbar { position: fixed; left: 50%; bottom: calc(8px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(720px, calc(100% - 12px)); padding: 9px 10px 10px; border: 3px solid var(--edge); background: var(--paper); box-shadow: inset 0 0 0 3px #d98b3e; }
+.yardtop { display: flex; align-items: center; gap: 8px; } .yardtop p { flex: 1; min-width: 0; margin: 0 0 0 4px; font-weight: 700; line-height: 1.3; } .yardtop button { flex: none; padding: 6px 14px; min-height: 46px; }
+.strip { display: flex; gap: 6px; margin-top: 8px; overflow-x: auto; overscroll-behavior-x: contain; touch-action: pan-x; scrollbar-width: none; padding: 2px; } .strip::-webkit-scrollbar { display: none; }
+.strip .chip { flex: none; min-height: 44px; padding: 6px 12px; font-size: 17px; white-space: nowrap; touch-action: pan-x; }
+.tile { flex: none; display: flex; flex-direction: column; align-items: center; gap: 1px; width: 92px; min-height: 106px; padding: 6px 3px 5px; border-color: #c08a48; background: #fff6dc; box-shadow: none; color: var(--ink); touch-action: pan-x; }
+.tile img { width: 48px; height: 46px; object-fit: contain; image-rendering: pixelated; } .tile b { font-size: 15px; line-height: 1.2; margin-top: auto; } .tile small { font-size: 14px; line-height: 1.2; font-weight: 400; color: #3f6a1c; }
+.tile:active { background: #ffe7b0; } .tile.poor { background: #ecd3a0; } .tile.poor img { opacity: .5; } .tile.poor small { color: #8a3a1c; }
+.building .side, .building #boosts { visibility: hidden; }
+.building #toast, .touch.building #toast { top: calc(70px + env(safe-area-inset-top)); bottom: auto; max-width: calc(100% - 32px); }
+#buildbar button { padding-left: 6px; padding-right: 6px; }
+@media (max-height: 500px) { #yardbar { padding: 6px 8px; } .strip { margin-top: 4px; } .yardtop p { font-size: 16px; } .yardtop button, .strip .chip { min-height: 40px; padding: 4px 12px; } .tile { width: 128px; min-height: 56px; display: grid; grid-template-columns: 40px 1fr; align-items: center; text-align: left; padding: 3px 6px; column-gap: 6px; } .tile img { width: 40px; height: 40px; grid-row: 1 / 3; } .tile b { margin: 0; align-self: end; } .tile small { align-self: start; } }

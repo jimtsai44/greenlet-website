@@ -27,12 +27,10 @@ const RECIPES = {
     plank: { name: L('木板'), cost: { wood: 6 } }, glass: { name: L('玻璃'), cost: { sand: 6, wood: 2 } }, ingot: { name: L('金屬錠'), cost: { metal: 4, wood: 2 } },
     rope: { name: L('繩子'), cost: { wool: 2 }, note: L('做釣竿一定要有') },
   } },
-  farm: { label: L('農田設備'), items: {
-    sprinkler: { name: L('灑水器'), cost: { ingot: 2, glass: 1 }, note: L('裝在一塊農田上，土會一直是濕的。每人限 1 組'), max: 1 },
-  } },
   charm: { label: L('花盆和突變道具'), items: { // 突變道具只影響周圍 1 格，效果在 garden.js 的 FACTORS。coins 是製作時另外要付的島幣
-    pot:       { name: L('培育花盆'), cost: { sand: 12, stone: 8, wood: 6 }, max: 12, note: L('可以種 1 株作物，草地、沙灘、沙漠和雪地都能放。也能把田裡的作物挖進來，帶到別的地形') },
-    twinpot:   { name: L('配種盆栽'), cost: {}, w: 2, max: 4, shop: 30000, note: L('可以種 2 株。兩株是一樣的突變作物時，突變種子機率 3 倍') },
+    pot:       { name: L('培育花盆'), cost: { sand: 12, stone: 8, wood: 6 }, max: 20, note: L('可以種 1 株作物，草地、沙灘、沙漠和雪地都能放。也能把田裡的作物挖進來，帶到別的地形') },
+    twinpot:   { name: L('配種盆栽'), cost: {}, w: 2, max: 5, shop: 30000, note: L('可以種 2 株。兩株是一樣的突變作物時，突變種子機率 3 倍') },
+    sprinkler: { name: L('灑水器'), cost: { ingot: 2, glass: 1 }, water: 2, note: L('周圍 2 格碰到的農田和盆栽，會自動澆水，整塊田的土都一直是濕的。每人限 1 個'), max: 1 },
     prism:     { name: L('彩虹稜鏡'), coins: 20000, cost: { glass: 12, ingot: 6, nautilus: 2, oarfish: 1, glowshroom: 1, icecrystal: 6, sapphire: 3 }, charm: true, note: L('周圍 1 格的作物容易變成彩虹，也容易變色') },
     icebox:    { name: L('冰晶座'), coins: 4000, cost: { stone: 40, glass: 8, squid: 3, kingcrab: 1, watermelon: 1, icecrystal: 10 }, charm: true, note: L('周圍 1 格的作物容易變成寒冰') },
     brazier:   { name: L('小火盆'), coins: 4000, cost: { stone: 40, ingot: 4, lionfish: 2, sunfish: 1, goldcactus: 1 }, charm: true, light: 1.5, note: L('周圍 1 格的作物容易變成烈焰') },
@@ -66,6 +64,7 @@ const RECIPES = {
   } },
   garden: { label: L('庭園擺設'), items: { // open：可以走過去的格子；seats：可以坐的格子；n：做一次有幾塊。白色的要冰晶，有鐵的要藍寶石
     rail:     { name: L('白石欄杆'), cost: { stone: 24, sand: 8, icecrystal: 1 }, n: 4, note: L('一格一格排在一起，會連成一整排') },
+    mstone:   { name: L('白石牆面'), cost: { stone: 12, sand: 4, icecrystal: 1 }, n: 4, note: L('一格一格排在一起，會連成一整面牆') },
     pillar:   { name: L('白石柱'), cost: { stone: 16, sand: 6, icecrystal: 1 }, note: L('放在鐵門或欄杆的兩邊') },
     irongate: { name: L('雕花鐵門'), cost: { ingot: 4, sapphire: 1 }, w: 2, open: [0, 1], note: L('放在兩根白石柱中間，可以走過去') },
     twinlamp: { name: L('雙頭鐵燈'), cost: { ingot: 2, glass: 2, sapphire: 1 }, light: 3 },
@@ -77,19 +76,27 @@ const RECIPES = {
     fountain: { name: L('噴水池'), coins: 5000, cost: { stone: 60, glass: 2, ingot: 2, icecrystal: 2, sapphire: 1 }, w: 3 },
     gazebo:   { name: L('圓頂涼亭'), coins: 8000, cost: { stone: 60, plank: 10, ingot: 4, icecrystal: 2, sapphire: 1 }, w: 4, seat: true, seats: [1, 2], note: L('裡面可以坐兩個人') },
   } },
-  block: { label: L('城堡建材'), items: { // n：做一次有幾塊
-    mstone:  { name: L('白石牆面'), cost: { stone: 12, sand: 4, icecrystal: 1 }, n: 4, note: L('從下往上一格一格排，就會變成一面牆') },
-    mwin:    { name: L('白石窗'), cost: { stone: 8, glass: 1, icecrystal: 1 }, n: 2 },
-    mdoor:   { name: L('白石大門'), cost: { stone: 8, plank: 4, icecrystal: 1 } },
-    meave:   { name: L('石雕屋簷'), cost: { stone: 8, sand: 2, icecrystal: 1 }, n: 4, note: L('放在牆的最上面、屋頂的下面') },
-    mroof:   { name: L('石板屋頂'), cost: { stone: 8, wood: 4 }, n: 4, note: L('旁邊沒有接屋頂時，會自動變成斜的') },
-    mdormer: { name: L('雕花天窗'), cost: { stone: 8, glass: 1, icecrystal: 1 }, note: L('放在石板屋頂中間') },
-    mchim:   { name: L('煙囪'), cost: { stone: 8 }, note: L('放在屋頂的最上面') },
-    rwall:   { name: L('圓塔牆面'), cost: { stone: 16, sand: 6, icecrystal: 1 }, w: 3, n: 2, note: L('從下往上排，就會變成一座圓塔') },
-    rwin:    { name: L('圓塔窗'), cost: { stone: 12, glass: 1, icecrystal: 1 }, w: 3 },
-    reave:   { name: L('圓塔屋簷'), cost: { stone: 12, sand: 4, icecrystal: 1 }, w: 3, note: L('放在圓塔的最上面、塔頂的下面') },
-    rcone:   { name: L('圓塔尖頂'), cost: { stone: 14, wood: 10, ingot: 1, sapphire: 1 }, w: 3 },
+  block: { label: L('以前的建材'), items: { // old：現在改成房子外觀的零件（house.js），不能再做；以前做好的還可以擺
+    mwin:    { name: L('白石窗'), old: true, cost: { stone: 8, glass: 1, icecrystal: 1 }, n: 2 },
+    mdoor:   { name: L('白石大門'), old: true, cost: { stone: 8, plank: 4, icecrystal: 1 } },
+    meave:   { name: L('石雕屋簷'), old: true, cost: { stone: 8, sand: 2, icecrystal: 1 }, n: 4, note: L('放在牆的最上面、屋頂的下面') },
+    mroof:   { name: L('石板屋頂'), old: true, cost: { stone: 8, wood: 4 }, n: 4, note: L('旁邊沒有接屋頂時，會自動變成斜的') },
+    mdormer: { name: L('雕花天窗'), old: true, cost: { stone: 8, glass: 1, icecrystal: 1 }, note: L('放在石板屋頂中間') },
+    mchim:   { name: L('煙囪'), old: true, cost: { stone: 8 }, note: L('放在屋頂的最上面') },
+    rwall:   { name: L('圓塔牆面'), old: true, cost: { stone: 16, sand: 6, icecrystal: 1 }, w: 3, n: 2, note: L('從下往上排，就會變成一座圓塔') },
+    rwin:    { name: L('圓塔窗'), old: true, cost: { stone: 12, glass: 1, icecrystal: 1 }, w: 3 },
+    reave:   { name: L('圓塔屋簷'), old: true, cost: { stone: 12, sand: 4, icecrystal: 1 }, w: 3, note: L('放在圓塔的最上面、塔頂的下面') },
+    rcone:   { name: L('圓塔尖頂'), old: true, cost: { stone: 14, wood: 10, ingot: 1, sapphire: 1 }, w: 3 },
   } },
+};
+/* ---------- 「建造」裡的分類。房子、農田和樹苗是另外的一頁（island.js 的 tilesOf） ---------- */
+const SHELVES = {
+  charm: [L('花盆和道具'), Object.keys(RECIPES.charm.items)],
+  fence: [L('圍牆和小路'), ['path', 'fence', 'wall', 'rail', 'mstone', 'pillar', 'irongate', 'rosearch']],
+  green: [L('花草'), ['rosebed', 'tulipbed', 'lavenderbed', 'parterre', 'planter', 'urn', 'yew', 'topiary']],
+  rest:  [L('桌椅和燈'), ['chair', 'bench', 'gazebo', 'campfire', 'lantern', 'twinlamp']],
+  view:  [L('造景'), ['stall', 'sign', 'well', 'fountain', 'statue', 'chime', 'sandcastle', 'romestand', 'totemstand', 'eaststand']],
+  old:   [L('以前的建材'), Object.keys(RECIPES.block.items)],
 };
 /* ---------- 在營火旁邊調配的肥料和生長劑：一份用在一整塊田。效果在 garden.js 的 FACTORS、FAST、TONIC ---------- */
 const BREW = {
@@ -219,5 +226,5 @@ function tower(lit, dark) { // 燈塔：還沒修好時只剩下半截。dark：
   }, INK);
 }
 const LIGHT = { off: tower(false), on: tower(true), built: tower(true, true) };
-return { RES, EXTRA, BREW, RECIPES, ALL, PICS, ACTS, LIGHT, has, isMat };
+return { RES, EXTRA, BREW, RECIPES, SHELVES, ALL, PICS, ACTS, LIGHT, has, isMat };
 })();

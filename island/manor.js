@@ -95,5 +95,5 @@ const castle = sprite(232,214,()=>{const M=116;
  win(M,130,14,24,CR);for(const d of [-26,-15,12,23]){R(M+d,124,5,80,CR[3]);R(M+d+3,124,2,80,CR[1]);R(M+d-1,124,7,2,CR[2])}R(M-28,160,57,2,CR[0]);R(M-28,156,57,4,CR[3]);door(M,206,10,38,CR,WD,G);
  two(s=>{const a=M+s*50;roses(90,a-6,a+6,120,206,40+s,RC);const b=M+s*104;roses(50,b-5,b+3,150,206,50+s,RC)});
  R(4,204,224,6,CR[1]);R(4,204,224,1,CR[3]);R(M-20,206,41,2,CR[3]);R(M-23,208,47,3,CR[2])},INK);
-return { castle, PICS, FOUNT, BLOCKS, joined };
+return { castle, PICS, FOUNT, BLOCKS, joined, KIT: { ASHLAR, SLATE, lip, cross, WH, SL, IR, G } }; // KIT：房子外觀的白石零件（house.js）也用這些畫法
 })();

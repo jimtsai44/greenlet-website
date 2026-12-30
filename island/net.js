@@ -17,7 +17,7 @@ const SDK = 'https://www.gstatic.com/firebasejs/12.8.0/', FILES = [
   ['firebase-database-compat.js', 'sha384-bxthWBFbDQRHfmrJ6yGiBoCxx6xSawwY/otNj98pv8kztfxUB2XflWe0n88/0qIv']];
 const LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', random = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => LETTERS[b % LETTERS.length]).join('');
 const cleanCode = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
-const JOB = 30 * 60e3, WEEK = 7 * 864e5; // 委託要做多久。改這裡也要改安全規則裡的 1800000
+const WEEK = 7 * 864e5, jobTime = j => (j.mins === 60 || j.mins === 180 ? j.mins : 30) * 60e3; // 一件委託要做多久；以前的委託沒有寫 mins，都是 30 分鐘。安全規則只要求至少 30 分鐘
 let watching = false, state = 'off', on = {}, auth = null, db = null, user = null, offset = 0, now = null, code = '', gone = false, wrote = false;
 const sid = random(12); // 這次開啟的編號：同一個帳號在別處登入時，用來分辨是誰
 let dev = ''; try { dev = localStorage.getItem('family-island-device') || ''; if (!dev) localStorage.setItem('family-island-device', dev = random(16)); } catch (e) { dev = dev || random(16); }
@@ -138,15 +138,19 @@ const claim = (who, slot, { id, d, p, t }, by, name, data) => at().update({ ...(
 const clear = slot => at().update({ ...mySave(on.data()), [cell(me(), slot)]: null });
 // 商店：b 第幾次補貨、n 大家一共買走幾個、q 這次買幾個。n 要剛好等於原本的加上 q，所以兩個人同時買，後到的會失敗
 const buy = (key, b, had, q) => at('shop/' + key).set({ b, n: had + q, q, t: now });
-const ended = j => j.start + JOB <= serverNow();
-function settle(w, j) { // 時間到了：工錢寄給做事的人，材料寄給委託的人
+// 拿走無主物件：用交易寫入，已經有人拿了就回傳 false。寫的格式跟商店一樣，安全規則不用改
+const grab = async (key, b, name) => (await at('shop/' + key).transaction(old => old ? undefined : { b, n: 1, q: 1, t: now, u: me(), w: name }, undefined, false)).committed;
+const ended = j => j.start + jobTime(j) <= serverNow();
+const HOUR = 3600e3, hoursOf = j => Math.min(Math.floor((serverNow() - j.start) / HOUR), jobTime(j) / HOUR); // 已經做滿幾個小時
+function settle(w, j, h = jobTime(j) / HOUR) { // 工錢寄給做事的人，材料寄給委託的人。提早上線就只算做滿的 h 小時：安全規則要 n 跟委託寫的一樣，所以實際的工錢寫在 got、退還的寫在 back
+  const part = h * HOUR / jobTime(j), got = Math.round(j.pay * part), early = part < 1;
   const base = { from: j.by, name: j.byName, res: j.res, t: now };
-  return at().update({ ['jobs/' + w]: null, [`mail/${w}/${j.id}`]: { ...base, k: 'pay', n: j.pay }, [`mail/${j.by}/${j.id}`]: { ...base, k: 'goods', from: w, name: j.name, n: j.n } });
+  return at().update({ ['jobs/' + w]: null, [`mail/${w}/${j.id}`]: { ...base, k: 'pay', n: j.pay, ...(early ? { got } : {}) }, [`mail/${j.by}/${j.id}`]: { ...base, k: 'goods', from: w, name: j.name, n: j.n, x: Math.max(1, Math.round((j.x || 1) * part)), ...(early ? { h, back: j.pay - got } : {}) } });
 }
-async function comeHome() { // 自己上線：有做到一半的委託就中止，錢全部退回
+async function comeHome() { // 自己上線：有做到一半的委託就中止。做滿的每 1 小時照算，一小時都沒滿就全部退錢
   const j = await read('jobs/' + me()); if (!j) return;
-  try { if (ended(j)) await settle(me(), j); else { await at().update({ ['jobs/' + me()]: null, [`mail/${j.by}/${j.id}`]: { k: 'refund', from: me(), name: j.name, res: j.res, n: j.pay, t: now } }); on.stopped(j); } } catch (e) { /* 對方剛好先結算了 */ }
+  try { const h = hoursOf(j); if (ended(j)) await settle(me(), j); else if (h > 0) { await settle(me(), j, h); on.stopped(j); } else { await at().update({ ['jobs/' + me()]: null, [`mail/${j.by}/${j.id}`]: { k: 'refund', from: me(), name: j.name, res: j.res, n: j.pay, t: now } }); on.stopped(j); } } catch (e) { /* 對方剛好先結算了 */ }
 }
-return { start, register, login, logout, join: async (name, family) => { await join(name, family); }, save, flush, send, steal, give, take, shelve, claim, clear, buy, hire, settle, ended, why, cleanCode, cleanName, newCode: () => random(8), serverNow, JOB, sid,
+return { start, register, login, logout, join: async (name, family) => { await join(name, family); }, save, flush, send, steal, give, take, shelve, claim, clear, buy, grab, hire, settle, ended, why, cleanCode, cleanName, newCode: () => random(8), serverNow, jobTime, sid,
   get state() { return state; }, get gone() { return gone; }, get id() { return user && user.uid; }, get code() { return code; }, toLocal: t => t - offset };
 })();
