@@ -186,7 +186,7 @@ ol { margin: 6px 0 12px; padding-left: 1.4em; line-height: 1.9; }
   .touch #stick { bottom: calc(16px + env(safe-area-inset-bottom)); width: 120px; height: 120px; }
   .touch #act { bottom: calc(20px + env(safe-area-inset-bottom)); width: 104px; height: 104px; }
   .touch #btnMenu { bottom: calc(134px + env(safe-area-inset-bottom)); width: 104px; min-height: 48px; }
-  .touch #menu { bottom: calc(190px + env(safe-area-inset-bottom)); grid-template-columns: repeat(2, 100px); gap: 6px; } #menu button { min-height: 46px; }
+  .touch #menu { bottom: calc(190px + env(safe-area-inset-bottom)); grid-template-columns: repeat(3, 100px); gap: 6px; } #menu button { min-height: 46px; }
   .touch #toast { top: auto; bottom: calc(14px + env(safe-area-inset-bottom)); max-width: calc(100% - 330px); padding: 8px 14px; font-size: 16px; }
   .touch.building #toast { bottom: calc(92px + env(safe-area-inset-bottom)); }
   dialog { width: min(640px, calc(100% - 24px)); max-height: 94dvh; margin: auto; padding-bottom: calc(14px + env(safe-area-inset-bottom)); }

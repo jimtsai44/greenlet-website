@@ -1,7 +1,7 @@
 (() => {
 'use strict';
 /* 剛更新的幾分鐘，瀏覽器可能拿到舊網頁配新程式，遊戲會停在一片藍色。版本不一樣就重新拿一次最新的。每次更新要和 index.html 的 ?v= 一起改 */
-const BUILD = '55';
+const BUILD = '56';
 if ((/[?&]v=(\d+)/.exec((document.currentScript || {}).src || '') || [])[1] !== BUILD || typeof L === 'undefined' || typeof ROOM === 'undefined') {
   let again = false; try { again = sessionStorage.getItem('island-fresh') !== BUILD; sessionStorage.setItem('island-fresh', BUILD); } catch (e) { again = false; }
   if (again) { location.replace(`${location.pathname}?fresh=${Date.now()}`); return; }
@@ -1768,7 +1768,7 @@ function hurry() { // 第一批蘿蔔澆水後 1 分鐘就熟
 }
 function guidePage(i) { // 做完第 i 步的故事，和下一步要做什麼。i 是 -1 就是剛上岸
   const next = GUIDE.steps[i + 1], say = i < 0 ? GUIDE.intro : GUIDE.steps[i].say;
-  open(L('序章　上岸'), ...say.map(t => el('p', { className: 'read', textContent: fill(t) })), ...(next ? [el('h2', { textContent: L`第 ${i + 2} 步　${next.t}` }), el('p', { textContent: next.how })] : [el('p', { textContent: L('接下來的故事在島上的人身上。右上角的齒輪「設定」裡有「任務」，會寫誰有話想說。') })]), button(L('我知道了'), close, { className: 'wide' }));
+  open(L('序章　上岸'), ...say.map(t => el('p', { className: 'read', textContent: fill(t) })), ...(next ? [el('h2', { textContent: L`第 ${i + 2} 步　${next.t}` }), el('p', { textContent: next.how })] : [el('p', { textContent: L('接下來的故事在島上的人身上。選單裡有「任務」，會寫誰有話想說。') })]), button(L('我知道了'), close, { className: 'wide' }));
 }
 function tickGuide() {
   const box = $('goal'); if (!box) return; const on = S.guide < 6 && !!S.name && S.fixed && !starting && !held;
@@ -1782,7 +1782,7 @@ function tickGuide() {
 }
 setInterval(tickGuide, 400); $('goal').onclick = () => openTasks();
 
-/* ---------- 任務頁：現在要做的事、聽過的故事、今天的任務。從右上角的齒輪「設定」打開 ---------- */
+/* ---------- 任務頁：現在要做的事、聽過的故事、今天的任務。從選單打開 ---------- */
 const DOORS = { garden: [27.5, 9.5], trade: [22.5, 9.5], food: [WORLD.FOOD[0], WORLD.FOOD[1] + .5], mats: [WORLD.MATS[0], WORLD.MATS[1] + .5], fish: [WORLD.FISHERY[0], WORLD.FISHERY[1] + .5], snowlab: [WORLD.IGLOO[0], WORLD.IGLOO[1] + .5] };
 function seek(v) { // 走去找這個人
   leaveRoom(); close(); if (v.store) { const [x, y] = DOORS[v.id]; return go({ x, y: y - 1, fx: x, fy: y, act: () => openMenu(v.id) }); }
@@ -2163,7 +2163,7 @@ function firstLot() { // 新玩家的房子：預設的位置被家人用了，�
 function openHelp() {
   const p = textContent => el('p', { textContent });
   open(L('怎麼玩'), p(L('點地面就會走過去，電腦也能用方向鍵和空白鍵，滾輪可以調整遠近。')),
-    el('h2', { textContent: L('手機和平板') }), p(L('左下角的搖桿可以控制走路，推得越多走得越快。走到東西旁邊，右下角的按鈕會變成「採收」「聊天」「砍樹」等，按下去就會做。點地面走路也可以。')), p(L('兩根手指可以縮放畫面。背包、合成、建造和地圖在動作按鈕上方的「選單」裡，點一下就會往上展開。成就、家人、玩法、聲音和畫面遠近在右上角的齒輪「設定」裡。')), button(L('怎麼加到主畫面'), openInstall, { className: 'owned' }),
+    el('h2', { textContent: L('手機和平板') }), p(L('左下角的搖桿可以控制走路，推得越多走得越快。走到東西旁邊，右下角的按鈕會變成「採收」「聊天」「砍樹」等，按下去就會做。點地面走路也可以。')), p(L('兩根手指可以縮放畫面。背包、合成、建造、地圖和任務在動作按鈕上方的「選單」裡，點一下就會往上展開。成就、家人、玩法、聲音和畫面遠近在右上角的齒輪「設定」裡。')), button(L('怎麼加到主畫面'), openInstall, { className: 'owned' }),
     el('h2', { textContent: L('建造') }), p(L('按「建造」可以蓋小屋和農田。每塊農田要 10 個木頭和 5 個石頭。第一塊小農田不用付島幣，之後小的 500$、中的 1000$、大的 2000$。第 4 塊的島幣是 2 倍、材料是 10 倍，第 5 塊是 4 倍和 20 倍，越後面越貴。最多 8 塊，自己選地點，之後隨時能搬或拆除。進到小屋裡按「佈置」，可以買家具、造型和裝飾。')),
     el('h2', { textContent: L('種田') }), p(L('種子在園藝店買，買好後點空的田地播種。作物照真實時間長大，最快 15 分鐘，關掉遊戲也會繼續長。')),
     p(L('點作物會替整塊田澆水，一次維持 6 小時。小塊地要澆 3 秒，中塊地 5 秒，大塊地 10 秒，圓圈跑滿才算澆好，中途走開會停下來。土乾的時候也會長，但要花兩倍時間。走到作物旁邊，對到的那一格會有框線，上面顯示名稱和還要多久。採收一次收一格；按住動作按鈕（電腦是空白鍵）一邊走，可以一路採收。草莓、番茄等作物收成後會留在田裡繼續結果，但有採收次數上限，用完那一格就會空出來。走到作物旁邊會顯示還可以採收幾次。果樹沒有上限。')),
@@ -2178,7 +2178,7 @@ function openHelp() {
     el('h2', { textContent: L('成就') }), p(L('成就在右上角的齒輪「設定」裡。種田、突變、釣魚和島上生活都有目標，達到目標就能領獎勵。作物和魚類圖鑑也在裡面。有獎勵可以領的時候，右上角的齒輪「設定」會有紅點。')),
     el('h2', { textContent: L('採集和合成') }), p(L('點樹、石頭、沙灘上的沙堆和有橘色亮點的礦石，可以採到木頭、石頭、沙和金屬。砍樹要 3 秒，敲石頭和挖礦要 5 秒，挖沙要 0.5 秒。沒有工具時會出現手的圖示，時間要 2 倍，拿到的也比較少。圓圈跑滿就完成，中途走開會停下來。採過的地方，過一陣子會長回來。')), p(L('「合成」的擺設裡有羅馬柱、圖騰柱和東洋風三種作物展示台。擺在島上後點一下，就能放上 1 顆作物，家人走近也看得到名字和是誰種的。')), p(L('按「合成」做工具、玻璃、灑水器和擺設。先做石斧和十字鎬，採得比較快；有十字鎬才能採金屬。')), p(L('工具有耐久度：石斧、十字鎬和鏟子可以用 40 次，釣竿可以釣 30 條魚，高級釣竿 60 條，超級釣竿 120 條，用完就壞掉，要重新合成。在背包和合成裡，工具圖片下面的長條就是剩下的耐久度。沒有工具時，還是能空手採木頭、石頭和沙，只是比較少。')), p(L('雪地高原可以採冰晶，沙漠裡有少少幾處藍寶石礦。藍寶石要用十字鎬挖，一次 1 顆，要 8 秒，挖過以後 12 小時才會長回來。突變道具、部分肥料、房子的裝飾和家具會用到。')),
     el('h2', { textContent: L('背包上鎖') }), p(L('背包裡的作物、食物、材料和種子旁邊都有一個鎖。鎖起來以後，不會被賣掉、送出去、放上攤位，也不會用在合成和任務裡。再點一下就解鎖。上鎖的食物和種子，自己還是可以使用。')),
-    el('h2', { textContent: L('任務') }), p(L('右上角的齒輪「設定」裡有「任務」，會寫進行中的故事還要做什麼、要去找誰，也能重看聽過的故事，還有每個人今天的任務。')),
+    el('h2', { textContent: L('任務') }), p(L('選單裡的「任務」會寫進行中的故事還要做什麼、要去找誰，也能重看聽過的故事，還有每個人今天的任務。')),
     el('h2', { textContent: L('村民的故事') }), p(L('村民每天會依時間到島上不同的地方做事，打開地圖可以找到他們。頭上有驚嘆號，就是有故事想跟你說；有放大鏡，就是今天的任務還沒完成。故事不用等到明天，條件做到了就會繼續，而且一個人的故事會帶出另一個人的。先是西邊那座不亮的燈塔，之後還有第二部。')), p(L('故事每說完一章都有謝禮。第一部給島幣、基礎的肥料和種子；第二部給比較好的種子、物品和更多島幣。')),
     p(L('有故事的七位村民每隔幾分鐘就會換一件事做：釣魚、種田、收集資源、看海、坐在椅子上發呆，或在島上散步。跟人說話時，可以點「故事」、「今天的任務」，或問「有什麼新鮮事？」，會聽到島上的小訣竅。')),
     el('h2', { textContent: L('燈塔商店') }), p(L('聽完第一部七位村民的故事，西邊海岸的燈塔就會建好。點亮燈塔以後，點燈塔就能打開燈塔商店。那裡賣配種盆栽、四種高級肥料、安康魚燈籠鍋，還有神話以上的種子，比園藝店常常有貨。')), p(L('配種盆栽占兩格，可以種 2 株。種兩株一樣的突變作物，都成熟後採收其中一株，掉混合種子的機率是 45%，掉同一種突變種子的機率是 30%，都是平常的 3 倍。')),
@@ -2368,7 +2368,7 @@ setInterval(() => { // 營火的聲音，走近才聽得到
 }, 400);
 document.addEventListener('click', e => { if (e.target.closest('button')) SFX.play('click'); }, true);
 $('btnBag').onclick = openBag;
-$('btnMap').onclick = openMap;
+$('btnMap').onclick = openMap; $('btnTasks').onclick = () => openTasks();
 $('btnBuild').onclick = () => myRoom() ? openFurnish() : openBuild(); // 在家裡就是佈置房間
 $('btnCraft').onclick = openCraft;
 $('btnSet').onclick = openSet; $('online').onclick = () => openNet();
@@ -2730,14 +2730,15 @@ const langBtn = () => button(EN ? '切換成中文' : 'Switch to English', () =>
 function openSet() { // 右上角的設定：平常比較少用的功能
   const item = (text, act) => button(text, act, { className: 'owned' }), prize = Object.values(TABS).flat().some(winnable), deeds = item(L('成就'), () => openDeeds()); if (prize) { deeds.classList.add('dot'); deeds.setAttribute('aria-label', L('成就，有獎勵可以領')); }
   const far = item(L('拉遠'), () => { setZoom(zoom - 1); ends(); }), near = item(L('拉近'), () => { setZoom(zoom + 1); ends(); }), ends = () => { far.disabled = zoomEnds[0]; near.disabled = zoomEnds[1]; }; ends();
-  const jobs2 = item(L('任務'), () => openTasks()); if (TELLERS.some(taleReady)) { jobs2.classList.add('dot'); jobs2.setAttribute('aria-label', L('任務，有人有話想說')); }
-  open(L('設定'), el('div', { className: 'grid two' }, jobs2, deeds, item(USER ? L('家人') : L('登入'), () => openNet()), item(L('玩法'), openHelp), item(SFX.silent() ? L('聲音：關') : L('聲音'), openSound), item(L('加到主畫面'), openInstall), ...(oldSave() && behind(S, oldSave()) ? [item(L('找回舊進度'), openOld)] : [])),
+  open(L('設定'), el('div', { className: 'grid two' }, deeds, item(USER ? L('家人') : L('登入'), () => openNet()), item(L('玩法'), openHelp), item(SFX.silent() ? L('聲音：關') : L('聲音'), openSound), item(L('加到主畫面'), openInstall), ...(oldSave() && behind(S, oldSave()) ? [item(L('找回舊進度'), openOld)] : [])),
     el('p', { textContent: L`島上現在是${CLOCK.night() ? L('晚上') : L('白天')}，再 ${duration(CLOCK.left())}${CLOCK.night() ? L('天亮') : L('天黑')}。` }), el('h2', { textContent: L('畫面遠近') }), el('div', { className: 'grid two' }, far, near), el('h2', { textContent: EN ? 'Language / 語言' : '語言 / Language' }), langBtn(), el('p', { textContent: L`版本 ${BUILD}${trouble ? L`。畫面出了一點問題，請截圖回報：${trouble}` : ''}` }));
 }
 /* 選單在動作按鈕上方，點了往上展開 */
 const menu = $('menu'), menuBtn = $('btnMenu');
 function openMain(on = menu.hidden) { menu.hidden = !on; menuBtn.setAttribute('aria-expanded', on); menuBtn.textContent = on ? L('收起') : L('選單'); }
-for (const [id, act] of Object.entries({ mBag: openBag, mCraft: openCraft, mBuild: () => $('btnBuild').onclick(), mMap: openMap })) $(id).onclick = () => { openMain(false); act(); };
+for (const [id, act] of Object.entries({ mBag: openBag, mCraft: openCraft, mBuild: () => $('btnBuild').onclick(), mMap: openMap, mTasks: () => openTasks() })) $(id).onclick = () => { openMain(false); act(); };
+function taskDot() { const on = TELLERS.some(taleReady); for (const id of ['mTasks', 'btnTasks']) { $(id).classList.toggle('dot', on); $(id).setAttribute('aria-label', on ? L('任務，有人有話想說') : L('任務')); } } // 有人有話想說，「任務」就有紅點
+taskDot(); setInterval(taskDot, 2000);
 menuBtn.onclick = () => openMain();
 addEventListener('pointerdown', e => { if (!menu.hidden && !e.target.closest('#menu, #btnMenu, #stick')) { openMain(false); if (e.target === canvas) e.stopPropagation(); } }, true); // 點旁邊就收起來
 addEventListener('keydown', e => { if (e.code === 'Escape' && !menu.hidden) { openMain(false); menuBtn.focus(); } });
