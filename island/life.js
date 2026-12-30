@@ -8,7 +8,8 @@ const pass = t => { const d = new Date(t), h = d.getHours() + d.getMinutes() / 6
 const hour = (t = Date.now()) => { const p = pass(t); return p < DAY ? 6 + p * 13 / DAY : (19 + (p - DAY) * 11 / NIGHT) % 24; };
 const night = (t = Date.now()) => pass(t) >= DAY;
 const left = (t = Date.now()) => { const p = pass(t); return (p < DAY ? DAY - p : 12 - p) * 3600e3; }; // 再多久換日夜
-return { hour, night, left };
+const dawn = t => t + left(t) + (night(t) ? DAY + NIGHT : NIGHT) * 3600e3; // 從 t 開始算，過完一個完整的晚上是什麼時候。t 在晚上的話，那一晚不算
+return { hour, night, left, dawn };
 })();
 /* 牧場產物、食物、釣魚、商店價格和村民的工作。想調整價格或機率，改這裡就好。 */
 const LIFE = (() => {

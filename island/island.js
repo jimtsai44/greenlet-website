@@ -1,7 +1,7 @@
 (() => {
 'use strict';
 /* 剛更新的幾分鐘，瀏覽器可能拿到舊網頁配新程式，遊戲會停在一片藍色。版本不一樣就重新拿一次最新的。每次更新要和 index.html 的 ?v= 一起改 */
-const BUILD = '57';
+const BUILD = '58';
 if ((/[?&]v=(\d+)/.exec((document.currentScript || {}).src || '') || [])[1] !== BUILD || typeof L === 'undefined' || typeof ROOM === 'undefined') {
   let again = false; try { again = sessionStorage.getItem('island-fresh') !== BUILD; sessionStorage.setItem('island-fresh', BUILD); } catch (e) { again = false; }
   if (again) { location.replace(`${location.pathname}?fresh=${Date.now()}`); return; }
@@ -85,8 +85,8 @@ const cleanCarry = d => (Array.isArray(d) ? d : []).map(q => q && { wet: num(q.w
 const cleanCrop = d => cleanSpecial(d) || (d && typeof d === 'object' && has(ITEMS, d.i) ? { i: d.i } : null); // 展示台上的作物：突變的有 m，一般的有 i
 const cleanThing = q => q && q.k === 'crop' ? (spot(q) && cleanSpecial(q) ? { k: 'crop', x: q.x, y: q.y, ...cleanSpecial(q) } : null) : q && typeof q === 'object' && typeof q.k === 'string' && CRAFT.has('place', q.k) && spot(q) ? { k: q.k, x: q.x, y: q.y, ...(q.k === 'sign' ? { t: typeof q.t === 'string' ? plainText(q.t, 20) : '' } : {}), ...(potty(q.k) ? POTS[q.k](q) : {}), ...(GOODS[q.k].stand && cleanCrop(q.on) ? { on: cleanCrop(q.on) } : {}) } : null;
 const counts = (d, ok, max = 1e9) => { const o = {}; if (d && typeof d === 'object') Object.keys(d).forEach(k => { const n = int(d[k], 1, max, 0); if (ok(k) && n) o[k] = n; }); return o; };
-function cleanTale(d) { // 每個人的故事進度：ch 聽到第幾章, p 每章的選擇, went 這章要去的地方去過沒, n 這章釣了幾條, paid 東西交出去了, bond 聊過幾天。main 是第二部的主線
-  const o = {}; [...TELLERS.map(v => [v.key, v.tale.length]), ['main', STORY.MAIN.length]].forEach(([key, max]) => { const q = (d && d[key]) || {}; o[key] = { ch: int(q.ch, 0, max, 0), p: Array.isArray(q.p) ? q.p.slice(0, 9) : [], went: q.went === true, n: int(q.n, 0, 1e6, 0), paid: q.paid === true, bond: int(q.bond, 0, 1e6, 0), met: String(q.met || '') }; }); return o;
+function cleanTale(d) { // 每個人的故事進度：ch 聽到第幾章, p 每章的選擇, went 這章要去的地方去過沒, n 這章釣了幾條, paid 東西交出去了, bond 聊過幾天, done 第二部上一章是什麼時候聽完的。main 是第二部的主線
+  const o = {}; [...TELLERS.map(v => [v.key, v.tale.length]), ['main', STORY.MAIN.length]].forEach(([key, max]) => { const q = (d && d[key]) || {}; o[key] = { ch: int(q.ch, 0, max, 0), p: Array.isArray(q.p) ? q.p.slice(0, 9) : [], went: q.went === true, n: int(q.n, 0, 1e6, 0), paid: q.paid === true, bond: int(q.bond, 0, 1e6, 0), met: String(q.met || ''), done: Math.min(int(q.done, 0, 1e15, 0), Date.now()) }; }); return o;
 }
 const unnamed = n => !n || n === '島民' || n === 'Islander'; // 還沒有自己取名字
 const cleanLook = d => Object.fromEntries(Object.entries(ART.LOOK).map(([k, q]) => [k, int(d[k], 0, (q.colors || q.names).length - 1, 0)])); // 外型
@@ -776,9 +776,15 @@ function task(v) {
 /* ---------- 村民的一天：依時間和故事，決定去哪裡、做什麼 ---------- */
 const WHEN = { field: () => S.fields.length > 0, house: () => !!S.house, sold: () => st$('sell') > 0, axe: () => !!S.tools.axe || st$('axe') > 0, three: () => VILLAGERS.filter(v => S.tale[v.key].ch > 0).length > 2 }; // 故事裡的 when
 const chapter = v => v.tale[S.tale[v.key].ch], heard = (key, n) => S.tale[key].ch >= n;
-const opened = v => { const q = chapter(v); return q && S.guide > 5 && (v.plan || heard('main', 2)) && (!q.when || WHEN[q.when]()) && (q.after || []).every(([k, n]) => heard(k, n)) ? q : null; }; // 已經開始的這一章；還沒開始就是 null
+const doneAt = (key, n) => { const st = S.tale[key]; return st.ch === n && st.done ? CLOCK.dawn(st.done) : 0; }; // 第二部每聽完一章，要等島上過一個完整的晚上，才接得下去
+function opensAt(v) { // 這個人的下一章什麼時候開始；條件還沒做到就是 null
+  const q = chapter(v), need = q && [...(v.plan ? [] : [['main', 2]]), ...(q.after || [])]; if (!q || S.guide < 6 || q.when && !WHEN[q.when]() || !need.every(([k, n]) => heard(k, n))) return null;
+  return Math.max(doneAt(v.key, S.tale[v.key].ch), ...need.map(([k, n]) => doneAt(k, n)));
+}
+const opened = v => { const t = opensAt(v); return t !== null && t <= Date.now() ? chapter(v) : null; }; // 已經開始的這一章；還沒開始就是 null
 const allDone = () => VILLAGERS.every(v => !chapter(v)), othersHeard = () => OTHERS.reduce((a, v) => a + S.tale[v.key].ch, 0), OTHERS_ALL = OTHERS.reduce((a, v) => a + v.tale.length, 0);
-const mainNow = () => S.light && STORY.MAIN[S.tale.main.ch] || null;
+const mainAt = () => S.light && STORY.MAIN[S.tale.main.ch] ? doneAt('main', S.tale.main.ch) : null, mainNow = () => { const t = mainAt(); return t !== null && t <= Date.now() ? STORY.MAIN[S.tale.main.ch] : null; };
+const nextStory = () => { const now = Date.now(), list = [mainAt(), ...TELLERS.map(opensAt)].filter(t => t > now); return list.length ? Math.min(...list) - now : 0; }; // 再多久會有新的故事；沒有在等過夜的就是 0
 function todo(q, st) { // 這一章要做的事：[說明, 現在, 目標, 圖示]
   if (st.paid) return []; const list = Object.entries(q.want || {}).map(([k, n]) => [L`交 ${n} 個${nameOf(k)}`, free(k), n, k]);
   Object.entries(q.place || {}).forEach(([k, n]) => list.push([L`在島上擺 ${n} 個${nameOf(k)}`, S.things.filter(o => o.k === k).length, n, k]));
@@ -1572,10 +1578,10 @@ const waiting2 = () => TELLERS.filter(v => nextOf(v.key)).map(v => v.key); // �
 function tell(key, o, i) { // 一句一句播放劇情，最後選一個回答
   const v = who(key), { q, st } = o, text = fill(q.say[i]), end = i === q.say.length - 1, title = v ? v.name : L('燈塔');
   const finish = (pick, answer) => {
-    const before = waiting2(); st.p[st.ch] = pick; st.ch++; st.went = st.paid = false; st.n = 0; if (q.gift) giveGift(q.gift); save(); planWait = 0; SFX.play(v && v.plan && allDone() && !S.light ? 'build' : 'done');
+    const before = waiting2(); st.p[st.ch] = pick; st.ch++; st.went = st.paid = false; st.n = 0; st.done = q.by || !v.plan ? Date.now() : 0; if (q.gift) giveGift(q.gift); save(); planWait = 0; SFX.play(v && v.plan && allDone() && !S.light ? 'build' : 'done');
     const now = waiting2().filter(k => k === key || !before.includes(k)).map(k => who(k).name), more = v && nextOf(key);
     open(title, ...(answer ? [quote(v, fill(answer))] : []), ...(q.gift ? [el('h2', { textContent: L('收到的謝禮') }), ...giftRows(q.gift)] : []), ...(more && more.q.ask ? [el('p', { textContent: L`${v.name}還說：「${fill(more.q.ask)}」` })] : []),
-      ...(now.length ? [el('p', { textContent: L`有話想跟你說的人：${now.join(L('、'))}。` })] : []), ...(v && v.plan && allDone() && !S.light ? [el('p', { textContent: L('七個人都說完了。西邊海岸的燈塔建好了，去看看吧。') })] : []), ...(key === 'light' && !mainNow() ? [el('p', { textContent: L('故事說完了。燈每天晚上都會亮。') })] : []), button(L('我知道了'), close, { className: 'wide' }));
+      ...(now.length ? [el('p', { textContent: L`有話想跟你說的人：${now.join(L('、'))}。` })] : []), ...(v && v.plan && allDone() && !S.light ? [el('p', { textContent: L('七個人都說完了。西邊海岸的燈塔建好了，去看看吧。') })] : []), ...(st.done && nextStory() ? [el('p', { textContent: L('接下來的故事，要等島上過一個完整的晚上。') })] : []), ...(key === 'light' && heard('main', STORY.MAIN.length) ? [el('p', { textContent: L('故事說完了。燈每天晚上都會亮。') })] : []), button(L('我知道了'), close, { className: 'wide' }));
   };
   const actions = !end ? [button(L('繼續'), () => tell(key, o, i + 1))] : q.pick ? q.pick.map(([t, a], n) => button(t, () => finish(n, a))) : [button(L('點點頭'), () => finish(0, ''))];
   if (v) SFX.voice(v.key, text); open(title, quote(v, text), el('div', { className: 'choices' }, ...actions));
@@ -1681,7 +1687,7 @@ function cleanTrade(d) { // 讀存檔時就會用到，所以要寫成 function
 const seedWorth = id => { const { s } = MUT.parse(id), w = s ? MUT.SIZE[s].w : [1, 1]; return MUT.value(id, (w[0] + w[1]) / 2); }; // 種出來的那一顆大約值多少
 function seedCost(id) { const d = ITEMS[MUT.parse(id).k], v = seedWorth(id) * (d.again ? 3 : .6) + d.cost, step = v < 100 ? 5 : v < 1000 ? 10 : v < 1e4 ? 100 : 1000; return Math.ceil(v / step) * step; } // 收一次的賣六成；會一直結果的，大約三輪回本
 function tradeStock() { // 今天的貨：5 種不同的作物，越稀有的越少見，每樣只有 1 個
-  if (S.trade.n === trip()) return S.trade; const pool = Object.keys(ITEMS), list = [], weight = k => [10, 9, 8, 6, 4, 2.5, 1, .4][ITEMS[k].rare];
+  if (S.trade.n === trip()) return S.trade; const pool = Object.keys(ITEMS), list = [], weight = k => has(ART.RARE, k) ? .06 : [10, 9, 8, 6, 4, 2.5, 1, .4][ITEMS[k].rare]; // 燈塔的 10 種非常少見：大約 50 次才會遇到 1 次
   while (list.length < 5) { let r = Math.random() * pool.reduce((a, k) => a + weight(k), 0), i = 0; while (i < pool.length - 1 && (r -= weight(pool[i])) > 0) i++; list.push(MUT.roll(pool.splice(i, 1)[0])); }
   S.trade = { n: trip(), list: list.sort((a, b) => seedCost(a) - seedCost(b)), got: [] }; save(); return S.trade;
 }
@@ -1801,6 +1807,7 @@ function openTasks(tab = 'now') {
       if (allDone() && !S.light) kids.push(light(L('點亮燈塔'), L('燈塔建好了，去把燈點亮。')));
       if (m && m.all && !todoDone(m, S.tale.main)) kids.push(plain(L('準備出海'), L`聽完大家的故事 ${othersHeard()} / ${OTHERS_ALL}`)); if (lamp) kids.push(light(L('燈塔'), list(todo(lamp.q, lamp.st))));
       kids.push(...all.filter(([, o]) => !(o.q === m && m.all && !todoDone(m, o.st))).map(([v, o]) => plain(v.name, taleReady(v) ? L('有話想跟你說') : L`還沒做到：${list(todo(o.q, o.st))}`, seekBtn(v))));
+      const wait = nextStory(); if (wait) kids.push(p(L`等島上過一個完整的晚上，會有新的故事。大約再 ${duration(wait)}。`));
       if (!kids.length) kids.push(p(heard('main', STORY.MAIN.length) ? L('故事都聽完了。今天的任務還是每天都有。') : L('現在沒有進行中的故事。去島上走走，做一點沒做過的事。')));
     }
   } else if (tab === 'book') {
@@ -2180,7 +2187,7 @@ function openHelp() {
     el('h2', { textContent: L('採集和合成') }), p(L('點樹、石頭、沙灘上的沙堆和有橘色亮點的礦石，可以採到木頭、石頭、沙和金屬。砍樹要 3 秒，敲石頭和挖礦要 5 秒，挖沙要 0.5 秒。沒有工具時會出現手的圖示，時間要 2 倍，拿到的也比較少。圓圈跑滿就完成，中途走開會停下來。採過的地方，過一陣子會長回來。')), p(L('「合成」的擺設裡有羅馬柱、圖騰柱和東洋風三種作物展示台。擺在島上後點一下，就能放上 1 顆作物，家人走近也看得到名字和是誰種的。')), p(L('按「合成」做工具、玻璃、灑水器和擺設。先做石斧和十字鎬，採得比較快；有十字鎬才能採金屬。')), p(L('工具有耐久度：石斧、十字鎬和鏟子可以用 40 次，釣竿可以釣 30 條魚，高級釣竿 60 條，超級釣竿 120 條，用完就壞掉，要重新合成。在背包和合成裡，工具圖片下面的長條就是剩下的耐久度。沒有工具時，還是能空手採木頭、石頭和沙，只是比較少。')), p(L('雪地高原可以採冰晶，沙漠裡有少少幾處藍寶石礦。藍寶石要用十字鎬挖，一次 1 顆，要 8 秒，挖過以後 12 小時才會長回來。突變道具、部分肥料、房子的裝飾和家具會用到。')),
     el('h2', { textContent: L('背包上鎖') }), p(L('背包裡的作物、食物、材料和種子旁邊都有一個鎖。鎖起來以後，不會被賣掉、送出去、放上攤位，也不會用在合成和任務裡。再點一下就解鎖。上鎖的食物和種子，自己還是可以使用。')),
     el('h2', { textContent: L('任務') }), p(L('畫面左邊的卷軸圖示是「任務」，會寫進行中的故事還要做什麼、要去找誰，也能重看聽過的故事，還有每個人今天的任務。')),
-    el('h2', { textContent: L('村民的故事') }), p(L('村民每天會依時間到島上不同的地方做事，打開地圖可以找到他們。頭上有驚嘆號，就是有故事想跟你說；有放大鏡，就是今天的任務還沒完成。故事不用等到明天，條件做到了就會繼續，而且一個人的故事會帶出另一個人的。先是西邊那座不亮的燈塔，之後還有第二部。')), p(L('故事每說完一章都有謝禮。第一部給島幣、基礎的肥料和種子；第二部給比較好的種子、物品和更多島幣。')),
+    el('h2', { textContent: L('村民的故事') }), p(L('村民每天會依時間到島上不同的地方做事，打開地圖可以找到他們。頭上有驚嘆號，就是有故事想跟你說；有放大鏡，就是今天的任務還沒完成。第一部的故事不用等到明天，條件做到了就會繼續，而且一個人的故事會帶出另一個人的。先是西邊那座不亮的燈塔，之後還有第二部。第二部每聽完一章，要等島上過一個完整的晚上，才會有新的故事。')), p(L('故事每說完一章都有謝禮。第一部給島幣、基礎的肥料和種子；第二部給比較好的種子、物品和更多島幣。')),
     p(L('有故事的七位村民每隔幾分鐘就會換一件事做：釣魚、種田、收集資源、看海、坐在椅子上發呆，或在島上散步。跟人說話時，可以點「故事」、「今天的任務」，或問「有什麼新鮮事？」，會聽到島上的小訣竅。')),
     el('h2', { textContent: L('燈塔商店') }), p(L('聽完第一部七位村民的故事，西邊海岸的燈塔就會建好。點亮燈塔以後，點燈塔就能打開燈塔商店。那裡賣配種盆栽、四種高級肥料、安康魚燈籠鍋，還有神話以上的種子，比園藝店常常有貨，其中 10 種園藝店沒有賣。')), p(L('配種盆栽占兩格，可以種 2 株。種兩株一樣的突變作物，都成熟後採收其中一株，掉混合種子的機率是 45%，掉同一種突變種子的機率是 30%，都是平常的 3 倍。')),
     el('h2', { textContent: L('商店') }), p(L('吃了食物，畫面左邊會出現小圖示和剩下的時間（時:分），點圖示可以看是什麼效果。吃了好幾種效果一樣的食物，只算最高的，不會疊加。')), p(L('點商店可以選買入、賣出，也能跟店員說話。每位店員都有自己的故事，也有每天一個的任務。')), p(L('農場中間的園藝店賣種子和樹苗，也收購一般作物。每 5 分鐘補貨一次，越稀有的種子越少出現，數量也越少。登入以後，存貨是大家共用的，有人買走，大家看到的數量都會變少。往東走是食物店，賣吃了有幫助的食物，也收購雞蛋、牛奶和魚。再旁邊是材料店，可以買賣木頭、羊毛等材料。')),

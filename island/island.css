@@ -162,7 +162,7 @@ input[type=text], input[type=password], input[type=number] { width: 100%; min-he
 .two { grid-template-columns: 1fr 1fr; }
 ol { margin: 6px 0 12px; padding-left: 1.4em; line-height: 1.9; }
 .touch .bar { display: none; }
-.touch #btnMenu { position: fixed; right: calc(47px + env(safe-area-inset-right)); bottom: calc(160px + env(safe-area-inset-bottom)); }
+.touch #btnMenu { position: fixed; right: calc(28px + env(safe-area-inset-right)); bottom: calc(160px + env(safe-area-inset-bottom)); }
 #menu { display: none; }
 .touch #menu { position: fixed; right: calc(18px + env(safe-area-inset-right)); bottom: calc(224px + env(safe-area-inset-bottom)); display: grid; justify-items: end; gap: 8px; z-index: 2; animation: rise .16s ease-out; transform-origin: bottom right; }
 #menu button { min-width: 112px; min-height: 50px; padding: 6px 18px 6px 12px; background: rgba(28, 22, 40, .62); }
@@ -192,7 +192,7 @@ ol { margin: 6px 0 12px; padding-left: 1.4em; line-height: 1.9; }
   .touch .hud { padding-top: calc(8px + env(safe-area-inset-top)); }
   .touch #stick { bottom: calc(16px + env(safe-area-inset-bottom)); width: 120px; height: 120px; }
   .touch #act { bottom: calc(20px + env(safe-area-inset-bottom)); width: 104px; height: 104px; }
-  .touch #btnMenu { right: calc(43px + env(safe-area-inset-right)); bottom: calc(132px + env(safe-area-inset-bottom)); }
+  .touch #btnMenu { right: calc(26px + env(safe-area-inset-right)); bottom: calc(132px + env(safe-area-inset-bottom)); }
   .touch #menu { bottom: calc(190px + env(safe-area-inset-bottom)); grid-template-columns: repeat(2, 1fr); gap: 6px; } #menu button { min-height: 44px; }
   .touch #toast { top: auto; bottom: calc(14px + env(safe-area-inset-bottom)); max-width: calc(100% - 330px); padding: 8px 14px; font-size: 16px; }
   .touch.building #toast { bottom: calc(92px + env(safe-area-inset-bottom)); }
