@@ -61,9 +61,12 @@ const FISH = {
   sturgeon: { name: L('鱘龍魚'), price: 350, at: { fresh: .7 } },
 };
 const LURE = 2.5; // 吃了容易釣到稀有魚的食物時，40 島幣以上的魚機率變幾倍
-function catchFish(zone, hour, lure) {
+const RARE = 75; // 幾島幣以上算稀有魚，超級釣竿會讓這些魚的機率變 3 倍
+function catchFish(zone, hour, lure, times = 1) {
   const night = hour < 6 || hour >= 19, list = Object.entries(FISH).filter(([, d]) => d.at[zone] && (!d.night || night)).map(([k, d]) => [k, d.at[zone] * (lure && d.price >= 40 ? LURE : 1)]);
-  let n = Math.random() * list.reduce((a, [, w]) => a + w, 0);
+  const sum = q => q.reduce((a, [, w]) => a + w, 0), rare = list.filter(([k]) => FISH[k].price >= RARE), p = sum(rare) / sum(list), to = Math.min(.7, p * times);
+  if (times > 1 && p > 0 && p < to) rare.forEach(q => { q[1] *= to * (1 - p) / (p * (1 - to)); }); // 調整比重，讓稀有魚的機率剛好是 times 倍
+  let n = Math.random() * sum(list);
   for (const [k, w] of list) if ((n -= w) < 0) return k;
   return list[0][0];
 }
@@ -133,12 +136,19 @@ const fishPic = (pal, long = 0, more) => sprite(20, 14, () => {
   ball(9 - long / 2, 7, 6 + long, 4 - long * .6, pal); for (let i = 0; i < 4; i++) R(15 + i, 6 - i, 1, 3 + i * 2, pal[1]); R(4 - long, 6, 1, 2, INK); R(7, 2, 5, 2, pal[1]); if (more) more();
 }, INK);
 const bag = col => sprite(16, 18, () => { R(3, 5, 10, 11, '#e8cf9a'); R(3, 5, 2, 11, '#fff0c8'); R(11, 5, 2, 11, '#bd985a'); R(4, 2, 8, 3, '#d9b676'); R(3, 5, 10, 1, '#8a5a2c'); blob(8, 11, 3, 3, col); }, INK);
+const rodPic = (stick, grip, reel, bob, shine) => sprite(18, 18, () => { line(2, 15, 14, 3, stick, 2); R(2, 13, 4, 3, grip); line(15, 3, 15, 11, '#e8f4f8'); R(14, 11, 3, 3, bob); R(6, 11, 3, 3, reel); if (shine) { R(9, 8, 1, 1, '#fff'); R(12, 5, 1, 1, '#fff'); } }, INK);
 const PICS = {
   egg: sprite(14, 16, () => { ball(7, 9, 5, 6, ['#c9a184', '#ecd0b2', '#fbeedb', '#ffffff']); }, INK),
   milk: sprite(14, 20, () => { R(3, 8, 8, 10, '#fdfbf4'); R(9, 8, 2, 10, '#cfd6df'); R(5, 4, 4, 4, '#e8eef2'); R(4, 2, 6, 3, '#4d86c6'); R(3, 11, 8, 3, '#7ab6e2'); }, INK),
   wool: sprite(20, 16, () => { for (const [x, y] of [[6, 9], [13, 9], [9, 6], [10, 11]]) ball(x, y, 5, 4, ['#b8aeb8', '#e2dcd8', '#faf6ee', '#ffffff']); line(6, 9, 9, 7, '#c9c0c4'); line(12, 10, 15, 8, '#c9c0c4'); }, INK),
   rope: sprite(18, 16, () => { for (let i = 0; i < 3; i++) { blob(9, 5 + i * 3.4, 7, 2.8, '#8a5a2c'); blob(9, 4.4 + i * 3.4, 6.4, 2.2, '#d9b06a'); for (let x = 3; x < 15; x += 3) R(x, 4 + i * 3.4, 1, 2, '#a4753a'); } blob(9, 4, 3, 1.2, '#8a5a2c'); }, INK),
-  rod: sprite(18, 18, () => { line(2, 15, 14, 3, BARK[2], 2); R(2, 13, 4, 3, BARK[0]); line(15, 3, 15, 11, '#e8f4f8'); R(14, 11, 3, 3, '#e2433b'); R(6, 11, 3, 3, '#9fb6c8'); }, INK),
+  rod: rodPic(BARK[2], BARK[0], '#9fb6c8', '#e2433b'), rod2: rodPic('#6f8fb0', '#2f4560', '#e8eef2', '#3f9a5a'), rod3: rodPic('#f4c22e', '#8a3fa0', '#5fd0f0', '#e2433b', true),
+  up_walk: sprite(14, 14, () => { R(4, 1, 4, 7, '#a4532f'); R(4, 7, 8, 4, '#c8703f'); R(4, 1, 4, 2, '#f0d8a8'); R(3, 11, 10, 2, '#4a2a1c'); R(9, 8, 1, 2, '#f0d8a8'); }, INK),
+  up_gather: sprite(14, 14, () => { R(2, 6, 7, 6, BARK[2]); R(2, 6, 7, 2, BARK[3] || '#c08a50'); blob(9, 10, 2.4, 2.4, '#e8c890'); R(9, 1, 2, 6, '#5cae3a'); R(7, 3, 6, 2, '#5cae3a'); }, INK),
+  up_fish: sprite(14, 14, () => { ball(7, 8, 4.4, 4.4, ['#b8c4cc', '#dfe8ec', '#ffffff', '#ffffff']); R(3, 4, 8, 4, '#e2433b'); R(6, 1, 2, 3, '#4a2a1c'); }, INK),
+  up_lure: sprite(16, 14, () => { ball(6, 7, 5, 3.6, ['#a86a08', '#dca01c', '#f8d048', '#fff3a0']); for (let i = 0; i < 3; i++) R(11 + i, 6 - i, 1, 3 + i * 2, '#dca01c'); R(3, 6, 1, 2, INK); }, INK),
+  up_mutate: sprite(14, 14, () => { R(6, 6, 2, 7, '#3f8a3a'); ball(4, 5, 3, 2.4, ['#8a3fa0', '#b45fd0', '#d88cf0', '#f4c8ff']); ball(10, 4, 3, 2.4, ['#1c7a9a', '#38a8c8', '#6cd4ea', '#c8f6ff']); }, INK),
+  up_glow: sprite(14, 14, () => { ball(7, 6, 4.4, 4.4, ['#d89018', '#f4c22e', '#ffe878', '#fffbd0']); R(5, 10, 4, 3, '#7a8894'); }, INK),
   sardine: fishPic(['#33598a', '#5f8dbd', '#a9cfe2', '#eefaff'], 1), mackerel: fishPic(['#2b5f5a', '#4d9084', '#b6d9c0', '#f6fff0'], 1), bream: fishPic(['#8f2f44', '#cf5866', '#f28d86', '#ffd0c0']),
   squid: sprite(20, 16, () => { ball(7, 7, 6, 4, ['#a87c98', '#d9b0c4', '#f7dfe4', '#ffffff']); for (const y of [4, 6, 8, 10]) line(12, y, 18, y + (y % 4 ? 2 : -1), '#d9b0c4'); R(10, 6, 2, 2, INK); }, INK),
   tuna: sprite(26, 18, () => { ball(11, 9, 9, 6, ['#22365c', '#3c5a8c', '#8ea9c8', '#eef4fa']); for (let i = 0; i < 5; i++) R(20 + i, 8 - i, 1, 3 + i * 2, '#3c5a8c'); R(4, 7, 2, 2, INK); R(9, 1, 5, 3, '#e8b63a'); R(9, 14, 4, 3, '#e8b63a'); }, INK),

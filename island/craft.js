@@ -20,6 +20,8 @@ const RECIPES = {
     pick:   { name: L('十字鎬'), cost: { wood: 10, stone: 12 }, uses: 40, note: L('敲石頭一次拿 5 個，還能採金屬') },
     shovel: { name: L('鏟子'), cost: { wood: 8, stone: 4 }, uses: 40, note: L('挖沙一次拿 5 個') },
     rod:    { name: L('釣竿'), cost: { wood: 10, rope: 2 }, uses: 30, note: L('點河、湖或海就能釣魚') },
+    rod2:   { name: L('高級釣竿'), cost: { wood: 20, rope: 4, ingot: 2 }, uses: 60, note: L('可以用的次數是釣竿的 2 倍') },
+    rod3:   { name: L('超級釣竿'), cost: { plank: 8, rope: 6, ingot: 6, icecrystal: 4, sapphire: 1 }, uses: 120, rare: 3, note: L('可以用的次數是釣竿的 4 倍，釣到稀有魚的機率變 3 倍') },
   } },
   part: { label: L('加工材料'), items: {
     plank: { name: L('木板'), cost: { wood: 6 } }, glass: { name: L('玻璃'), cost: { sand: 6, wood: 2 } }, ingot: { name: L('金屬錠'), cost: { metal: 4, wood: 2 } },

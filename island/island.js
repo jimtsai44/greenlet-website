@@ -1,7 +1,7 @@
 (() => {
 'use strict';
 /* 剛更新的幾分鐘，瀏覽器可能拿到舊網頁配新程式，遊戲會停在一片藍色。版本不一樣就重新拿一次最新的。每次更新要和 index.html 的 ?v= 一起改 */
-const BUILD = '47';
+const BUILD = '48';
 if ((/[?&]v=(\d+)/.exec((document.currentScript || {}).src || '') || [])[1] !== BUILD || typeof L === 'undefined' || typeof ROOM === 'undefined') {
   let again = false; try { again = sessionStorage.getItem('island-fresh') !== BUILD; sessionStorage.setItem('island-fresh', BUILD); } catch (e) { again = false; }
   if (again) { location.replace(`${location.pathname}?fresh=${Date.now()}`); return; }
@@ -228,7 +228,7 @@ function drawRod(p, fish, t) { // 釣竿、釣線和浮標
   const px = (x, y) => [Math.round(x * 16) - ox, Math.round(y * 16) - oy], dx = fish.x - p.x, dy = fish.y - p.y, d = Math.hypot(dx, dy) || 1;
   const a = px(p.x + dx / d * .35, p.y - .3), b = px(p.x + dx / d * 1.3, p.y - 1.4 + dy / d * .5), bite = fish.bite && t > fish.bite, u = bite && !calm ? t - fish.bite : 0, jerk = Math.min(1, u / 180), pull = (Math.sin(u / 130) * .42 + Math.sin(u / 47) * .1) * jerk, out = (.16 + Math.sin(u / 210) * .16) * jerk, f = px(fish.x - dy / d * pull + dx / d * out, fish.y + dx / d * pull + dy / d * out + (bite ? .15 : calm ? 0 : Math.sin(t / 500) * .05)); // 上鉤時魚把線往兩邊和外面扯
   const go2 = ([x0, y0], [x1, y1], col, sag, w) => { const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1); c.fillStyle = col; for (let i = 0; i <= n; i++) c.fillRect(Math.round(x0 + (x1 - x0) * i / n), Math.round(y0 + (y1 - y0) * i / n + Math.sin(Math.PI * i / n) * sag), w, w); };
-  if (u) { b[0] += Math.round((f[0] - b[0]) * .16); b[1] += 2 + Math.floor(t / 60) % 2; } go2(a, b, '#4a2a1c', -2, 2); go2(b, f, '#e8f4f8', bite ? 0 : 4, 1);
+  if (u) { b[0] += Math.round((f[0] - b[0]) * .16); b[1] += 2 + Math.floor(t / 60) % 2; } go2(a, b, fish.rod === 'rod3' ? '#e0a020' : fish.rod === 'rod2' ? '#5a7a9c' : '#4a2a1c', -2, 2); go2(b, f, '#e8f4f8', bite ? 0 : 4, 1);
   if (!calm || bite) { c.fillStyle = '#c4ecf6'; const r = bite ? 4 + Math.floor(t / 90) % 4 : 3 + Math.floor(t / 400) % 3; c.fillRect(f[0] - r, f[1] + 2, r * 2 + 1, 1); }
   c.fillStyle = '#fff'; c.fillRect(f[0] - 1, f[1], 3, 2); if (!bite) { c.fillStyle = '#e2433b'; c.fillRect(f[0] - 1, f[1] - 2, 3, 2); }
 }
@@ -519,17 +519,18 @@ function castPoint(x, y) { // 往點的方向，找離自己 4 格以內的水�
   for (let r = Math.min(d, 3.8); r > .8; r -= .3) { const a = me.x + (x - me.x) / d * r, b = me.y + (y - me.y) / d * r; if (isWater(a, b)) return { x: a, y: b }; }
   return null;
 }
+const bestRod = () => ['rod3', 'rod2', 'rod'].find(k => S.tools[k]); // 有好幾支的話，先用最好的
 function cast(x, y) {
-  if (!S.tools.rod) return toast(L('有釣竿就能在這裡釣魚。先去綿羊牧場撿羊毛，合成繩子，再做釣竿。'));
+  if (!bestRod()) return toast(L('有釣竿就能在這裡釣魚。先去綿羊牧場撿羊毛，合成繩子，再做釣竿。'));
   const p = castPoint(x, y); if (!p) return toast(L('離水太遠了，再靠近一點。'));
-  me.sit = null; me.path = []; me.then = null; face(p.x - me.x, p.y - me.y); me.fish = { ...p, bite: biteIn(), last: holdOn() }; SFX.play('cast'); const z = WORLD.zoneAt(p.x, p.y); toast(L`${has(LIFE.ZONES, z) && z !== 'open' && z !== 'fresh' ? L`拋到${LIFE.ZONES[z]}了！` : ''}等浮標沉下去、出現「！」，再點一下畫面。`);
+  me.sit = null; me.path = []; me.then = null; face(p.x - me.x, p.y - me.y); me.fish = { ...p, bite: biteIn(), last: holdOn(), rod: bestRod() }; SFX.play('cast'); const z = WORLD.zoneAt(p.x, p.y); toast(L`${has(LIFE.ZONES, z) && z !== 'open' && z !== 'fresh' ? L`拋到${LIFE.ZONES[z]}了！` : ''}等浮標沉下去、出現「！」，再點一下畫面。`);
 }
 function tickFish() { const f = me.fish, t = performance.now(); if (f && t > f.bite && !f.rang) { f.rang = true; SFX.play('bite'); } if (f && t > f.bite + (f.practice ? 5000 : f.last)) { f.bite = f.practice ? t + 4000 : biteIn(); f.last = holdOn(); f.rang = false; SFX.play('fail'); toast(L('魚跑掉了，再等下一條。')); } }
 function reel() {
   const f = me.fish, t = performance.now(); me.fish = null;
   if (t < f.bite) { SFX.play('fail'); return toast(f.practice ? L('太早拉了！等「！」出現再點。找阿海可以再練習一次。') : L('太早拉了，魚還沒上鉤。')); }
-  const base = LIFE.catchFish(WORLD.zoneAt(f.x, f.y), CLOCK.hour(), boosted('lure')), g = f.practice ? '' : LIFE.grade(), k = g ? `${base}_${g}` : base, first = !S.found[base]; if (g) { S.found[k] = (S.found[k] || 0) + 1; setTimeout(() => SFX.play('sparkle'), 450); }
-  put(k, 1); if (!f.practice) wearOut('rod'); S.found[base] = (S.found[base] || 0) + 1; const d = today$(); d.fish = (d.fish || 0) + 1; SFX.play('reel'); float(me.x, me.y - 1.9, `${nameOf(k)} +1`);
+  const base = LIFE.catchFish(WORLD.zoneAt(f.x, f.y), CLOCK.hour(), boosted('lure'), (GOODS[f.rod] || {}).rare), g = f.practice ? '' : LIFE.grade(), k = g ? `${base}_${g}` : base, first = !S.found[base]; if (g) { S.found[k] = (S.found[k] || 0) + 1; setTimeout(() => SFX.play('sparkle'), 450); }
+  put(k, 1); if (!f.practice) wearOut(f.rod); S.found[base] = (S.found[base] || 0) + 1; const d = today$(); d.fish = (d.fish || 0) + 1; SFX.play('reel'); float(me.x, me.y - 1.9, `${nameOf(k)} +1`);
   if (f.practice && !S.lesson) { S.lesson = true; put('rope', 1); toast(L`釣到${nameOf(k)}了！阿海送你 1 條繩子，可以拿來做釣竿。`); } else toast(L`${first ? L('第一次釣到') : L('釣到')}${nameOf(k)}了！`);
   save();
 }
@@ -1486,7 +1487,14 @@ function openLab(id = 'trade', who = '', show = 30) { // 圖鑑：收到哪些�
     ...(list.length > show ? [button(L`再看 ${Math.min(30, list.length - show)} 個`, () => openLab(id, who, show + 30), { className: 'wide owned' })] : []));
   sheet.scrollTop = top;
 }
-function eat(k) { tickNature(); const d = EATS[k]; if (!(--S.bag[k])) delete S.bag[k]; d.boost.forEach(b => { S.boost[b] = Math.max(S.boost[b] || 0, Date.now() + d.mins * MIN); }); save(); close(); me.heart = performance.now() + 1600; toast(L`吃了${d.name}！${d.boost.map(b => LIFE.BOOST[b]).join(L('、'))}，維持 ${d.mins} 分鐘。`); }
+/* 吃了食物的效果：畫面左邊的小圖示和剩下的時間（時:分） */
+let boostsNow = '';
+function showBoosts() {
+  const list = Object.keys(LIFE.BOOST).filter(boosted).map(k => { const m = Math.ceil((S.boost[k] - Date.now()) / MIN); return [k, `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`]; }), now = list.join(); if (now === boostsNow) return; boostsNow = now;
+  $('boosts').replaceChildren(...list.map(([k, time]) => { const b = el('button', { type: 'button', title: LIFE.BOOST[k], onclick: () => { toast(L`${LIFE.BOOST[k]}：還有 ${duration(S.boost[k] - Date.now())}`); canvas.focus(); } }, el('img', { src: icons['up_' + k], alt: '' }), el('span', { textContent: time })); b.setAttribute('aria-label', L`${LIFE.BOOST[k]}：還有 ${duration(S.boost[k] - Date.now())}`); return b; }));
+}
+setInterval(showBoosts, 1000);
+function eat(k) { tickNature(); const d = EATS[k]; if (!(--S.bag[k])) delete S.bag[k]; d.boost.forEach(b => { S.boost[b] = Math.max(S.boost[b] || 0, Date.now() + d.mins * MIN); }); save(); close(); showBoosts(); me.heart = performance.now() + 1600; toast(L`吃了${d.name}！${d.boost.map(b => LIFE.BOOST[b]).join(L('、'))}，維持 ${d.mins} 分鐘。`); }
 
 /* ---------- 旅行商人：牽著駱駝在島上走，每個白天來一次，待在同一個地方，天黑就離開 ----------
    地點用時間算，家人看到的都一樣；貨是每個人各自隨機抽的，記在 S.trade：{ n 哪一個白天, list 突變種子, got 買走的 } */
@@ -1576,7 +1584,7 @@ function advice() { // 依玩家現在的狀況給建議
   if (!S.fields.length) list.push(L('先收集 10 個木頭和 5 個石頭，按「建造」蓋一塊小農田吧。第一塊不用付島幣。'));
   if (!S2.axe) list.push(L('先撿一些木頭和石頭做石斧，砍樹會快很多。')); else if (!S2.pick) list.push(L('有十字鎬才能採金屬。礦石上有橘色的亮點，山崖下就有。')); else if (!S2.shovel) list.push(L('做一把鏟子吧，沙可以燒成玻璃。'));
   if (S.fields.length && S.fields.every(f => !f.plots.some(Boolean))) list.push(L('田都空著呢。睡前種南瓜，起床剛好收成。'));
-  if (!S2.rod) list.push(L('想釣魚嗎？去綿羊牧場撿羊毛，合成繩子，就能做釣竿。'));
+  if (!bestRod()) list.push(L('想釣魚嗎？去綿羊牧場撿羊毛，合成繩子，就能做釣竿。'));
   if (S2.pick && !S.fields.some(f => f.auto)) list.push(L('用金屬錠和玻璃做一個灑水器，就不用一直澆水了。'));
   const v = VILLAGERS.find(o => taleReady(o)); if (v) list.push(L`去找${v.name}聊聊吧，好像有故事想跟你說。`);
   if (allDone() && !S.light) list.push(L('大家都準備好了，去西邊的燈塔吧！'));
@@ -2003,14 +2011,14 @@ function openHelp() {
     el('h2', { textContent: L('突變作物') }), p(L('作物長大的過程中，會受環境影響而突變：變色、變形、銀、金、彩虹、寒冰、烈焰、聖光、轟雷。每種作物有 21 種突變，同一株可以一直疊加，從第 2 種開始，每多一種價錢就翻一倍。')), p(L('果樹，還有草莓、番茄這類會一直結果的作物，一次會結好幾顆，每顆各自突變，通常只有一兩顆會變，也可能都沒有。收成後會重新長一批。')), p(L('大晴天容易變色，常下雨容易變形，打雷可能變成銀、金或聖光，晚上可能變成寒冰，忘記澆水可能變迷你，旁邊放營火可能變成烈焰。加不同的肥料和生長劑，機會更大。')), p(L('種在哪裡也有差別。草原容易變色；沙漠容易變成烈焰和金；雪原容易變成寒冰和銀；離水 3 格以內的水邊，容易變形和變成彩虹。按「建造」會寫出你站的地方是哪一種地形。')), p(L('收成一般作物，有 10% 機率掉出隨機的突變種子。收成突變作物，有 10% 機率掉出同樣突變的種子，種下去還能繼續疊加。溫室裡的蔬果研究所和雪地上的寒帶作物研究所會收購突變作物，也可以擺在島上當裝飾。')), p(L('賣給研究所的突變作物會記在溫室裡蔬果研究所的「圖鑑」，寫著重量、最高的收購價和種植者，還有每個人佔有幾種的排名。雪地上的寒帶作物研究所可以進去參觀，裡面是一條長廊，同一種作物放在同一區，每一種突變展出收購價最高的那一顆，走近就會顯示名稱和種植者。走到最裡面，可以看到最高價的前三名。')),
     el('h2', { textContent: L('營火') }), p(L('在「合成」做一座營火，擺在島上。點營火可以烤魚、做派，也能調配肥料和突變生長劑。料理吃了有幫助，也能拿去食物店賣；肥料一份可以用在一整塊田。')),
     el('h2', { textContent: L('成就') }), p(L('成就在右上角的齒輪「設定」裡。種田、突變、釣魚和島上生活都有目標，達到目標就能領獎勵。作物和魚類圖鑑也在裡面。有獎勵可以領的時候，右上角的齒輪「設定」會有紅點。')),
-    el('h2', { textContent: L('採集和合成') }), p(L('點樹、石頭、沙灘上的沙堆和有橘色亮點的礦石，可以採到木頭、石頭、沙和金屬。砍樹要 3 秒，敲石頭和挖礦要 5 秒，圓圈跑滿就完成，中途走開會停下來。採過的地方，過一陣子會長回來。')), p(L('「合成」的擺設裡有羅馬柱、圖騰柱和東洋風三種作物展示台。擺在島上後點一下，就能放上 1 顆作物，家人走近也看得到名字和是誰種的。')), p(L('按「合成」做工具、玻璃、灑水器和擺設。先做石斧和十字鎬，採得比較快；有十字鎬才能採金屬。')), p(L('工具有耐久度：石斧、十字鎬和鏟子可以用 40 次，釣竿可以釣 30 條魚，用完就壞掉，要重新合成。在背包和合成裡，工具圖片下面的長條就是剩下的耐久度。沒有工具時，還是能空手採木頭、石頭和沙，只是比較少。')), p(L('雪地高原可以採冰晶，沙漠裡有少少幾處藍寶石礦。藍寶石要用十字鎬挖，一次 1 顆，要 8 秒，挖過以後 12 小時才會長回來。突變道具、部分肥料、房子的裝飾和家具會用到。')),
+    el('h2', { textContent: L('採集和合成') }), p(L('點樹、石頭、沙灘上的沙堆和有橘色亮點的礦石，可以採到木頭、石頭、沙和金屬。砍樹要 3 秒，敲石頭和挖礦要 5 秒，圓圈跑滿就完成，中途走開會停下來。採過的地方，過一陣子會長回來。')), p(L('「合成」的擺設裡有羅馬柱、圖騰柱和東洋風三種作物展示台。擺在島上後點一下，就能放上 1 顆作物，家人走近也看得到名字和是誰種的。')), p(L('按「合成」做工具、玻璃、灑水器和擺設。先做石斧和十字鎬，採得比較快；有十字鎬才能採金屬。')), p(L('工具有耐久度：石斧、十字鎬和鏟子可以用 40 次，釣竿可以釣 30 條魚，高級釣竿 60 條，超級釣竿 120 條，用完就壞掉，要重新合成。在背包和合成裡，工具圖片下面的長條就是剩下的耐久度。沒有工具時，還是能空手採木頭、石頭和沙，只是比較少。')), p(L('雪地高原可以採冰晶，沙漠裡有少少幾處藍寶石礦。藍寶石要用十字鎬挖，一次 1 顆，要 8 秒，挖過以後 12 小時才會長回來。突變道具、部分肥料、房子的裝飾和家具會用到。')),
     el('h2', { textContent: L('村民的故事') }), p(L('村民每天會依時間到島上不同的地方做事，打開地圖可以找到他們。頭上有書本，就是有故事想說。每位每天說一段，聽完七個人的故事，就能一起修好西邊的燈塔。')),
     p(L('有故事的七位村民每隔幾分鐘就會換一件事做：釣魚、種田、收集資源、看海、坐在椅子上發呆，或在島上散步。你也可以拜託他們，每位每天一次，半小時後會帶東西回來。')),
-    el('h2', { textContent: L('商店') }), p(L('點商店可以選買入、賣出或聊天。每間店的櫥窗裡都有一位店員，聊天時可以聽故事，也有每天一個的任務。')), p(L('農場中間的園藝店賣種子和樹苗，也收購一般作物。每 5 分鐘補貨一次，越稀有的種子越少出現，數量也越少。往東走是食物店，賣吃了有幫助的食物，也收購雞蛋、牛奶和魚。再旁邊是材料店，可以買賣木頭、羊毛等材料。')),
+    el('h2', { textContent: L('商店') }), p(L('吃了食物，畫面左邊會出現小圖示和剩下的時間（時:分），點圖示可以看是什麼效果。')), p(L('點商店可以選買入、賣出或聊天。每間店的櫥窗裡都有一位店員，聊天時可以聽故事，也有每天一個的任務。')), p(L('農場中間的園藝店賣種子和樹苗，也收購一般作物。每 5 分鐘補貨一次，越稀有的種子越少出現，數量也越少。往東走是食物店，賣吃了有幫助的食物，也收購雞蛋、牛奶和魚。再旁邊是材料店，可以買賣木頭、羊毛等材料。')),
     el('h2', { textContent: L('牧場') }), p(L('小鎮北邊是雞舍，西南邊是乳牛牧場，東邊是綿羊牧場。母雞偶爾會掉雞蛋，乳牛會掉牛奶，綿羊會掉羊毛，走過去就會撿起來。掉在地上約 10 分鐘就會消失，快消失時會閃爍。急著用的時候，食物店也有賣雞蛋和牛奶。')),
     el('h2', { textContent: L('花盆和突變道具') }), p(L('在「合成」做「培育花盆」，草地、沙灘、沙漠和雪地都能放，每人最多 12 個，每個種 1 株。放在水邊容易變形和變成彩虹，放在沙漠容易變成烈焰和金，放在雪地容易變成寒冰和銀。')), p(L('澆過水後點花盆裡的作物，可以搬到別的地方，或帶在身上再從背包放下。田裡還在長的作物，也能挖進花盆帶走。帶在身上時會繼續長，但不會突變。')), p(L('突變道具要放在作物旁邊，只對周圍 1 格有效，例如冰晶座帶來寒冰，避雷針會把雷引過來。放在農田邊時，只有靠近的那幾株有效。做道具要付島幣，還要稀有的作物和難釣的魚。')),
     el('h2', { textContent: L('配種和組合') }), p(L('兩株同一種作物種在隔壁，而且都成熟、突變不一樣時，採收其中一株，有 15% 機率掉「混合種子」，同時帶有兩邊的突變。旁邊有蜜蜂箱，機率變成 2 倍。兩個花盆緊靠在一起也能配種，花盆和隔壁田裡的作物也可以。相鄰的果樹也行。')), p(L('同時有特別的幾種突變，會變成「組合」，有專屬的名字和外觀，價格也更高。湊出來的組合會記在成就的「組合」裡。')),
-    el('h2', { textContent: L('釣魚') }), p(L('2 個羊毛可以合成 1 條繩子，再用 2 條繩子和 10 個木頭合成釣竿。走到水邊點一下水面就會拋竿，看到「！」時再點一下畫面。「！」停留的時間每次不一樣，看到就要快點拉。西邊長堤上的阿海可以教你，還會借你竿子練習。海裡和河裡的魚不一樣，有些晚上才有。')), p(L('一共有 35 種漁獲。海裡有礁岩、漩渦、海草、沈船和沙漠外海的海底遺跡，那裡除了常見的魚，還有別處沒有的魚，但是不容易釣到。地圖上看得到位置，「成就」的「魚類」會寫每種魚在哪裡。東南邊的漁港有漁市場，收購漁獲的價錢比食物店多兩成，每天還有一種收兩倍。')), p(L`每次釣魚都有機會釣到特別的魚：巨大（${LIFE.GRADE.big.odds * 100}%，價格 ${LIFE.GRADE.big.x} 倍）、黃金（${LIFE.GRADE.gold.odds * 100}%，${LIFE.GRADE.gold.x} 倍）和聖光（${LIFE.GRADE.holy.odds * 100}%，${LIFE.GRADE.holy.x} 倍）。這些可以疊加，例如巨大黃金鮪魚，價格是倍率相乘。`), p(L('在營火旁邊，有些漁獲可以做成特別的肥料：河豚讓作物變大，獅子魚帶來烈焰，電鰻帶來金和銀，安康魚帶來聖光。焗烤龍蝦、海鮮燉飯等料理，吃了之後作物比較容易突變。')),
+    el('h2', { textContent: L('釣魚') }), p(L('2 個羊毛可以合成 1 條繩子，再用 2 條繩子和 10 個木頭合成釣竿。走到水邊點一下水面就會拋竿，看到「！」時再點一下畫面。「！」停留的時間每次不一樣，看到就要快點拉。西邊長堤上的阿海可以教你，還會借你竿子練習。海裡和河裡的魚不一樣，有些晚上才有。')), p(L('「合成」裡還有高級釣竿和超級釣竿，可以用比較久。超級釣竿釣到稀有魚（75 島幣以上）的機率是 3 倍。身上有好幾支時，會先用最好的那一支。')), p(L('一共有 35 種漁獲。海裡有礁岩、漩渦、海草、沈船和沙漠外海的海底遺跡，那裡除了常見的魚，還有別處沒有的魚，但是不容易釣到。地圖上看得到位置，「成就」的「魚類」會寫每種魚在哪裡。東南邊的漁港有漁市場，收購漁獲的價錢比食物店多兩成，每天還有一種收兩倍。')), p(L`每次釣魚都有機會釣到特別的魚：巨大（${LIFE.GRADE.big.odds * 100}%，價格 ${LIFE.GRADE.big.x} 倍）、黃金（${LIFE.GRADE.gold.odds * 100}%，${LIFE.GRADE.gold.x} 倍）和聖光（${LIFE.GRADE.holy.odds * 100}%，${LIFE.GRADE.holy.x} 倍）。這些可以疊加，例如巨大黃金鮪魚，價格是倍率相乘。`), p(L('在營火旁邊，有些漁獲可以做成特別的肥料：河豚讓作物變大，獅子魚帶來烈焰，電鰻帶來金和銀，安康魚帶來聖光。焗烤龍蝦、海鮮燉飯等料理，吃了之後作物比較容易突變。')),
     el('h2', { textContent: L('佈置小屋') }), p(L('走到自己的門口，點一下房子就會進屋。按「佈置」可以買家具、換地板和壁紙。買好的家具直接拖到喜歡的位置，也能轉向或收起來。椅子可以坐，床可以躺，爐台可以做料理，魚缸可以養釣到的魚。桌上和櫃子上可以放檯燈、花瓶和作物。「燈和擺飾」裡有三種作物展示台，點一下就能放作物。走到門口就會出去。')), p(L('點家人的房子可以進去參觀，他們不在線上也可以。不想讓人進來，就在「佈置」裡鎖門。')), p(L('要換外面的樣子，先進到家裡按「佈置」，再切換到「房子外觀」。房子有大、中、小三種，房間也會跟著變大。屋頂、樓層、門窗、牆飾和院子裡的東西都可以買，要付島幣和材料，買好後用手指或滑鼠拖到喜歡的位置，也能換顏色、換前後順序或收起來。收成的作物也能擺在房子上。')),
     el('h2', { textContent: L('擺攤') }), p(L('在「合成」做一個攤位，從背包點「使用」擺在島上，每人限 1 攤。點自己的攤位可以上架 6 份東西，自己訂價錢。家人點你的攤位就能買，你不在線上也會繼續賣。村民不會買攤位的東西。')),
     el('h2', { textContent: L('椅子和城堡') }), p(L('點島上的長椅就能坐下，走動就會站起來。東邊有一座城堡，可以走進大廳，王座也能坐。廚師胡椒每天會用好價錢收一樣東西，榮譽牆上看得到全家的成就。')), p(L`名字和裝扮只有第一次免費，可以選基礎的。之後要換基礎的裝扮，到城堡大廳找管家阿福，改一樣 ${BASE}$，一次最多 ${BASE_MAX}$。改名字也找阿福，每次 ${RENAME}$。特別的裝扮找裁縫彩線，要付島幣和突變作物，例如貓耳朵要貓耳作物。做好的可以一直換回來，每次 ${WEAR_FEE}$。`),
@@ -2447,7 +2455,7 @@ function tap(cx, cy) {
   if (animal) return toast(animal.k.say); if (nocturnal) { SFX.play(nocturnal.sound, .8, 'nature'); return toast(nocturnal.say); }
   const t = targets().find(({ hit: h }) => x >= h[0] && y >= h[1] && x <= h[2] && y <= h[3]);
   if (me.work) { const o = me.work.o; if (t && (me.work.field ? t.plot && t.plot[0] === me.work.field : t.x === o.x && Math.abs(t.y - o.y) < 1.1)) return; me.work = null; } // 再點同一個不會重來
-  if (t) go(t); else if (isWater(x, y)) { if (S.tools.rod && castPoint(x, y) && Math.hypot(x - me.x, y - me.y) < 5) cast(x, y); else { me.path = pathTo(me, x, y); me.then = { x, y, act: () => cast(x, y) }; } } else { me.then = null; me.path = pathTo(me, x, y); }
+  if (t) go(t); else if (isWater(x, y)) { if (bestRod() && castPoint(x, y) && Math.hypot(x - me.x, y - me.y) < 5) cast(x, y); else { me.path = pathTo(me, x, y); me.then = { x, y, act: () => cast(x, y) }; } } else { me.then = null; me.path = pathTo(me, x, y); }
 }
 // 滑鼠按下就走；手指要放開才算，這樣兩指縮放時不會亂走
 const fingers = new Map(); let pinch = 0;
@@ -2494,7 +2502,7 @@ function showAction() { // 按鈕上的字跟著身邊的東西變
   aim = sheet.open || build || me.fish || me.work || me.sit ? null : nearest();
   if (hold && aim && aim.plot && aim.plot[2] && !me.then) { const [f, i] = aim.plot, p = f.plots[i]; if (p && ripe(p, f.wet) && S.special.length + oddOnes(p).length <= MAX_SPECIAL) { harvest(f, i); aim = null; } }
   if (!document.body.classList.contains('touch') || sheet.open || build) return;
-  const bite = me.fish && performance.now() > me.fish.bite, t = aim, text = me.fish ? (bite ? L('拉！') : L('等魚上鉤')) : me.work ? (me.work.done ? L('澆水中') : L('採集中')) : t && !t.rest ? t.verb : !t && !me.sit && S.tools.rod && ahead() ? L('釣魚') : '';
+  const bite = me.fish && performance.now() > me.fish.bite, t = aim, text = me.fish ? (bite ? L('拉！') : L('等魚上鉤')) : me.work ? (me.work.done ? L('澆水中') : L('採集中')) : t && !t.rest ? t.verb : !t && !me.sit && bestRod() && ahead() ? L('釣魚') : '';
   actBtn.textContent = text || L('動作'); actBtn.disabled = !text || !!me.work || (!!me.fish && !bite); actBtn.classList.toggle('bite', !!bite);
 }
 setInterval(showAction, 120);
