@@ -1524,7 +1524,7 @@ const WORDS = {
   "超級釣竿": "Super rod",
   "可以用的次數是釣竿的 2 倍": "Lasts 2 times as long as the fishing rod",
   "可以用的次數是釣竿的 4 倍，釣到稀有魚的機率變 3 倍": "Lasts 4 times as long as the fishing rod, and rare fish are 3 times as likely",
-  "「合成」裡還有高級釣竿和超級釣竿，可以用比較久。超級釣竿釣到稀有魚（75 島幣以上）的機率是 3 倍。做超級釣竿要交出 1 顆有轟雷的作物，背包裡有好幾顆時，會先用最便宜的。身上有好幾支時，會先用最好的那一支。": "“Craft” also has a fine rod and a super rod, which last longer. With the super rod, rare fish (75 coins or more) are 3 times as likely. Making one takes 1 crop with Thunder, and if you have several, the cheapest is used. If you have several rods, the best one is used first.",
+  "「合成」裡還有高級釣竿和超級釣竿，可以用比較久。超級釣竿釣到稀有魚（75 島幣以上）的機率是 3 倍。做超級釣竿要交出 1 顆金色的突變作物，背包裡有好幾顆時，會先用最便宜的。身上有好幾支時，會先用最好的那一支。": "“Craft” also has a fine rod and a super rod, which last longer. With the super rod, rare fish (75 coins or more) are 3 times as likely. Making one takes 1 golden mutated crop, and if you have several, the cheapest is used. If you have several rods, the best one is used first.",
   "吃了食物，畫面左邊會出現小圖示和剩下的時間（時:分），點圖示可以看是什麼效果。": "When you eat food, small icons with the time left (hours:minutes) appear on the left of the screen. Tap one to see what it does.",
   "食物的效果": "Food effects",
   "。會用掉{0}": ". Will use {0}",
