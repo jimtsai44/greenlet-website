@@ -123,9 +123,9 @@ const fruitTree = (size, fruit, kind = fruit) => memo(`ft${size}${fruit || ''}${
   const r = [4, 8, 12, 15][size], h = [8, 12, 15, 17][size], y = 50 - h;
   if (size) trunk(22, y, h, size + 3); else R(21, y, 2, h, BARK[1]);
   foliage(size < 2 ? [[22, y - r * .4, r, r]] : [[22 - r * .6, y - r * .3, r * .75, r * .7], [22 + r * .6, y - r * .3, r * .75, r * .7], [22, y - r * .95, r, r * .9]], LIME, 60 + size);
-  if (fruit) for (const [x, dy] of [[11, -2], [32, -3], [22, -20], [21, -5], [14, -13], [30, -14]]) { blob(x, y + dy + 1, 3, 3, '#1d5a2c'); ball(x, y + dy, 2.4, 2.4, FRUIT[fruit]); }
+  if (fruit) for (const [x, dy] of [[11, -2], [32, -3], [22, -20], [21, -5], [14, -13], [30, -14]]) { blob(x, y + dy + 1, 3, 3, '#1d5a2c'); if (fruit === 'durian') { HEADS.durian(x, y + dy, 3.4); continue; } ball(x, y + dy, 2.4, 2.4, FRUIT[fruit]); }
 }, '#0a2f2a'));
-const FRUIT = { apple: ['#7d1626', '#b92430', '#e2433b', '#ff8a6b'], orange: ['#a8481a', '#dd701f', '#f7992f', '#ffcf6b'], peach: ['#b54c56', '#e87d6c', '#ffae88', '#ffdcb0'], banana: ['#a8781a', '#dcae2a', '#fbdc48', '#fff6a8'], kiwifruit: ['#4a3420', '#75573a', '#9c7a50', '#c8a878'] };
+const FRUIT = { apple: ['#7d1626', '#b92430', '#e2433b', '#ff8a6b'], orange: ['#a8481a', '#dd701f', '#f7992f', '#ffcf6b'], peach: ['#b54c56', '#e87d6c', '#ffae88', '#ffdcb0'], banana: ['#a8781a', '#dcae2a', '#fbdc48', '#fff6a8'], kiwifruit: ['#4a3420', '#75573a', '#9c7a50', '#c8a878'], durian: ['#4a5218', '#7c8a26', '#aebc44', '#e4ec92'] };
 
 /* ---------- 作物 ---------- */
 const RED = ['#7d1626', '#bb2331', '#e63f3c', '#ff9a7a'], ORANGE = ['#96401a', '#cf641e', '#f08c2c', '#ffc05a'], WHITE = ['#a79aa0', '#d8cfcb', '#f6f1e6', '#ffffff'], YELLOW = ['#a8681a', '#dba02a', '#f6cc3f', '#fff08a'], HEAD = ['#2f7d2f', '#5dac38', '#8fd04a', '#c9ef7c'];
@@ -141,7 +141,27 @@ const HOT = ['#8a1418', '#c8241f', '#f0402c', '#ff9a6a'], SPEAR = ['#3f6a34', '#
 function cactusBall(x, y, a, b, bloomed) { ball(x, y, a, b, CACTUS); for (let i = -2; i < 3; i++) for (let j = 0; j < b * 2 - 2; j++) { const v = y - b + 1 + j, u = x + i * a * .4 * Math.sqrt(Math.max(0, 1 - ((v - y) / b) ** 2)); if (j % 2) R(u, v, 1, 1, '#ffe88a'); else R(u, v, 1, 1, CACTUS[0]); } if (bloomed) { R(x - 2, y - b - 1, 5, 2, '#ffd34d'); R(x - 1, y - b - 2, 1, 1, '#fff08a'); R(x + 1, y - b - 2, 1, 1, '#fff08a'); } }
 function rose(x, y, r) { ball(x, y, r, r * .92, RED); for (let i = 0; i < 16; i++) { const a = i * .62, q = r * .8 * (1 - i / 17); R(x + Math.cos(a) * q, y + Math.sin(a) * q, 1, 1, i % 3 ? '#8a1428' : '#ff9a9c'); } }
 function glowCap(x, y, r, foot) { R(x - 1, y, 2, foot - y, '#c8f8e4'); R(x, y, 1, foot - y, '#7ad8b8'); ball(x, y, r, r * .8, LUMEN); R(x - r + 1, y + 1, r * 2 - 1, 1, LUMEN[1]); R(x - 1, y - r * .5, 1, 1, '#ffffff'); if (r > 2.8) R(x + 1, y - 1, 1, 1, '#ffffff'); }
+/* 稜彩和超凡的作物：HEADS 畫花或果實，r 是半徑，圖示和田裡共用 */
+const RARE = {
+  anthurium: ['#8a1024', '#c81e38', '#f0405a', '#ffa0ac'], datura: ['#6a4a9a', '#a888d0', '#e0d0f4', '#ffffff'], truffle: ['#2a1c18', '#4a342a', '#6e5240', '#a88a6c'], saffron: ['#4a2488', '#7a48c4', '#a87ce8', '#dcc4ff'],
+  phoenix: ['#a81c10', '#e8501c', '#ff9a2c', '#fff08a'], moonorchid: ['#4a68a8', '#86a8dc', '#c4dcf8', '#ffffff'], dragonfruit: ['#0c4a44', '#16806c', '#34b890', '#ffe07a'], dreamlotus: ['#a0408c', '#dc78bc', '#f8b4dc', '#ffeefa'], mermaidtear: ['#10588c', '#2494c4', '#6cd4ec', '#eafcff'], durian: FRUIT.durian,
+};
+const fill2 = (cx, cy, r, pal, inside) => { for (let y = -Math.ceil(r); y <= r; y++) for (let x = -Math.ceil(r); x <= r; x++) { const u = x / r, v = y / r; if (!inside(u, v)) continue; const l = -u * .5 - v * .6; R(cx + x, cy + y, 1, 1, pal[l > .5 ? 3 : l > -.1 ? 2 : l > -.6 ? 1 : 0]); } };
+const petals = (cx, cy, r, n, w, pal, turn = 0) => { for (let i = 0; i < n; i++) { const a = turn + i * Math.PI * 2 / n; for (let d = 1; d <= r; d += .5) { const t = d / r, h = w * Math.sin(Math.PI * Math.min(1, t * .85 + .1)); for (let q = -h; q <= h; q += .5) R(Math.round(cx + Math.sin(a) * d + Math.cos(a) * q), Math.round(cy - Math.cos(a) * d + Math.sin(a) * q), 1, 1, pal[t > .8 ? 3 : Math.abs(q) > h - .8 ? 1 : 2]); } } };
+const HEADS = {
+  anthurium(x, y, r) { const p = RARE.anthurium; fill2(x, y, r, p, (u, v) => { const a = u * 1.15, b = -v * 1.1 + .1; return (a * a + b * b - 1) ** 3 - a * a * b ** 3 < 0; }); line(x, y + r * .2, x + r * .35, y - r * .7, '#dba02a', 2); R(x + r * .35, y - r * .8, 1, 1, '#fff08a'); },
+  datura(x, y, r) { const p = RARE.datura; for (let i = 0; i <= r * 2; i++) { const t = i / (r * 2), w = t < .55 ? r * (.14 + t * .3) : r * (.3 + (t - .55) * 1.6); for (let q = -w; q <= w; q++) R(x + q, y - r + i, 1, 1, p[q < -w * .4 ? 3 : q > w * .5 ? 1 : 2]); } for (let i = -r; i <= r; i += Math.max(2, r / 2)) R(x + i, y + r, 1, 1, p[0]); R(x - 1, y - r, 2, Math.max(1, r * .4), GREEN[2]); },
+  truffle(x, y, r) { const p = RARE.truffle; ball(x, y, r, r * .85, p); for (let i = 0; i < r * 3; i++) R(x + (hash(i, 3, 41) - .5) * r * 1.7, y + (hash(i, 5, 41) - .5) * r * 1.3, 1, 1, p[i % 2 ? 0 : 3]); if (r > 4) { blob(x + 2, y + 1, r * .5, r * .45, '#d8c0a0'); for (let i = 0; i < 5; i++) R(x + i, y - 1 + i * 7 % 4, 1, 1, '#6e5240'); } },
+  saffron(x, y, r) { petals(x, y, r, 6, r * .32, RARE.saffron); for (const [a, b] of [[-1, -1], [0, -1.4], [1, -1]]) line(x, y, x + a * r * .4, y + b * r * .4, '#f0402c'); R(x, y, 1, 1, '#ffd34d'); },
+  phoenix(x, y, r) { const p = RARE.phoenix; for (let i = -2; i <= 2; i++) { const a = i * .5, l = r * (i ? 1.7 - Math.abs(i) * .25 : 1.9); for (let d = 0; d <= l; d += .5) { const w = r * .3 * Math.sin(Math.PI * Math.min(1, d / l * .9 + .1)); for (let q = -w; q <= w; q += .5) R(Math.round(x + Math.sin(a) * d + Math.cos(a) * q), Math.round(y + r * .8 - Math.cos(a) * d + Math.sin(a) * q), 1, 1, p[d > l * .8 ? 3 : d > l * .45 ? 2 : 1]); } } ball(x, y + r * .7, r * .3, r * .3, ['#a8641a', '#ffd34d', '#fff8d0']); },
+  moonorchid(x, y, r) { petals(x, y, r, 5, r * .38, RARE.moonorchid); fill2(x, y, r * .42, ['#c89a2a', '#f0cc50', '#ffe98a', '#ffffff'], (u, v) => Math.hypot(u, v) < 1.02 && Math.hypot(u - .5, v + .2) > .7); },
+  dragonfruit(x, y, r) { const p = RARE.dragonfruit; ball(x, y, r * .82, r, p); for (let j = -Math.floor(r) + 1; j < r; j += 2) for (let i = -Math.floor(r); i < r; i += 3) { const a = i + (j & 2 ? 1 : 0); if (Math.hypot(a / (r * .82), j / r) < .85) { R(x + a, y + j, 1, 1, '#ffe07a'); R(x + a + 1, y + j + 1, 1, 1, p[0]); } } R(x - 1, y - r - 1, 1, 2, '#e8502c'); R(x + 1, y - r - 1, 1, 2, '#ff9a2c'); },
+  dreamlotus(x, y, r) { const p = RARE.dreamlotus; petals(x, y + r * .25, r, 7, r * .28, [p[0], p[0], p[1], p[2]], .2); petals(x, y + r * .15, r * .72, 6, r * .26, p); ball(x, y + r * .15, r * .24, r * .24, ['#dba02a', '#ffe07a', '#fffbe0']); },
+  mermaidtear(x, y, r) { fill2(x, y, r, RARE.mermaidtear, (u, v) => v > .1 ? Math.hypot(u, (v - .1) * 1.1) < .85 : Math.abs(u) < .85 * (1 - (.1 - v) / 1.1) ** .8); R(x - r * .35, y, Math.max(1, r * .25), Math.max(1, r * .4), '#ffffff'); if (r > 4) ball(x + 1, y + 2, 1.6, 1.6, ['#d8b8d8', '#fff0fa', '#ffffff']); },
+  durian(x, y, r) { const p = RARE.durian; ball(x, y, r, r * .95, p); for (let j = -Math.floor(r); j <= r; j += 2) for (let i = -Math.floor(r); i <= r; i += 2) { const a = i + (j & 2 ? 1 : 0), d = Math.hypot(a, j) / r; if (d < 1) { R(x + a, y + j, 1, 1, p[3]); R(x + a, y + j + 1, 1, 1, p[0]); } else if (d < 1.25) R(x + a, y + j, 1, 1, p[1]); } R(x, y - r - 2, 2, 3, BARK[1]); },
+};
 const produce = kind => memo('p' + kind, () => sprite(16, 16, () => {
+  if (RARE[kind]) { if (['anthurium', 'saffron', 'moonorchid', 'phoenix'].includes(kind)) { line(8, 11, 8, 15, GREEN[2]); } return HEADS[kind](8, kind === 'phoenix' ? 7 : 8, kind === 'phoenix' ? 5.4 : 6.4); }
   const top = y => fan(8, y, 4, 4);
   ({
     radish() { top(6); ball(8, 9, 3.6, 3.6, WHITE); R(8, 13, 1, 2, WHITE[1]); },
@@ -177,6 +197,13 @@ const crop = (kind, stage) => memo(`c${kind}${stage}`, () => sprite(16, 28, () =
   if (stage === 0) { for (const [x, y] of [[4, 19], [10, 18], [7, 23], [12, 23]]) { R(x, y, 2, 1, '#f3e3ad'); R(x, y + 1, 2, 1, '#4b2a1c'); } return; }
   if (stage === 1) { fan(8, 23, 2, 5, LIME); R(8, 20, 1, 4, LIME[2]); return; }
   const big = stage > 2, ripe = stage === 4;
+  if (RARE[kind]) { // 稜彩和超凡：葉子、花苞，成熟時開三朵
+    const p = RARE[kind], low = kind === 'truffle' || kind === 'dreamlotus', leaf = kind === 'moonorchid' || kind === 'mermaidtear' ? ['#0c4a4a', '#1a7a70', '#38a890', '#7adcc0', '#c0fff0'] : kind === 'phoenix' ? ['#5a2a18', '#7a4a20', '#a87a2c', '#d8b050', '#fff0a0'] : GREEN, at = low ? [[4, 20], [12, 19], [8, 13]] : [[4, 15], [12, 13], [8, 6]];
+    if (!low) for (const [x, y] of big ? at : [[8, 14]]) line(8, 24, x, y, leaf[1], big ? 1 : 2);
+    if (kind === 'dreamlotus') { blob(8, 22, 8, 2.4, '#2c8a9c'); blob(8, 21, big ? 7 : 5, 2, leaf[2]); } else fan(8, 24, big ? 6 : 4, big ? 8 : 6, leaf);
+    if (ripe) for (const [x, y] of at) HEADS[kind](x, y, 3.4); else if (big) for (const [x, y] of at) ball(x, y, 1.6, 2, p);
+    return;
+  }
   if (kind === 'radish' || kind === 'carrot') {
     if (ripe) ball(8, 22, 3.4, 3, kind === 'radish' ? WHITE : ORANGE);
     fan(8, ripe ? 20 : 23, big ? 7 : 5, big ? 11 : 7, kind === 'radish' ? GREEN : LIME);
@@ -596,5 +623,5 @@ function ground(X, Y, N, { type, water, coast, bridges, snow = () => -1 }) {
   });
 }
 const shadowOf = (rx, ry) => memo(`sh${rx}${ry}`, () => sprite(rx * 2 + 3, ry * 2 + 3, () => shade(rx + 1, ry + 1, rx, ry)));
-return { hash, noise, tools: { sprite, flip, R, blob, ball, line, planks, roof, shingle, pane, foliage, tone, BARK, PLANK, GREEN, LIME }, palm, tree, fruitTree, produce, crop, soil, plotBase, barn, foodShop, matShop, fishShop, shed, coop, castle, sitting, greenhouse, silo, stall, props, LOOK, person, beast, bust, tent, fire, ground, shadowOf, SHIRTS, HAIRS, SKINS };
+return { RARE, hash, noise, tools: { sprite, flip, R, blob, ball, line, planks, roof, shingle, pane, foliage, tone, BARK, PLANK, GREEN, LIME }, palm, tree, fruitTree, produce, crop, soil, plotBase, barn, foodShop, matShop, fishShop, shed, coop, castle, sitting, greenhouse, silo, stall, props, LOOK, person, beast, bust, tent, fire, ground, shadowOf, SHIRTS, HAIRS, SKINS };
 })();

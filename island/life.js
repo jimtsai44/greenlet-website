@@ -242,7 +242,7 @@ const PICS = {
   chair: sprite(16, 24, () => { R(3, 2, 10, 3, PLANK[2]); R(3, 2, 10, 1, PLANK[3]); R(3, 7, 10, 2, PLANK[2]); R(3, 2, 2, 20, PLANK[1]); R(11, 2, 2, 20, PLANK[0]); R(2, 12, 12, 4, PLANK[2]); R(2, 12, 12, 1, PLANK[3]); R(2, 15, 12, 1, PLANK[0]); }, INK),
   coins: sprite(16, 16, () => { ball(8, 8, 6, 6, ['#a8641a', '#dba02a', '#f8cf45', '#fff4b0']); R(7, 5, 2, 6, '#a8641a'); }, INK),
 };
-const SEEDS = { blueberry: '#5a78cf', watermelon: '#2f8a3a', bamboo: '#96cf55', mushroom: '#a9b4ee', grape: '#9a55c0', sunflower: '#ffc928', beanstalk: '#1f9a5a', starflower: '#7a8cf0', radish: '#e63f3c', lettuce: '#57b53a', carrot: '#f08c2c', strawberry: '#bb2331', tomato: '#dc4a36', corn: '#f8cf45', pumpkin: '#cf641e', apple: '#b92430', orange: '#f7992f', peach: '#ffae88', pepper: '#f0402c', asparagus: '#93c862', goldcactus: '#ffd34d', pearcactus: '#e8508c', redrose: '#a81c34', glowshroom: '#5cf0b8', banana: '#fbdc48', kiwifruit: '#9c7a50' };
+const SEEDS = { blueberry: '#5a78cf', watermelon: '#2f8a3a', bamboo: '#96cf55', mushroom: '#a9b4ee', grape: '#9a55c0', sunflower: '#ffc928', beanstalk: '#1f9a5a', starflower: '#7a8cf0', radish: '#e63f3c', lettuce: '#57b53a', carrot: '#f08c2c', strawberry: '#bb2331', tomato: '#dc4a36', corn: '#f8cf45', pumpkin: '#cf641e', apple: '#b92430', orange: '#f7992f', peach: '#ffae88', pepper: '#f0402c', asparagus: '#93c862', goldcactus: '#ffd34d', pearcactus: '#e8508c', redrose: '#a81c34', glowshroom: '#5cf0b8', banana: '#fbdc48', kiwifruit: '#9c7a50', ...Object.fromEntries(Object.entries(ART.RARE).map(([k, p]) => [k, p[2]])) };
 Object.entries(SEEDS).forEach(([k, col]) => { PICS['seed_' + k] = bag(col); });
 // 工作時拿的東西
 const ACTS = {

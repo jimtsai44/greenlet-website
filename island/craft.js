@@ -32,6 +32,7 @@ const RECIPES = {
   } },
   charm: { label: L('花盆和突變道具'), items: { // 突變道具只影響周圍 1 格，效果在 garden.js 的 FACTORS。coins 是製作時另外要付的島幣
     pot:       { name: L('培育花盆'), cost: { sand: 12, stone: 8, wood: 6 }, max: 12, note: L('可以種 1 株作物，草地、沙灘、沙漠和雪地都能放。也能把田裡的作物挖進來，帶到別的地形') },
+    twinpot:   { name: L('配種盆栽'), cost: {}, w: 2, max: 4, shop: 30000, note: L('可以種 2 株。兩株是一樣的突變作物時，突變種子機率 3 倍') },
     prism:     { name: L('彩虹稜鏡'), coins: 20000, cost: { glass: 12, ingot: 6, nautilus: 2, oarfish: 1, glowshroom: 1, icecrystal: 6, sapphire: 3 }, charm: true, note: L('周圍 1 格的作物容易變成彩虹，也容易變色') },
     icebox:    { name: L('冰晶座'), coins: 4000, cost: { stone: 40, glass: 8, squid: 3, kingcrab: 1, watermelon: 1, icecrystal: 10 }, charm: true, note: L('周圍 1 格的作物容易變成寒冰') },
     brazier:   { name: L('小火盆'), coins: 4000, cost: { stone: 40, ingot: 4, lionfish: 2, sunfish: 1, goldcactus: 1 }, charm: true, light: 1.5, note: L('周圍 1 格的作物容易變成烈焰') },
@@ -79,6 +80,11 @@ const BREW = {
   volt:  { name: L('雷電肥料'), cost: { eleceel: 1, metal: 2, sand: 2 }, note: L('電鰻的電力像打雷，容易變成銀、金，偶爾變成聖光') },
   deep:  { name: L('深海燈油'), cost: { angler: 1, glass: 1, icecrystal: 1 }, note: L('安康魚的燈光，可能變成聖光或寒冰') },
   elder: { name: L('遠古生長劑'), cost: { coelacanth: 1, egg: 2, glass: 1, sapphire: 1 }, note: L('腔棘魚活了四億年的力量，所有突變的機率變成 6 倍，可以和肥料一起用'), tonic: 2 },
+  // 高級肥料：shop 是燈塔的賣價，不能自己調配
+  swift: { name: L('高級快長肥料'), cost: {}, shop: 4000, note: L('剩下的生長時間減少 60%，也很容易變大、變色') },
+  golden: { name: L('高級黃金肥料'), cost: {}, shop: 9000, note: L('很容易變成金或銀') },
+  prismatic: { name: L('高級彩虹肥料'), cost: {}, shop: 15000, note: L('容易變成彩虹，也很容易變色') },
+  sacred: { name: L('高級聖光肥料'), cost: {}, shop: 18000, note: L('容易變成聖光，偶爾變成彩虹') },
 };
 const EXTRA = { wool: { name: L('羊毛'), from: L('綿羊牧場') } }; // 不是用採的材料
 const ALL = { ...RES, ...EXTRA }; Object.assign(ALL, BREW); Object.values(RECIPES).forEach(g => Object.assign(ALL, g.items));
@@ -134,6 +140,7 @@ const PICS = {
   statue: sprite(24, 38, () => { R(3, 29, 18, 7, ROCK[1]); R(3, 29, 18, 1, ROCK[3]); ball(12, 21, 7, 8, ROCK); ball(12, 10, 6, 6, ROCK); R(6, 1, 3, 6, ROCK[2]); R(15, 1, 3, 6, ROCK[2]); R(9, 9, 2, 2, INK); R(14, 9, 2, 2, INK); R(11, 12, 3, 1, INK); }, INK),
 };
 Object.assign(PICS, {
+  twinpot: sprite(32, 14, () => { R(1, 1, 30, 4, '#8a6cc0'); R(1, 1, 30, 1, '#c8a8f0'); R(3, 2, 12, 2, '#5a3420'); R(17, 2, 12, 2, '#5a3420'); for (let y = 5; y < 13; y++) { const n = Math.floor((y - 5) / 3); R(2 + n, y, 28 - n * 2, 1, '#6a4aa0'); R(2 + n, y, 2, 1, '#a884dc'); R(28 - n, y, 2, 1, '#452c70'); } R(4, 9, 24, 1, '#ffd35c'); R(14, 7, 2, 2, '#ff8ab4'); R(17, 7, 2, 2, '#ff8ab4'); R(14, 8, 5, 2, '#ff8ab4'); R(15, 10, 3, 1, '#ff8ab4'); R(16, 11, 1, 1, '#ff8ab4'); }, INK),
   pot: sprite(16, 14, () => { R(1, 1, 14, 4, '#d9794a'); R(1, 1, 14, 1, '#f3a676'); R(3, 2, 10, 2, '#5a3420'); for (let y = 5; y < 13; y++) { const n = Math.floor((y - 5) / 3); R(2 + n, y, 12 - n * 2, 1, '#c4623a'); R(2 + n, y, 2, 1, '#e8935f'); R(12 - n, y, 2, 1, '#8f4226'); } R(5, 8, 6, 1, '#f3c08a'); }, INK),
   prism: sprite(20, 26, () => { R(4, 21, 12, 4, STEEL[1]); R(4, 21, 12, 1, STEEL[3]); for (let y = 2; y < 20; y++) { const w = (y - 1) * .45; R(10 - w, y, w * 2, 1, '#bfeaf6'); R(10 - w, y, w * .7, 1, '#f4fdff'); } ['#ef4f4f', '#f8a33a', '#f6e04a', '#5cc45a', '#4a90e0', '#9a5ad0'].forEach((col, i) => R(9, 11 + i, 2 + i * .8, 1, col)); }, INK),
   icebox: sprite(20, 26, () => { R(3, 20, 14, 5, ROCK[1]); R(3, 20, 14, 1, ROCK[3]); for (const [x, top, w] of [[8, 2, 5], [4, 9, 4], [13, 7, 4]]) { R(x, top + 2, w, 20 - top - 2, '#8fd6f2'); R(x + 1, top, w - 2, 2, '#c8f2ff'); R(x, top + 2, 1, 18 - top, '#ffffff'); R(x + w - 1, top + 3, 1, 17 - top, '#4a9fd0'); } }, INK),
@@ -151,6 +158,8 @@ Object.assign(PICS, {
   puff: sack('#c8a83c', () => { ball(9, 12, 3, 3, ['#a8741c', '#ffe89a', '#fff']); }), spiral: sack('#b06a3c', () => { R(6, 10, 6, 1, '#ffe8c8'); R(11, 10, 1, 5, '#ffe8c8'); R(7, 14, 5, 1, '#ffe8c8'); R(7, 12, 1, 3, '#ffe8c8'); R(7, 12, 3, 1, '#ffe8c8'); }),
   coral: sack('#2f9aa8', () => { R(8, 10, 1, 6, '#ff8fae'); R(6, 11, 1, 3, '#ff8fae'); R(11, 10, 1, 4, '#ffc27a'); R(6, 13, 6, 1, '#ff8fae'); }), spike: sack('#8f2430', () => { for (const x of [6, 8, 10]) { R(x, 10, 1, 6, '#ffb04a'); R(x, 10, 1, 2, '#fff0a0'); } }),
   volt: sack('#3a4a8a', () => { R(9, 9, 2, 3, '#ffe04f'); R(7, 11, 4, 2, '#ffe04f'); R(7, 13, 2, 3, '#ffe04f'); }), deep: sprite(16, 20, () => { ball(8, 13, 6, 6, ['#0c1f48', '#1c3f7a', '#2f68a8', '#8fd0ea']); R(6, 3, 4, 6, '#d8f0ff'); R(5, 1, 6, 3, '#a4622f'); ball(8, 13, 2, 2, ['#f7c62f', '#fff3a0']); }, INK),
+  swift: sack('#3a9a5c', () => { for (let i = 0; i < 2; i++) { line(6, 11 + i * 4, 9, 8 + i * 4, '#ffd35c', 2); line(9, 8 + i * 4, 12, 11 + i * 4, '#ffd35c', 2); } }), golden: sack('#d8a01c', () => { ball(9, 12, 3, 3, ['#a8641a', '#ffe27a', '#ffffff']); }),
+  prismatic: sack('#5a4a9a', () => { ['#ff5a5a', '#ffb03a', '#fff06a', '#6ae08a', '#6ab4ff'].forEach((q, i) => R(5, 8 + i * 1.6, 8, 2, q)); }), sacred: sack('#e0d8c0', () => { R(8, 8, 2, 8, '#e8b830'); R(5, 11, 8, 2, '#e8b830'); R(8, 11, 2, 2, '#ffffff'); }),
   elder: sprite(16, 20, () => { ball(8, 13, 6, 6, ['#1c4a3a', '#2f8a5c', '#6cc890', '#d8ffe4']); R(6, 3, 4, 6, '#d8f0ff'); R(5, 1, 6, 3, '#c98a12'); R(5, 12, 6, 1, '#fff3a0'); R(7, 10, 2, 5, '#fff3a0'); }, INK),
   tonic: sprite(16, 20, () => { ball(8, 13, 6, 6, ['#4a1f80', '#7d3fc0', '#b07aec', '#ecd4ff']); R(6, 3, 4, 6, '#d8f0ff'); R(5, 1, 6, 3, '#a4622f'); R(9, 12, 2, 2, '#fff'); R(6, 15, 1, 1, '#fff'); }, INK),
 });
@@ -165,7 +174,7 @@ const ACTS = {
   fix: sprite(16, 18, () => { line(4, 16, 9, 6, BARK[2], 2); R(5, 3, 9, 4, STEEL[1]); R(5, 3, 9, 1, STEEL[3]); }, INK),
   basket: sprite(18, 16, () => { R(2, 7, 14, 7, '#c98544'); for (let x = 2; x < 16; x += 3) R(x, 7, 1, 7, '#8a4f24'); ball(6, 6, 2.5, 2.5, ['#7d1626', '#b92430', '#e2433b', '#ff8a6b']); ball(11, 6, 2.5, 2.5, ['#6d3a10', '#a4622f', '#c98544', '#ffd067']); }, INK),
 };
-function tower(lit) { // 燈塔：還沒修好時只剩下半截
+function tower(lit, dark) { // 燈塔：還沒修好時只剩下半截。dark：建好了，還沒點燈
   return sprite(56, 118, () => {
     const top = lit ? 32 : 66;
     for (let y = top; y < 110; y++) {
@@ -176,12 +185,12 @@ function tower(lit) { // 燈塔：還沒修好時只剩下半截
         R(x, y, 1, 1, col[Math.min(2, k + (jag > 1 && x % 5 === 0 ? 1 : 0))]);
       }
     }
-    R(23, 92, 11, 18, '#5a2f1a'); R(24, 94, 9, 16, lit ? '#3c7fc4' : '#3b2a2a'); for (const y of lit ? [48, 72] : [84]) { R(25, y, 6, 8, INK); R(26, y + 1, 4, 6, lit ? '#ffe28a' : '#4a4456'); }
+    R(23, 92, 11, 18, '#5a2f1a'); R(24, 94, 9, 16, lit ? '#3c7fc4' : '#3b2a2a'); for (const y of lit ? [48, 72] : [84]) { R(25, y, 6, 8, INK); R(26, y + 1, 4, 6, lit && !dark ? '#ffe28a' : '#4a4456'); }
     R(8, 109, 40, 5, ROCK[1]); R(8, 109, 40, 1, ROCK[3]);
-    if (lit) { R(12, 29, 32, 4, STEEL[0]); R(12, 28, 32, 1, STEEL[2]); R(18, 13, 20, 15, '#ffe89a'); R(20, 15, 5, 11, '#fffde0'); for (const x of [18, 27, 37]) R(x, 13, 1, 15, STEEL[0]); for (let y = 3; y < 13; y++) R(28 - y - 1, y, y * 2 + 2, 1, y > 10 ? '#8f2a30' : '#d9483e'); R(27, 0, 2, 4, STEEL[0]); }
+    if (lit) { R(12, 29, 32, 4, STEEL[0]); R(12, 28, 32, 1, STEEL[2]); R(18, 13, 20, 15, dark ? '#5a6478' : '#ffe89a'); R(20, 15, 5, 11, dark ? '#8a98ac' : '#fffde0'); for (const x of [18, 27, 37]) R(x, 13, 1, 15, STEEL[0]); for (let y = 3; y < 13; y++) R(28 - y - 1, y, y * 2 + 2, 1, y > 10 ? '#8f2a30' : '#d9483e'); R(27, 0, 2, 4, STEEL[0]); }
     else for (const [x, y] of [[6, 111], [45, 108], [50, 113], [13, 114]]) ball(x, y, 4, 3, ROCK);
   }, INK);
 }
-const LIGHT = { off: tower(false), on: tower(true) };
+const LIGHT = { off: tower(false), on: tower(true), built: tower(true, true) };
 return { RES, EXTRA, BREW, RECIPES, ALL, PICS, ACTS, LIGHT, has, isMat };
 })();
