@@ -13,7 +13,7 @@ const RES = {
   icecrystal: { name: L('冰晶'), from: L('雪地高原上的冰晶'), hand: 1, tool: 3, with: 'pick', secs: 5, back: 90 * MIN },
   sapphire: { name: L('藍寶石'), from: L('沙漠裡的藍寶石礦，數量稀少，要先做十字鎬'), hand: 0, tool: 1, with: 'pick', secs: 8, back: 12 * 60 * MIN },
 };
-/* ---------- 配方。uses 工具可以用幾次，用完就壞掉。max 每人最多幾個。place 是可以擺在島上的東西：w 寬幾格, flat 可以踩過去, light 晚上會亮 ---------- */
+/* ---------- 配方。uses 工具可以用幾次，用完就壞掉。odd 要交出的突變作物（garden.js 的 TRAITS）。max 每人最多幾個。place 是可以擺在島上的東西：w 寬幾格, flat 可以踩過去, light 晚上會亮 ---------- */
 const RECIPES = {
   tool: { label: L('工具'), items: {
     axe:    { name: L('石斧'), cost: { wood: 10, stone: 6 }, uses: 40, note: L('砍樹一次拿 5 個木頭') },
@@ -21,7 +21,7 @@ const RECIPES = {
     shovel: { name: L('鏟子'), cost: { wood: 8, stone: 4 }, uses: 40, note: L('挖沙一次拿 5 個') },
     rod:    { name: L('釣竿'), cost: { wood: 10, rope: 2 }, uses: 30, note: L('點河、湖或海就能釣魚') },
     rod2:   { name: L('高級釣竿'), cost: { wood: 20, rope: 4, ingot: 2 }, uses: 60, note: L('可以用的次數是釣竿的 2 倍') },
-    rod3:   { name: L('超級釣竿'), cost: { plank: 8, rope: 6, ingot: 6, icecrystal: 4, sapphire: 1 }, uses: 120, rare: 3, note: L('可以用的次數是釣竿的 4 倍，釣到稀有魚的機率變 3 倍') },
+    rod3:   { name: L('超級釣竿'), cost: { plank: 8, rope: 6, ingot: 6, icecrystal: 4, sapphire: 1 }, odd: ['bolt'], uses: 120, rare: 3, note: L('可以用的次數是釣竿的 4 倍，釣到稀有魚的機率變 3 倍') },
   } },
   part: { label: L('加工材料'), items: {
     plank: { name: L('木板'), cost: { wood: 6 } }, glass: { name: L('玻璃'), cost: { sand: 6, wood: 2 } }, ingot: { name: L('金屬錠'), cost: { metal: 4, wood: 2 } },
@@ -32,13 +32,13 @@ const RECIPES = {
   } },
   charm: { label: L('花盆和突變道具'), items: { // 突變道具只影響周圍 1 格，效果在 garden.js 的 FACTORS。coins 是製作時另外要付的島幣
     pot:       { name: L('培育花盆'), cost: { sand: 12, stone: 8, wood: 6 }, max: 12, note: L('可以種 1 株作物，草地、沙灘、沙漠和雪地都能放。也能把田裡的作物挖進來，帶到別的地形') },
-    prism:     { name: L('彩虹稜鏡'), coins: 20000, cost: { glass: 12, ingot: 6, nautilus: 2, glowshroom: 1, icecrystal: 6, sapphire: 3 }, charm: true, note: L('周圍 1 格的作物容易變成彩虹，也容易變色') },
-    icebox:    { name: L('冰晶座'), coins: 4000, cost: { stone: 40, glass: 8, squid: 3, watermelon: 1, icecrystal: 10 }, charm: true, note: L('周圍 1 格的作物容易變成寒冰') },
-    brazier:   { name: L('小火盆'), coins: 4000, cost: { stone: 40, ingot: 4, lionfish: 2, goldcactus: 1 }, charm: true, light: 1.5, note: L('周圍 1 格的作物容易變成烈焰') },
-    pinwheel:  { name: L('造型風車'), coins: 2000, cost: { plank: 10, rope: 3, puffer: 2, bamboo: 1 }, charm: true, note: L('周圍 1 格的作物容易變形、變大或變小') },
-    moonmirror: { name: L('月光鏡'), coins: 8000, cost: { ingot: 10, glass: 5, eleceel: 2, mushroom: 1, sapphire: 2 }, charm: true, note: L('周圍 1 格的作物容易變成銀或金') },
-    starlamp:  { name: L('星光燈'), coins: 20000, cost: { glass: 10, ingot: 8, angler: 3, sunflower: 3, sapphire: 4 }, charm: true, light: 2.2, note: L('周圍 1 格的作物可能變成聖光') },
-    boltrod:   { name: L('避雷針'), coins: 6000, cost: { ingot: 10, rope: 4, eleceel: 3, bamboo: 2, sapphire: 1 }, charm: true, note: L('打雷時，雷會打中周圍 1 格的作物，變成轟雷') },
+    prism:     { name: L('彩虹稜鏡'), coins: 20000, cost: { glass: 12, ingot: 6, nautilus: 2, oarfish: 1, glowshroom: 1, icecrystal: 6, sapphire: 3 }, charm: true, note: L('周圍 1 格的作物容易變成彩虹，也容易變色') },
+    icebox:    { name: L('冰晶座'), coins: 4000, cost: { stone: 40, glass: 8, squid: 3, kingcrab: 1, watermelon: 1, icecrystal: 10 }, charm: true, note: L('周圍 1 格的作物容易變成寒冰') },
+    brazier:   { name: L('小火盆'), coins: 4000, cost: { stone: 40, ingot: 4, lionfish: 2, sunfish: 1, goldcactus: 1 }, charm: true, light: 1.5, note: L('周圍 1 格的作物容易變成烈焰') },
+    pinwheel:  { name: L('造型風車'), coins: 2000, cost: { plank: 10, rope: 3, puffer: 2, marlin: 1, bamboo: 1 }, charm: true, note: L('周圍 1 格的作物容易變形、變大或變小') },
+    moonmirror: { name: L('月光鏡'), coins: 8000, cost: { ingot: 10, glass: 5, eleceel: 2, bluefin: 1, mushroom: 1, sapphire: 2 }, charm: true, note: L('周圍 1 格的作物容易變成銀或金') },
+    starlamp:  { name: L('星光燈'), coins: 20000, cost: { glass: 10, ingot: 8, angler: 3, giantsquid: 1, sunflower: 3, sapphire: 4 }, charm: true, light: 2.2, note: L('周圍 1 格的作物可能變成聖光') },
+    boltrod:   { name: L('避雷針'), coins: 6000, cost: { ingot: 10, rope: 4, eleceel: 3, sturgeon: 1, bamboo: 2, sapphire: 1 }, charm: true, note: L('打雷時，雷會打中周圍 1 格的作物，變成轟雷') },
     hive:      { name: L('蜜蜂箱'), coins: 10000, cost: { plank: 14, rope: 4, redrose: 3, kiwifruit: 3 }, charm: true, note: L('周圍 1 格的作物，配種成功的機率變成 2 倍') },
   } },
   place: { label: L('擺設'), items: {
