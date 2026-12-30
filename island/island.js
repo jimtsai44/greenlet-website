@@ -1,7 +1,7 @@
 (() => {
 'use strict';
 /* 剛更新的幾分鐘，瀏覽器可能拿到舊網頁配新程式，遊戲會停在一片藍色。版本不一樣就重新拿一次最新的。每次更新要和 index.html 的 ?v= 一起改 */
-const BUILD = '61';
+const BUILD = '62';
 if ((/[?&]v=(\d+)/.exec((document.currentScript || {}).src || '') || [])[1] !== BUILD || typeof L === 'undefined' || typeof ROOM === 'undefined') {
   let again = false; try { again = sessionStorage.getItem('island-fresh') !== BUILD; sessionStorage.setItem('island-fresh', BUILD); } catch (e) { again = false; }
   if (again) { location.replace(`${location.pathname}?fresh=${Date.now()}`); return; }
@@ -72,9 +72,9 @@ function cleanTree(p, i) {
 const cleanSpecial = q => q && typeof q === 'object' && MUT.parse(q.m) && num(q.g, .1, 5, 0) ? { m: MUT.fix(q.m), g: q.g, ...grower(q.b), ...(q.l ? { l: 1 } : {}) } : null; // l：上鎖了
 const grower = b => { const n = typeof b === 'string' ? plainText(b, 10) : ''; return n ? { b: n } : {}; }; // 是誰種的。沒有寫的，就當作是自己種的
 const odd = q => ({ m: q.m, g: q.g, ...grower(q.b) }); // 一顆突變作物：m 突變, g 重量, b 種植者
-const MAX_LAB = 400; // 研究所圖鑑：每個人最多記幾筆，也全部傳給家人
+const MAX_LAB = 800; // 研究所圖鑑：每個人最多記幾筆，也全部傳給家人
 // 一筆：m 突變, b 種植者, n 收到幾個, p 最高的收購價, g 那一顆的重量
-const cleanLab = (d, max) => (Array.isArray(d) ? d : []).slice(0, max).map(q => q && typeof q === 'object' && !Array.isArray(q) ? [q.m, q.b, q.n, q.p, q.g] : q).filter(q => Array.isArray(q) && MUT.parse(q[0]) && int(q[2], 1, 1e9, 0) && num(q[3], 0, 1e12, -1) >= 0 && num(q[4], .1, 5, 0)).map(q => ({ m: MUT.fix(q[0]), b: plainText(q[1] || '', 10), n: q[2], p: q[3], g: q[4] }));
+const cleanLab = (d, max) => (Array.isArray(d) ? d : []).slice(0, max).map(q => q && typeof q === 'object' && !Array.isArray(q) ? [q.m, q.b, q.n, q.p, q.g] : q).filter(q => Array.isArray(q) && MUT.parse(q[0]) && int(q[2], 0, 1e9, -1) >= 0 && num(q[3], 0, 1e12, -1) >= 0 && num(q[4], .1, 5, 0)).map(q => ({ m: MUT.fix(q[0]), b: plainText(q[1] || '', 10), n: q[2], p: q[3], g: q[4] }));
 const TOPS = 7, topFish = list => list.sort((a, b) => LIFE.CATCH[b.k].price - LIFE.CATCH[a.k].price || b.w - a.w || (a.k + a.by < b.k + b.by ? -1 : 1)).slice(0, TOPS); // 最值錢的 7 條，一樣貴的比重量，再一樣就照名字排，大家看到的順序才會相同
 const cleanPrize = d => topFish((Array.isArray(d) ? d : []).slice(0, TOPS).filter(q => q && has(LIFE.CATCH, q.k)).map(q => ({ k: q.k, w: num(q.w, 0, 1e4, 0) })));
 const cleanWas = d => (Array.isArray(d) ? d : []).slice(-5).filter(q => typeof q === 'string').map(q => plainText(q, 10)).filter(Boolean); // 以前用過的名字
@@ -98,7 +98,7 @@ const inBag = k => has(ITEMS, k) || has(LIFE.ALL, k);
 const cleanDrop = q => q && typeof q === 'object' && ['egg', 'milk', 'wool'].includes(q.k) && num(q.x, X0, X0 + W, null) !== null && num(q.y, Y0, Y0 + H, null) !== null && num(q.until, 0, 1e15, 0) ? { k: q.k, x: q.x, y: q.y, until: q.until } : null;
 function oldJobs(d) { // 以前拜託村民、還沒收下的東西
   VILLAGERS.forEach(v => { const q = d && d[v.key]; if (q && has(JOBS, q.k) && q.got !== true) Object.entries(JOBS[q.k].give).forEach(([k, n]) => { if (k === 'coins') S.coins += n; else { const box = CRAFT.isMat(k) ? S.mats : S.bag; box[k] = (box[k] || 0) + n; } }); }); }
-const fresh = () => ({ prize: null, potted: false, heft: {}, heavy: {}, mut: {}, special: [], lab: [], was: [], carry: [], combo: {}, dex: {}, stat: {}, claim: {}, bought: { b: 0, n: {} }, seeds: { radish: 6 }, drops: [], lay: [], boost: {}, stall: {}, here: 0, lock: {}, guide: 0, castle: '', mats: {}, goods: {}, tools: {}, wear: {}, nodes: {}, land: 3, things: [], tale: cleanTale(), light: false, gifted: 1, fixed: false, name: '', ...cleanLook({}), coins: 60, bag: {}, found: {}, fields: [], trees: [], house: null, inner: ROOM.basic(), furn: {}, style: HOUSE.basic(), decor: {}, owned: {}, asked: {}, day: null, got: [], took: [], trade: { n: 0, list: [], got: [] } });
+const fresh = () => ({ labbed: false, prize: null, potted: false, heft: {}, heavy: {}, mut: {}, special: [], lab: [], was: [], carry: [], combo: {}, dex: {}, stat: {}, claim: {}, bought: { b: 0, n: {} }, seeds: { radish: 6 }, drops: [], lay: [], boost: {}, stall: {}, here: 0, lock: {}, guide: 0, castle: '', mats: {}, goods: {}, tools: {}, wear: {}, nodes: {}, land: 3, things: [], tale: cleanTale(), light: false, gifted: 1, fixed: false, name: '', ...cleanLook({}), coins: 60, bag: {}, found: {}, fields: [], trees: [], house: null, inner: ROOM.basic(), furn: {}, style: HOUSE.basic(), decor: {}, owned: {}, asked: {}, day: null, got: [], took: [], trade: { n: 0, list: [], got: [] } });
 function upgrade(d) { // 舊版存檔：田地和小屋的位置原本是固定的
   const now = Date.now(), old = (p, need) => p && p.total ? { k: p.k, done: need * Math.max(0, Math.min(1, 1 - (p.ready - now) / p.total)), at: now } : null;
   let n = 0;
@@ -129,7 +129,7 @@ try {
     if (d.style && d.style.v !== 2) { const up = HOUSE.upgrade(d.style, S.owned); S.style = up.style; S.decor = up.spare; S.owned = up.owned; } // 舊的小屋換成可以自由擺放的零件
     S.inner = ROOM.clean(d.inner); S.furn = counts(d.furn, k => has(ROOM.ITEMS, k) && !ROOM.ITEMS[k].hall);
     S.mats = counts(d.mats, CRAFT.isMat); S.goods = counts(d.goods, k => CRAFT.has('place', k) || CRAFT.has('farm', k) || has(BREW, k)); S.tools = counts(d.tools, k => CRAFT.has('tool', k)); S.wear = counts(d.wear, k => !!S.tools[k]); S.nodes = d.land === 3 ? counts(d.nodes, k => /^\d+$/.test(k), 1e15) : {}; S.land = 3;
-    S.things = (Array.isArray(d.things) ? d.things : []).map(cleanThing).filter(Boolean).slice(0, MAX_THINGS); S.tale = cleanTale(d.tale); S.light = d.light === true; S.potted = d.potted === true; S.prize = Array.isArray(d.prize) ? cleanPrize(d.prize) : null; S.gifted = d.gifted === 1 ? 1 : 0; S.fixed = d.fixed === undefined ? !unnamed(d.name) : d.fixed === true; // fixed：名字和裝扮選好了。以前的存檔，取過名字的就算選好了
+    S.things = (Array.isArray(d.things) ? d.things : []).map(cleanThing).filter(Boolean).slice(0, MAX_THINGS); S.tale = cleanTale(d.tale); S.light = d.light === true; S.potted = d.potted === true; S.labbed = d.labbed === true; S.prize = Array.isArray(d.prize) ? cleanPrize(d.prize) : null; S.gifted = d.gifted === 1 ? 1 : 0; S.fixed = d.fixed === undefined ? !unnamed(d.name) : d.fixed === true; // fixed：名字和裝扮選好了。以前的存檔，取過名字的就算選好了
    
     S.mut = {}; Object.entries(counts(d.mut, k => !!MUT.parse(k))).forEach(([k, n]) => { S.mut[MUT.fix(k)] = (S.mut[MUT.fix(k)] || 0) + n; }); S.lab = cleanLab(d.lab, MAX_LAB); S.was = cleanWas(d.was); S.special = (Array.isArray(d.special) ? d.special : []).map(cleanSpecial).filter(Boolean).slice(0, 300);
     S.dex = counts(d.dex, k => { const [a, t] = k.split('|'); return has(MUT.LIST, a) && MUT.LIST[a].includes(t); }); S.stat = counts(d.stat, k => /^[a-z]+$/.test(k)); S.claim = counts(d.claim, k => /^[a-z:]+$/i.test(k), 9); delete S.traits;
@@ -604,7 +604,7 @@ const regrow = (p, at) => multi(p) && picksLeft(p) > 1 ? { k: p.k, done: 0, at, 
 function reap(p, x, y, by = S.name, luck = 1) { // 收下一株的果實：突變的一顆一顆記重量，其他的放進背包
   const d = ITEMS[p.k], odd = oddOnes(p), plain2 = multi(p) ? d.n - odd.length : odd.length ? 0 : d.n, seeds = [], what = has(TREES, p.k) ? L('樹苗') : L('種子');
   if (S.special.length + odd.length > MAX_SPECIAL) { toast(L`特殊作物最多放 ${MAX_SPECIAL} 個，先拿去研究所賣，或從背包拿出來擺在島上吧。`); return false; }
-  const kept = odd.map(m => { const g = MUT.weigh(m), first = learn(m); S.special.push({ m, g, ...grower(by) }); S.found[p.k] = (S.found[p.k] || 0) + 1; if (first) news(L`湊出新的組合「${MUT.COMBOS[first].name}」！價格變成 ${MUT.COMBOS[first].x} 倍，已經記進成就的「組合」。`); bump('mut'); if (Math.random() < MUT.INHERIT * luck) seeds.push(m); return L`${MUT.name(m)}（${MUT.kilos(m, g)}）`; });
+  const kept = odd.map(m => { const g = MUT.weigh(m), first = learn(m); S.special.push({ m, g, ...grower(by) }); logLab({ m, g, b: by }); S.found[p.k] = (S.found[p.k] || 0) + 1; if (first) news(L`湊出新的組合「${MUT.COMBOS[first].name}」！價格變成 ${MUT.COMBOS[first].x} 倍，已經記進成就的「組合」。`); bump('mut'); if (Math.random() < MUT.INHERIT * luck) seeds.push(m); return L`${MUT.name(m)}（${MUT.kilos(m, g)}）`; });
   if (plain2) { gain(p.k, plain2, x, y); if (Math.random() < MUT.DROP) seeds.push(MUT.roll(p.k)); }
   seeds.forEach(m => { S.mut[m] = (S.mut[m] || 0) + 1; });
   if (odd.length) float(x, y - 1.1, L`突變 +${odd.length}`); if (seeds.length) float(x, y - 1.6, L`突變${what} +${seeds.length}`);
@@ -1543,7 +1543,7 @@ function talk(v, text) { // 沒有給 text 就是剛走過來打招呼
   const s = v.store && STORES[v.id], o = nextOf(v.key), ready = taleReady(v), past = S.tale[v.key].ch > 0 || STORY.MAIN.some((q, i) => q.by === v.key && heard('main', i + 1)), done = S.asked[v.key] === today(), t = done ? null : task(v);
   const story = pick(L('故事'), ready ? L('有新的一章') : o ? L('有事想拜託你') : past ? L('看聽過的故事') : L('待續'), () => openTale(v), { disabled: !o && !past, className: ready ? 'dot' : '' });
   open(v.store || v.name, saying(v, text), el('div', { className: 'choices menu' },
-    ...(s ? [...(s.buy ? [pick(L('買入'), s.notes[0], s.buy)] : []), pick(L('賣出'), s.notes[1], s.sell), ...(s.book ? [pick(L('圖鑑'), L('收到的突變作物和排名'), s.book)] : []), ...(s.visit && !inside ? [pick(L('參觀突變作物'), L`展出 ${bestLab().length} 種`, s.visit)] : [])] : []),
+    ...(s ? [...(s.buy ? [pick(L('買入'), s.notes[0], s.buy)] : []), pick(L('賣出'), s.notes[1], s.sell), ...(s.book ? [pick(L('圖鑑'), L('種出過的突變作物和排名'), s.book)] : []), ...(s.visit && !inside ? [pick(L('參觀突變作物'), L`展出 ${bestLab().length} 種`, s.visit)] : [])] : []),
     story, pick(L('今天的任務'), done ? L('完成了') : t.have >= t.need ? L('可以交了') : L('還沒完成'), () => openAsk(v), { className: 'owned' }),
     pick(L('有什麼新鮮事？'), '', () => talk(v, fill(newsOf(v))), { className: 'owned' }), ...(v.teach ? [pick(L('教我釣魚'), '', () => teach(v, 0), { className: 'owned' })] : [])));
 }
@@ -1608,24 +1608,28 @@ function practice() { // 用阿海的竿子，沒有釣竿也能練習，拉竿�
   me.sit = null; me.path = []; me.then = null; face(p.x - me.x, p.y - me.y); me.fish = newCast(p, { practice: true }); SFX.play('cast'); toast(L('竿子拋出去了，看著浮標。出現「！」就點一下畫面。'));
 }
 
-/* ---------- 蔬果研究所和寒帶作物研究所：只收突變作物，價錢一樣，共用一本圖鑑 ---------- */
+/* ---------- 蔬果研究所和寒帶作物研究所：只收突變作物，價錢一樣，共用一本圖鑑。種出來採收時就會記，不用賣掉 ---------- */
 const wanted = () => { const list = Object.keys(MUT.TYPES).filter(t => t !== 'bolt'); return list[Math.floor(ART.hash(dayNumber(), 7, 510) * list.length)]; }; // 每天有一種突變比較值錢
 const tradePrice = q => { return Math.round(MUT.value(q.m, q.g) * (MUT.types(q.m).includes(wanted()) ? 1.5 : 1)); };
 const placeSpecial = i => S.things.length >= MAX_THINGS ? toast(L`最多擺 ${MAX_THINGS} 個，先收一些起來吧。`) : startBuild('item', null, 'crop', i);
 const MUTS = m => { const n = MUT.traits(m).length; return n > 1 ? L`${n} 種突變，價錢 × ${MUT.times(m)}` : L('1 種突變'); };
 const labTabs = (id, now) => { const tab = (name, act, on) => { const b = button(name, act); b.setAttribute('aria-pressed', on); return b; }; return el('div', { className: 'tabs' }, ...(id === 'snowlab' ? [tab(L('買入'), openCold, now === 'buy')] : []), tab(L('賣出'), () => openTrade(id), now === 'sell'), ...(id === 'trade' ? [tab(L('圖鑑'), () => openLab(id), now === 'book')] : inside ? [] : [tab(L('參觀'), () => enterLab())]), chatTab(storeOf(id))); };
-function logLab(q, p) { // 研究所收下一顆，記進圖鑑
-  const b = q.b || S.name; let o = S.lab.find(r => r.m === q.m && r.b === b); if (!o) S.lab.push(o = { m: q.m, b, n: 0, p: -1, g: q.g }); o.n++; if (p > o.p) { o.p = p; o.g = q.g; }
+function logLab(q, n = 1) { // 種出來就記進圖鑑。n 是 0 的時候只更新最高價，不多算一個
+  const b = q.b || S.name, p = tradePrice(q); let o = S.lab.find(r => r.m === q.m && r.b === b); if (!o) S.lab.push(o = { m: q.m, b, n: 0, p: -1, g: q.g }); o.n += n; if (p > o.p) { o.p = p; o.g = q.g; }
   museum = null; if (S.lab.length > MAX_LAB) S.lab.splice(S.lab.reduce((a, r, i) => r !== o && r.p < S.lab[a].p ? i : a, S.lab[0] === o ? 1 : 0), 1); // 放滿了，拿掉最便宜的
+}
+const soldLab = q => { const b = q.b || S.name, f = [...friends.values()].find(f => (f.was || []).includes(b)), now = f ? f.name : b; logLab(q, labBook().some(o => o.m === q.m && (o.b === b || o.b === now)) ? 0 : 1); }; // 賣掉的時候：採收時已經算過了，當天價錢比較高才更新
+function firstLab() { // 以前賣掉才會記，把手上和擺出來的突變作物補進去，只有一次
+  if (S.labbed || held) return; S.labbed = true; [...S.special, ...S.things, ...S.things.map(q => q.on), ...S.style.parts, ...S.inner.items, ...(USER ? [] : Object.values(shelf()).filter(q => q.c === 'sp').map(q => ({ m: q.k, g: q.g, b: q.b })))].forEach(q => { if (q && q.m && q.g) logLab(q); });
 }
 function openTrade(id = 'trade') {
   const title = storeOf(id), top = sheet.open && $('sheetTitle').textContent === title && sheet.dataset.tab === 'sell' ? sheet.scrollTop : 0, list = S.special.map((q, i) => ({ q, i, p: tradePrice(q) })).sort((a, b) => b.p - a.p), loose = list.filter(d => !d.q.l), sum = loose.reduce((a, d) => a + d.p, 0);
-  const all = button(L`全部賣掉，得到 ${sum}$`, () => { if (!all.dataset.sure) { all.dataset.sure = 1; all.textContent = L`確定賣掉 ${loose.length} 個？再按一次`; return; } loose.forEach(d => logLab(d.q, d.p)); S.special = S.special.filter(q => q.l); bump('sell'); setCoins(S.coins + sum); save(); openTrade(id); SFX.play('coin'); toast(L`全部賣出，得到 ${sum}$。`); }, { className: 'wide owned' });
+  const all = button(L`全部賣掉，得到 ${sum}$`, () => { if (!all.dataset.sure) { all.dataset.sure = 1; all.textContent = L`確定賣掉 ${loose.length} 個？再按一次`; return; } loose.forEach(d => soldLab(d.q)); S.special = S.special.filter(q => q.l); bump('sell'); setCoins(S.coins + sum); save(); openTrade(id); SFX.play('coin'); toast(L`全部賣出，得到 ${sum}$。`); }, { className: 'wide owned' });
   sheet.dataset.tab = 'sell'; open(title, labTabs(id, 'sell'), el('p', { textContent: L('這裡只收突變作物。越重越值錢，迷你的則是越輕越好。從第 2 種突變開始，每多一種，價錢就翻一倍。') }), el('p', { textContent: L`今天「${MUT.TYPES[wanted()]}」的作物，價錢多一半。` }),
-    ...(list.length ? list.map(({ q, i, p }) => { const r = row('m:' + q.m, MUT.name(q.m), L`${MUT.kilos(q.m, q.g)}，${MUTS(q.m)}`, q.l ? null : button(L`賣 ${p}$`, () => { logLab(q, p); S.special.splice(i, 1); setCoins(S.coins + p); bump('sell'); save(); openTrade(id); SFX.play('coin'); toast(L`賣掉${MUT.name(q.m)}，得到 ${p}$。`); })); r.querySelector('.info').append(el('small', { textContent: L`種植者：${q.b || S.name}` + (q.l ? L('。上鎖了') : '') })); return r; }) : [el('p', { textContent: L('你還沒有突變作物。天氣、營火和肥料都會讓作物在長大時突變，收成時也可能掉出突變種子。') })]), ...(loose.length > 1 ? [all] : []));
+    ...(list.length ? list.map(({ q, i, p }) => { const r = row('m:' + q.m, MUT.name(q.m), L`${MUT.kilos(q.m, q.g)}，${MUTS(q.m)}`, q.l ? null : button(L`賣 ${p}$`, () => { soldLab(q); S.special.splice(i, 1); setCoins(S.coins + p); bump('sell'); save(); openTrade(id); SFX.play('coin'); toast(L`賣掉${MUT.name(q.m)}，得到 ${p}$。`); })); r.querySelector('.info').append(el('small', { textContent: L`種植者：${q.b || S.name}` + (q.l ? L('。上鎖了') : '') })); return r; }) : [el('p', { textContent: L('你還沒有突變作物。天氣、營火和肥料都會讓作物在長大時突變，收成時也可能掉出突變種子。') })]), ...(loose.length > 1 ? [all] : []));
   sheet.scrollTop = top;
 }
-function labBook() { // 全家賣給研究所的突變作物，同一種、同一個人種的合在一起
+function labBook() { // 全家種出過的突變作物，同一種、同一個人種的合在一起
   const all = new Map(), people = [S, ...friends.values()], now = new Map(people.flatMap(f => (f.was || []).map(q => [q, f.name]))); people.forEach(f => now.delete(f.name)); // 改過名字的人，以前種的也算在新名字
   [sharedLab(S.lab.length < 100 ? 0 : JSON.stringify(helloBase()).length), ...[...friends.values()].map(f => f.lab || [])].forEach(list => list.forEach(q => {
     const b = now.get(q.b) || q.b, key = q.m + '\n' + b, o = all.get(key); if (!o) all.set(key, { ...q, b }); else { o.n += q.n; if (q.p > o.p) { o.p = q.p; o.g = q.g; } } }));
@@ -1641,11 +1645,11 @@ function freshLab() { clearTimeout(labTimer); labTimer = setTimeout(() => { if (
 function openLab(id = 'trade', who = '', show = 30) { // 圖鑑：收到哪些突變作物、數值，還有是誰種的
   const title = storeOf(id), same = sheet.open && $('sheetTitle').textContent === title && sheet.dataset.tab === 'book' + who, top = same ? sheet.scrollTop : 0, all = labBook(), list = who ? all.filter(q => q.b === who) : all, names = [...new Set(all.map(q => q.b))];
   const total = bestLab().length, pick = (name, b) => { const q = button(name, () => openLab(id, b)); q.setAttribute('aria-pressed', b === who); return q; };
-  labAt = [id, who, show]; sheet.dataset.tab = 'book' + who; open(title, labTabs(id, 'book'), el('p', { id: 'labBook', textContent: all.length ? L`一共收到 ${new Set(list.map(q => q.m)).size} 種突變作物，總共 ${list.reduce((a, q) => a + q.n, 0)} 個。兩間研究所收到的都記在這裡，家人賣的也算。` : L('還沒有收到突變作物。賣一個到研究所，就會記在這裡。') }),
+  labAt = [id, who, show]; sheet.dataset.tab = 'book' + who; open(title, labTabs(id, 'book'), el('p', { id: 'labBook', textContent: all.length ? L`一共種出 ${new Set(list.map(q => q.m)).size} 種突變作物，總共 ${list.reduce((a, q) => a + q.n, 0)} 個。採收時就會記在這裡，不用賣掉，家人種的也算。` : L('還沒有種出突變作物。採收以後，就會記在這裡。') }),
     ...(all.length && !who ? [el('h2', { textContent: L('排名') }), el('p', { textContent: L('同一種突變作物，收購價最高的那一顆是誰種的，那一種就由誰佔有。') }),
-      ...labRank().map(q => { const r = plain(`${q.rank}. ` + (q.name === S.name ? L`${q.name || L('島民')}（你）` : q.name || L('島民')), L`佔有 ${q.top} 種，圖鑑的 ${Math.round(q.top / total * 100)}%`); r.querySelector('.info').append(el('small', { textContent: q.n ? L`種出過 ${q.kinds} 種，一共 ${q.n} 個` : L('還沒有賣過突變作物') })); return r; })] : []),
+      ...labRank().map(q => { const r = plain(`${q.rank}. ` + (q.name === S.name ? L`${q.name || L('島民')}（你）` : q.name || L('島民')), L`佔有 ${q.top} 種，圖鑑的 ${Math.round(q.top / total * 100)}%`); r.querySelector('.info').append(el('small', { textContent: q.n ? L`種出過 ${q.kinds} 種，一共 ${q.n} 個` : L('還沒有種出突變作物') })); return r; })] : []),
     ...(names.length > 1 ? [el('h2', { textContent: L('看誰種的') }), el('div', { className: 'quick picks' }, pick(L('全部'), ''), ...names.map(n => pick(n || L('島民'), n)))] : []),
-    ...list.slice(0, show).map(q => { const r = row('m:' + q.m, MUT.name(q.m), L`種植者：${q.b || L('島民')}`); r.querySelector('.info').append(el('small', { textContent: L`重 ${MUT.kilos(q.m, q.g)}，最高收購價 ${q.p}$` }), el('small', { textContent: L`${MUTS(q.m)}，收到 ${q.n} 個` })); return r; }),
+    ...list.slice(0, show).map(q => { const r = row('m:' + q.m, MUT.name(q.m), L`種植者：${q.b || L('島民')}`); r.querySelector('.info').append(el('small', { textContent: L`重 ${MUT.kilos(q.m, q.g)}，最高收購價 ${q.p}$` }), el('small', { textContent: L`${MUTS(q.m)}，種出過 ${q.n} 個` })); return r; }),
     ...(list.length > show ? [button(L`再看 ${Math.min(30, list.length - show)} 個`, () => openLab(id, who, show + 30), { className: 'wide owned' })] : []));
   sheet.scrollTop = top;
 }
@@ -2211,7 +2215,7 @@ const HELP = [ // 玩法：[分類, [[小標題, 說明], …]]。只寫怎麼�
     [L('突變種子'), L('收成作物時，偶爾會掉出突變種子。')],
     [L('配種'), L('兩株同一種作物種在隔壁，突變不一樣，都成熟後採收，有機會掉出混合兩邊突變的種子。用配種盆栽或蜜蜂箱，機會更大。')],
     [L('組合'), L('特別的幾種突變湊在一起，會變成「組合」，有自己的名字和外觀，也更值錢。')],
-    [L('研究所'), L('溫室裡的蔬果研究所和雪地上的寒帶作物研究所，都會收購突變作物。寒帶作物研究所可以進去參觀。')],
+    [L('研究所'), L('溫室裡的蔬果研究所和雪地上的寒帶作物研究所，都會收購突變作物。種出來的會自動記在圖鑑裡，也會在寒帶作物研究所展出，可以進去參觀。')],
   ]],
   [L('釣魚'), [
     [L('準備釣竿'), L('用羊毛合成繩子，再做釣竿。長堤上的阿海可以教你，還會借你竿子練習。')],
@@ -2725,7 +2729,7 @@ function openTank(q) { // 魚缸：把釣到的魚放進去
 }
 function openExhibit(q) { // 展示台上的突變作物
   const got = labBook().filter(o => o.m === q.m), n = got.reduce((a, o) => a + o.n, 0);
-  open(MUT.name(q.m), el('img', { src: MUT.icon(q.m), alt: '', className: 'big' }), el('p', {}, el('b', { textContent: L`種植者：${q.b || L('島民')}` })), el('p', { textContent: L`重 ${MUT.kilos(q.m, q.g)}，最高收購價 ${q.p}$` }), el('p', { textContent: L`${MUTS(q.m)}，收到 ${n} 個` }),
+  open(MUT.name(q.m), el('img', { src: MUT.icon(q.m), alt: '', className: 'big' }), el('p', {}, el('b', { textContent: L`種植者：${q.b || L('島民')}` })), el('p', { textContent: L`重 ${MUT.kilos(q.m, q.g)}，最高收購價 ${q.p}$` }), el('p', { textContent: L`${MUTS(q.m)}，種出過 ${n} 個` }),
     ...(got.length > 1 ? [el('h2', { textContent: L('其他人種的') }), ...got.filter(o => o.b !== q.b).map(o => plain(o.b || L('島民'), L`重 ${MUT.kilos(o.m, o.g)}，最高收購價 ${o.p}$`))] : []));
 }
 function openHonor() { // 榮譽牆：全家的成就
@@ -3046,7 +3050,7 @@ function comeBack() { // 更新完：回到剛剛站的地方
   if (b.to <= +BUILD) { let n = 0; const tell = setInterval(() => { if (sheet.open && ++n < 60) return; clearInterval(tell); toast(L`已更新到版本 ${BUILD}。`); }, 1000); }
 }
 setInterval(tickNewer, 1000); setInterval(lookNewer, RENEW.every); setTimeout(lookNewer, 10e3); document.addEventListener('visibilitychange', lookNewer);
-keepLimits(); firstPrize(); backPay(); lampPay(); refit(); setCoins(S.coins); refreshLots(); planVillagers(0, true); tickTrader(0); tickNature(true); if (!USER) tickAway(); save(); comeBack();
+keepLimits(); firstPrize(); firstLab(); backPay(); lampPay(); refit(); setCoins(S.coins); refreshLots(); planVillagers(0, true); tickTrader(0); tickNature(true); if (!USER) tickAway(); save(); comeBack();
 requestAnimationFrame(frame);
 updateOnline();
 if (USER) { met = true; open(L('連線中'), el('p', { textContent: L('正在回到望月島，請稍等一下…') }), ...(held ? [] : [button(L('先開始玩'), close, { className: 'wide owned' })])); if (held) sheet.dataset.stay = '1'; NET.start(USER, handlers); }
