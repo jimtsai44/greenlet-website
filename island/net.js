@@ -2,7 +2,7 @@
    下面的 CONFIG 本來就是公開的，資料靠 database.rules.json 裡的安全規則保護。
    資料庫裡有：members 家人名單、users 每個人的存檔（只有自己讀得到）、people 名字外型和房子、
    pos 位置、online 誰在線上、chat 聊天、jobs 委託、mail 給某個人的東西（工錢、材料、揮手、澆水、禮物）、
-   stalls 攤位上的貨（s0–s5 六格；有 by 就是已經被買走，等攤主來收錢）、
+   stalls 攤位上的貨（s0–s19 二十格；有 by 就是已經被買走，等攤主來收錢）、
    shop 商店這次補貨以後，大家一共買走幾個。 */
 const NET = (() => {
 'use strict';
