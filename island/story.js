@@ -216,8 +216,8 @@ const TALES = {
     { t: L('龍骨'), want: { plank: 10 },
       ask: L('船從龍骨開始。給我 10 塊木板。要直的。'),
       say: [L('四十年前也有霧。我的船上有十一個人。沒有人看得見船頭。'), L('然後有一道光。很小。我把船頭對著它，我們就活下來了。'), L('那是這座島的燈。我上岸的時候，看燈的人在補網。我還沒開口，他就點點頭，繼續補。'), L('龍骨放好了。你看，它很直。')] },
-    { t: L('下水'), after: [['鐵鐵', 2], ['洛克', 2]], visit: 6,
-      ask: L('船好了。到漁港走一趟，看它下水。'),
+    { t: L('下水'), after: [['鐵鐵', 2], ['洛克', 2]], place: { well: 1 },
+      ask: L('船好了，還差喝的水。在島上擺 1 座水井，我把桶子裝滿，就讓它下水。'),
       say: [L('船下水的時候，沒有人說話。它往下沉了一點，然後浮起來。'), L('我欠燈塔一次。欠了四十年。'), L('我老了，但是我的手記得舵。洛克拉帆，呱呱坐船頭。'), L('等糧食和燈都好了，我們就走。')] },
   ],
   鐵鐵: [
@@ -272,8 +272,8 @@ const TALES = {
     { t: L('看你的手'), after: [['阿鮮', 1]], fish: 3,
       ask: L('去釣 3 條魚。什麼魚都好，你自己留著。我要看的是你的手。'),
       say: [L('你的手可以了。竿子不用握緊。握緊的人累得快。'), L('我是水獺。水獺不用竿子。我怕水冷，全家只有我拿竿子。他們笑了三年。'), L('後來有個孩子跟我學。他釣到一條很小的魚，把它舉得很高。那天以後，我就不在意了。')] },
-    { t: L('暗的那一條水'), after: [['阿鮮', 2]], visit: 0,
-      ask: L('去西邊的碼頭站一會兒。看水往哪裡走。船要避開那條水。'),
+    { t: L('暗的那一條水'), after: [['阿鮮', 2]], pot: ['corn', 'shore'],
+      ask: L('在水邊放一個花盆，種 1 株玉米。玉米長得高，從船上看得見。種的時候看一下水往哪裡走，船要避開那條水。'),
       say: [L('你看見了。水往岸上來，中間有一條比較暗。船出去走旁邊，回來才走它。'), L('我把這些寫給老錨了。他說他知道。他還是把紙收進口袋。'), L('昨天我下去游了一圈。水很冷。跟我以前怕的一樣冷。我還是游完了。')] },
   ],
   土豆: [
@@ -296,9 +296,9 @@ const TALES = {
     { t: L('最後一名'), after: [['盾盾', 1]], want: { omelet: 2 },
       ask: L('守夜要有人跑。哪裡的燈滅了，我就跑過去。給我 2 份蘿蔔煎蛋，吃了才跑得動。'),
       say: [L('我小時候跑步都是最後一名。奶奶來看，她用走的，走得比我快。'), L('她說，最後一名也跑完了。她不是安慰我。她只是說她看到的。'), L('從港口到燈塔，我跑了七次。最慢的一次最好，因為我每一盞燈都看了。')] },
-    { t: L('鞋帶'), after: [['冰博士', 1]], visit: 3,
-      ask: L('到北邊的碼頭去。那是最遠的一盞燈。你走過，就知道我要跑多遠。'),
-      say: [L('很遠，對不對。我每天跑。'), L('號碼布背面我寫了字：奶奶，我跑完了。還沒有寄。我想等這一次跑完再寄。'), L('那晚如果燈都沒有滅，我就一步也不用跑。我會把鞋帶綁好。')] },
+    { t: L('鞋帶'), after: [['冰博士', 1]], twin: 1,
+      ask: L('用配種盆栽種 2 株突變作物，要同一種的。種下去就好。點亮燈塔時收到的那個就能用。'),
+      say: [L('兩株一樣的，靠在一起。我跑步的時候，奶奶也是這樣站在旁邊。'), L('號碼布背面我寫了字：奶奶，我跑完了。還沒有寄。我想等這一次跑完再寄。'), L('那晚如果燈都沒有滅，我就一步也不用跑。我會把鞋帶綁好。')] },
   ],
   咕咕: [
     { t: L('圓番茄'), after: [['盾盾', 1]], odd: true,
@@ -387,20 +387,20 @@ const GIFTS = {
   小橘: [{ coins: 150, seed_lettuce: 6 }, { coins: 200, seed_tomato: 1 }, { coins: 250, dye: 2 }, { coins: 300, ingot: 2, shine: 1 }],
   阿布: [{ coins: 120, wood: 10, grow: 1 }, { coins: 200, seed_apple: 1 }, { coins: 200, ember: 1 }, { coins: 300, plank: 5, seed_orange: 1 }],
   楓糖: [{ coins: 120, seed_corn: 2 }, { coins: 150, seed_blueberry: 1 }, { coins: 200, dye: 1, grow: 1 }, { coins: 300, sand: 10, seed_tomato: 1 }],
-  老錨: [{ coins: 800, seed_watermelon: 2 }, { coins: 1200, bench: 1, spiral: 1 }],
-  鐵鐵: [{ coins: 800, ingot: 4, shine: 1 }, { coins: 1200, boltrod: 1 }],
-  洛克: [{ coins: 800, seed_goldcactus: 2 }, { coins: 1200, brazier: 1 }],
-  蛤蜊婆婆: [{ coins: 800, coral: 1 }, { coins: 1500, seed_mushroom: 1, deep: 1 }],
+  老錨: [{ coins: 800, seed_watermelon: 2 }, { coins: 1200, bench: 1, tonic: 1 }],
+  鐵鐵: [{ coins: 800, ingot: 4, shine: 1 }, { coins: 1200, ingot: 5, shine: 2 }],
+  洛克: [{ coins: 800, seed_goldcactus: 2 }, { coins: 1200, seed_pearcactus: 1, ember: 2 }],
+  蛤蜊婆婆: [{ coins: 800, coral: 1 }, { coins: 1500, seed_mushroom: 1, coral: 1 }],
   米米: [{ coins: 800, stew: 2 }, { coins: 1200, seed_banana: 1, tonic: 1 }],
   阿速: [{ coins: 800, seed_bamboo: 2 }, { coins: 1200, tonic: 2 }],
-  阿鮮: [{ coins: 800, puff: 1 }, { coins: 1200, volt: 1, spike: 1 }],
+  阿鮮: [{ coins: 800, puff: 1 }, { coins: 1200, spike: 1, puff: 1 }],
   阿海: [{ coins: 800, rope: 3, frost: 1 }, { coins: 1200, seed_mushroom: 1 }],
   毛毛: [{ coins: 800, seed_pearcactus: 1 }, { coins: 1500, seed_redrose: 1 }],
   盾盾: [{ coins: 800, lantern: 2 }, { coins: 1500, seed_kiwifruit: 1, tonic: 1 }],
   土豆: [{ coins: 800, pot: 1, seed_peach: 1 }, { coins: 1500, seed_redrose: 1 }],
-  咕咕: [{ coins: 1000, tonic: 1, shine: 1 }, { coins: 1500, pinwheel: 1 }],
-  冰博士: [{ coins: 1000, frost: 2 }, { coins: 2000, icebox: 1, seed_glowshroom: 1 }],
-}, MAIN_GIFTS = [{ coins: 1000, tonic: 1 }, { coins: 1500, seed_grape: 1 }, { coins: 2500, elder: 1, seed_grape: 1 }, { coins: 3000, golden: 1, seed_sunflower: 1 }, { coins: 8000, prismatic: 1, seed_beanstalk: 1 }];
+  咕咕: [{ coins: 1000, tonic: 1, shine: 1 }, { coins: 1500, tonic: 1, dye: 2 }],
+  冰博士: [{ coins: 1000, frost: 2 }, { coins: 2000, frost: 2, seed_glowshroom: 1 }],
+}, MAIN_GIFTS = [{ coins: 1000, tonic: 1 }, { coins: 1500, seed_grape: 1 }, { coins: 2500, swift: 1, seed_grape: 1 }, { coins: 3000, golden: 1, seed_sunflower: 1 }, { coins: 8000, prismatic: 1, seed_beanstalk: 1 }];
 MAIN.forEach((q, i) => { q.gift = MAIN_GIFTS[i]; });
 for (const v of [...CAST, ...KEEPERS, ...FOLK]) { Object.assign(v, { tale: TALES[v.key], tips: TIPS[v.key] }); v.tale.forEach((q, i) => { q.gift = GIFTS[v.key][i]; }); }
 // 兩位村民碰在一起時的閒聊，一人一句

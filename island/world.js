@@ -87,7 +87,7 @@ const tileType = (x, y) => at(TYPE, x, y, 'A');
 
 // 橋與伸進海裡的碼頭 [x, y, 寬, 高, 直的]
 const BRIDGES = [[8, 14, 2, 3, true], [18, 22, 4, 2, false], [18, 43, 6, 2, false], [79, 48, 2, 13, true], [81, 59, 4, 2, false], [89, 48, 2, 11, true], // 最後三個是漁港的碼頭
-  [113, 35, 22, 10, false, 'plaza'], [120, 45, 8, 2, false, 'plaza'], [96, 42, 18, 3, false, 'stone']]; // 漁港東邊海上的水晶宮和石橋
+  [113, 35, 22, 10, false, 'plaza'], [120, 45, 8, 2, false, 'plaza'], [96, 42, 18, 3, false, 'stone']]; // 漁港東邊海上的水族博物館和石橋
 {
   const scan = (x, y, dx, dy) => { while (at(COAST, x, y, -9) > .3) { x += dx; y += dy; } return dx ? x : y; };
   const w = scan(0, 10, -1, 0), e = scan(60, 12, 1, 0), s = scan(4, 34, 0, 1), n = scan(18, -32, 0, -1);
@@ -113,7 +113,7 @@ VILLAGE.forEach(([x, y, i]) => { put(PORT.house[i], x, y); block(Math.round(x - 
 for (const [img, x, y] of [[PORT.rack, 77.5, 45], [PORT.net, 85.5, 45], [PORT.anchor, 83, 48.5]]) { put(img, x, y); block(Math.floor(x - 1), Math.ceil(y) - 1, 2, 1); }
 for (const [k, x, y] of [['crate', 87.5, 44], ['crate', 88.7, 46.6], ['crate', 78.4, 48], ['buoy', 81.6, 48], ['buoy', 91.5, 48.6]]) put(PORT[k], x, y, true);
 for (const [x, y] of [[81.5, 43], [92.5, 43.5], [76.5, 48], [87.5, 49]]) put(P.lamp, x, y, true); put(P.barrel, 86.4, 41, true); put(P.barrel, 92.5, 45.5, true); put(ART.coop, 23, -10); put(ART.tent, CAMP[0] + 1.5, CAMP[1] + 2); put(ART.fire, CAMP[0] + 4.5, CAMP[1] + 2, true);
-// 水晶宮：海上的水族博物館
+// 海上的水族博物館
 const PALACE = [124, 40]; put(PORT.palace, PALACE[0], PALACE[1] + .4); block(117, 35, 14, 5);
 for (const [x, y] of [[114.5, 41], [133.5, 41], [118.5, 45], [129.5, 45]]) put(P.lamp, x, y, true); for (const x of [120.2, 127.8]) put(PORT.pearl, x, 41, true); for (const [x, y] of [[114.5, 38], [133.5, 38], [133.5, 45]]) put(PORT.pearl, x, y, true);
 for (const x of [99.2, 105.2, 111.2]) put(P.lamp, x, 42.1); // 橋上的燈靠著矮牆，不擋路
