@@ -1,7 +1,7 @@
 (() => {
 'use strict';
 /* 剛更新的幾分鐘，瀏覽器可能拿到舊網頁配新程式，遊戲會停在一片藍色。版本不一樣就重新拿一次最新的。每次更新要和 index.html 的 ?v= 一起改 */
-const BUILD = '66';
+const BUILD = '67';
 if ((/[?&]v=(\d+)/.exec((document.currentScript || {}).src || '') || [])[1] !== BUILD || typeof L === 'undefined' || typeof ROOM === 'undefined') {
   let again = false; try { again = sessionStorage.getItem('island-fresh') !== BUILD; sessionStorage.setItem('island-fresh', BUILD); } catch (e) { again = false; }
   if (again) { location.replace(`${location.pathname}?fresh=${Date.now()}`); return; }
@@ -44,7 +44,7 @@ function tickKiwi() {
 /* ---------- 地圖在 world.js，小屋在 house.js，海洋生物在 sea.js，連線在 net.js ---------- */
 const { X0, Y0, W, H, OLD_TREES, DECOR, LAMPS, within, walkable, coast } = WORLD, P = ART.props;
 const { RES, RECIPES, PICS } = CRAFT, GOODS = Object.assign(CRAFT.ALL, { crop: { name: L('特殊作物') }, anyfish: { name: L('任何一種漁獲') } }), { BREW } = CRAFT, { MEALS, DISHES, EATS, FISH, FARMED, TRADE, JOBS, LAY } = LIFE;
-const MAX_FIELDS = 8, FIELD_COST = { wood: 10, stone: 5 }, SIZES = [[L('小'), 4, 3, 500], [L('中'), 6, 4, 1000], [L('大'), 8, 5, 2000]], MAX_THINGS = 240, MAX_TREES = 20, MAX_SPECIAL = 150, PLAZA = { x: 15.5, y: 13.5 }, MAX_PEOPLE = 30, HOME_REACH = 15, STALL_REACH = 2; // HOME_REACH：擺設只能放在小屋周圍幾格內
+const MAX_FIELDS = 8, FIELD_COST = { wood: 10, stone: 5 }, SIZES = [[L('小'), 4, 3, 500], [L('中'), 6, 4, 1000], [L('大'), 8, 5, 2000]], MAX_THINGS = 240, MAX_TREES = 20, MAX_SPECIAL = 150, PLAZA = { x: 15.5, y: 13.5 }, MAX_PEOPLE = 30, HOME_REACH = { side: 10, back: 8, front: 12 }, STALL_REACH = 2; // HOME_REACH：擺設只能放在小屋左右、後方、前方幾格內
 
 /* ---------- 存檔 ---------- */
 const GUEST = 'family-island-v1', ACTIVE = 'family-island-user'; // 每個帳號在這台裝置上各有一份存檔；沒登入的放在 GUEST
@@ -938,7 +938,9 @@ function refreshLots() {
   seen = WORLD.reach();
   PEOPLE.forEach(v => { if (v.slot && (!walkable(Math.floor(v.x), Math.floor(v.y)) || !v.spot || !seen[WORLD.index(Math.floor(v.spot[0]), Math.floor(v.spot[1])) ])) { v.spot = null; v.spot = placeFor(v, v.slot.at); [v.x, v.y] = v.spot; v.path = []; v.target = null; arrive(v); } });
 }
-const inReach = b => !!S.house && apart(b, houseLot(S.house, S.style)) <= HOME_REACH || beds().some(f => apart(b, f) <= 1) || (b.item || b.k) !== 'stall' && S.things.some(q => q.k === 'stall' && !isLost(q) && apart(b, thingLot(q)) <= STALL_REACH); // 小屋周圍、攤位周圍，或緊鄰自己的農田、盆栽。攤位自己不能靠自己
+const homeArea = () => { const d = HOUSE.dims(S.style), { side, back, front } = HOME_REACH; return { x: S.house.x - side, y: S.house.y - back, w: d.w + side * 2, h: d.h + back + front }; }; // 從房子佔的地（含前院）往外算
+const inside2 = (b, a) => b.x >= a.x && b.y >= a.y && b.x + (b.w || 1) <= a.x + a.w && b.y + (b.h || 1) <= a.y + a.h; // 整個都在框裡
+const inReach = b => !!S.house && inside2(b, homeArea()) || beds().some(f => apart(b, f) <= 1) || (b.item || b.k) !== 'stall' && S.things.some(q => q.k === 'stall' && !isLost(q) && apart(b, thingLot(q)) <= STALL_REACH); // 小屋周圍、攤位周圍，或緊鄰自己的農田、盆栽。攤位自己不能靠自己
 const ranged = b => b.kind === 'item' && !potty(b.k); // 農田、盆栽和果樹不限地點
 /* ---------- 超出範圍的擺設：2 天後變成無主物件，誰先拿到就是誰的 ----------
    out 記開始超出範圍的時間，跟著存檔和 people 傳給家人。拿走時在資料庫的 shop 記一筆 L_…（沿用商店的規則，不用改），
@@ -980,7 +982,7 @@ function drawLost(list) { // 走近 2 格內才顯示：主人的名字和剩餘
   });
 }
 function problem(b, rough) { // 不能蓋的原因；可以蓋就回傳空字串。rough：拖動中先看有沒有重疊，放手才檢查會不會擋路
-  const yard = yardFrom(b), own = b.kind === 'item' && b.i >= 0 && b.i !== null && S.things[b.i]; if (own && !stays(b) && isLost(own)) return L('這已經是無主物件了。先收起來，才能重新擺放。'); if (ranged(b) && !stays(b) && !inReach(b)) return S.house ? L`離小屋太遠了。要放在小屋周圍 ${HOME_REACH} 格內、攤位周圍 ${STALL_REACH} 格內，或緊鄰自己的農田、盆栽。` : L('要先蓋小屋，才能在小屋周圍擺東西。緊鄰自己的農田、盆栽也可以。');
+  const yard = yardFrom(b), own = b.kind === 'item' && b.i >= 0 && b.i !== null && S.things[b.i]; if (own && !stays(b) && isLost(own)) return L('這已經是無主物件了。先收起來，才能重新擺放。'); if (ranged(b) && !stays(b) && !inReach(b)) return S.house ? L`離小屋太遠了。要放在小屋左右 ${HOME_REACH.side} 格、後方 ${HOME_REACH.back} 格、前方 ${HOME_REACH.front} 格內，也可以放在攤位周圍 ${STALL_REACH} 格內，或緊鄰自己的農田、盆栽。` : L('要先蓋小屋，才能在小屋周圍擺東西。緊鄰自己的農田、盆栽也可以。');
   for (let y = 0; y < b.h; y++) for (let x = 0; x < b.w; x++) if (b.kind === 'item' ? !WORLD.placeable(b.x + x, b.y + y) : !WORLD.buildable(b.x + x, b.y + y, y >= yard)) return b.kind === 'item' ? L('這裡不能擺東西。') : b.kind === 'tree' ? L('這裡不能種：要 3 × 3 格的草地，離水邊、道路和建築遠一點。') : L('這裡不能蓋：要在草地上，離水邊、道路和建築遠一點。');
   const others = allLots(b); if (others.some(o => overlap(b, o))) return L('和其他房子、農田、果樹或擺設重疊了。');
   const lot = b.kind === 'house' ? houseLot(b, b.style || S.style) : b.kind === 'item' ? thingLot(b) : b.kind === 'tree' ? treeLot(b) : { ...b, solid: [] };
@@ -2414,7 +2416,7 @@ const HELP = [ // 玩法：[分類, [[小標題, 說明], …]]。只寫怎麼�
   ]],
   [L('房子和裝扮'), [
     [L('蓋房子和農田'), L('按「建造」，下面會出現可以放的東西，點一樣就能選地點。農田越多塊，下一塊就越貴。')],
-    [L('可以擺在哪裡'), L`擺設要放在自己的小屋周圍 ${HOME_REACH} 格內、攤位周圍 ${STALL_REACH} 格內，或緊鄰自己的農田、盆栽。攤位本身要在小屋的範圍內，或緊鄰農田、盆栽。農田、盆栽和果樹可以放在島上任何空地。`],
+    [L('可以擺在哪裡'), L`擺設要放在自己的小屋左右 ${HOME_REACH.side} 格、後方 ${HOME_REACH.back} 格、前方 ${HOME_REACH.front} 格內，也可以放在攤位周圍 ${STALL_REACH} 格內，或緊鄰自己的農田、盆栽。攤位本身要在小屋的範圍內，或緊鄰農田、盆栽。農田、盆栽和果樹可以放在島上任何空地。`],
     [L('無主物件'), L('不在範圍內的擺設，走近會看到主人的名字和剩餘時間。2 天後變成無主物件，誰先拿到就是誰的。在那之前搬回範圍內或收起來，就還是自己的。')],
     [L('搬東西'), L('按「建造」後，點自己的房子、農田、果樹或擺設，拖到新的位置，再按「放在這裡」。農田要先清空作物。')],
     [L('佈置家裡'), L('走進家裡按「佈置」，可以買家具、地板和壁紙，拖到喜歡的位置。也有日式、木屋和城堡風格的。')],
@@ -3130,10 +3132,11 @@ function draw(t) {
     c.fillStyle = 'rgba(243,240,228,.64)'; c.fillRect(0, 0, low.width, low.height); const mine = [];
     if (build) { c.fillStyle = 'rgba(90,70,50,.13)'; for (let x = Math.ceil(x1); x < x2; x++) c.fillRect(x * 16 - ox, 0, 1, low.height); for (let y = Math.ceil(y1); y < y2; y++) c.fillRect(0, y * 16 - oy, low.width, 1); }
     S.fields.filter(still('field')).filter(near).forEach(f => drawField(f, mine)); if (S.house && near(S.house) && !(away && away.kind === 'house')) drawHouse(S.house, S.style, mine, t); putThings(S.things.filter(still('item')).map(thingLot).filter(near), mine); putTrees(S.trees.filter(still('tree')).filter(near), mine); paintAll(mine);
+    if ((!build || ranged(build)) && S.house) { const a = homeArea(); c.strokeStyle = '#c98a3a'; c.lineWidth = 2; c.setLineDash([8, 6]); c.strokeRect(a.x * 16 - ox, a.y * 16 - oy, a.w * 16, a.h * 16); if (!(build && build.k === 'stall')) S.things.forEach(q => { if (q.k === 'stall' && !isLost(q)) c.strokeRect((q.x - STALL_REACH) * 16 - ox, (q.y - STALL_REACH) * 16 - oy, (GOODS.stall.w + STALL_REACH * 2) * 16, (1 + STALL_REACH * 2) * 16); }); c.setLineDash([]); } // 虛線：可以擺東西的範圍，一進建造就看得到
   } else { drawRain(t); drawBolt(t); } const spot2 = !yard && !sheet.open && !me.fish && !me.work && aim && aim.plot, tag = !yard && !sheet.open && !me.fish && !me.work && aim && (aim.tree ? [aim.tree, aim.tree.wet, aim.tree.x + 1, aim.tree.y + 1] : spot2 && [spot2[0].plots[spot2[1]], spot2[0].wet, ...plotAt(spot2[0], spot2[1])]);
   if (spot2) { const [x, y] = plotAt(spot2[0], spot2[1]), a = x * 16 - ox, b = y * 16 - oy; c.fillStyle = '#fff6c9'; for (const [i, j] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { c.fillRect(a + i * 11, b + j * 15, 5, 1); c.fillRect(a + i * 15, b + j * 11, 1, 5); } } // 對到哪一格
   if (build) { // 建造預覽：綠色可以蓋，紅色不行
-    const later = [], b = build; if (ranged(b) && S.house) { const d = HOUSE.dims(S.style), n = HOME_REACH; c.strokeStyle = '#c98a3a'; c.lineWidth = 2; c.setLineDash([8, 6]); c.strokeRect((S.house.x - n) * 16 - ox, (S.house.y - n) * 16 - oy, (d.w + n * 2) * 16, (d.h + n * 2) * 16); if (b.k !== 'stall') S.things.forEach(q => { if (q.k === 'stall' && !isLost(q)) c.strokeRect((q.x - STALL_REACH) * 16 - ox, (q.y - STALL_REACH) * 16 - oy, (GOODS.stall.w + STALL_REACH * 2) * 16, (1 + STALL_REACH * 2) * 16); }); c.setLineDash([]); } // 虛線：可以擺東西的範圍
+    const later = [], b = build;
     c.fillStyle = b.bad ? 'rgba(226,60,50,.45)' : 'rgba(120,235,110,.45)'; c.fillRect(b.x * 16 - ox, b.y * 16 - oy, b.w * 16, b.h * 16);
     if (!stays(b)) { c.globalAlpha = .8; if (b.kind === 'house') { drawHouse(b, b.style || S.style, later, t); later.sort((p, q) => p[0] - q[0]).forEach(o => o[1]()); } else if (b.kind === 'item') stamp(picOf(b.k, b.m), b.x + b.w / 2, b.y + 1); else if (b.kind === 'tree') stamp(ART.fruitTree(S.trees[b.i] ? treeStage(S.trees[b.i]) : 3, b.k, b.k), b.x + 1.5, b.y + 2); else c.drawImage(ART.plotBase(b.w, b.h), b.x * 16 - 8 - ox, b.y * 16 - 8 - oy); c.globalAlpha = 1; }
     const rim = b.kind === 'item' ? GOODS[b.k].water || (GOODS[b.k].charm ? 1 : 0) : 0; if (rim) { const n = (rim * 2 + 1) * 16; c.fillStyle = 'rgba(255,230,110,.28)'; c.fillRect((b.x - rim) * 16 - ox, (b.y - rim) * 16 - oy, n, n); c.strokeStyle = '#ffe27a'; c.lineWidth = 1; c.strokeRect((b.x - rim) * 16 - ox + .5, (b.y - rim) * 16 - oy + .5, n - 1, n - 1); if (GOODS[b.k].water) { c.strokeStyle = '#2f9be0'; c.lineWidth = 3; wetBeds(b).forEach(f => c.strokeRect(f.x * 16 - ox, f.y * 16 - oy, f.w * 16, f.h * 16)); } } // 藍框：會澆到的田和盆栽 // 道具有效的範圍
