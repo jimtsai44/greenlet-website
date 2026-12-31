@@ -13,6 +13,7 @@ const RARITY = [
   { name: L('神聖'), col: '#a8281f', odds: .05, lo: 1, hi: 2 },
   { name: L('稜彩'), col: '#a02a74', odds: .02, lo: 1, hi: 1 },
   { name: L('超凡'), col: '#23233f', odds: .007, lo: 1, hi: 1 },
+  { name: L('夢幻'), col: '#0f6a78', odds: .5, lo: 1, hi: 1 }, // 只有獅身人面像小店賣
 ];
 const RESTOCK = 5 * MIN; // 多久補貨一次
 
@@ -48,6 +49,11 @@ const CROPS = {
   dragonfruit: { name: L('龍鱗果'), rare: 7, cost: 420000, grow: 60 * HOUR, n: 1, was: 56700, base: 6300, price: 126000 },
   dreamlotus: { name: L('幻夢蓮'), rare: 7, cost: 500000, grow: 66 * HOUR, n: 1, was: 67500, base: 7500, price: 150000 },
   mermaidtear: { name: L('人魚淚'), rare: 7, cost: 680000, grow: 72 * HOUR, n: 1, was: 81000, base: 9000, price: 204000 },
+  cloudpeach: { name: L('雲綿桃'), rare: 8, cost: 900000, grow: 78 * HOUR, n: 1, was: 108000, base: 10000, price: 270000 },
+  aurorapear: { name: L('極光梨'), rare: 8, cost: 1100000, grow: 84 * HOUR, n: 1, was: 132000, base: 11000, price: 330000 },
+  galaxyberry: { name: L('星河莓'), rare: 8, cost: 1300000, grow: 90 * HOUR, n: 1, was: 156000, base: 12000, price: 390000 },
+  dewmelon:   { name: L('月露瓜'), rare: 8, cost: 1600000, grow: 96 * HOUR, n: 1, was: 192000, base: 13000, price: 480000 },
+  rainbowfig: { name: L('彩虹無花果'), rare: 8, cost: 2000000, grow: 108 * HOUR, n: 1, was: 240000, base: 15000, price: 600000 },
 };
 const TREES = {
   apple:  { name: L('蘋果'), rare: 1, cost: 120, grow: 4 * HOUR,  again: 2 * HOUR, n: 3, times: 10, price: 30 },
@@ -142,11 +148,16 @@ const OWN = {
   dragonfruit: ['ruby violet amber azure snow rose ink shadow', 'gem cat moon'],
   dreamlotus: ['azure jade lemon ruby snow teal amber shadow', 'round star cloud'],
   mermaidtear: ['rose violet lemon coral ruby snow jade shadow', 'gem moon heart'],
+  cloudpeach: ['azure violet lemon mint ruby amber teal shadow', 'cloud heart round'],
+  aurorapear: ['rose violet lemon ruby snow amber azure shadow', 'star twin moon'],
+  galaxyberry: ['rose jade lemon ruby snow teal coral shadow', 'star gem heart'],
+  dewmelon:   ['rose violet lemon jade ruby coral azure shadow', 'moon round square'],
+  rainbowfig: ['azure jade snow ruby choco amber teal shadow', 'gem cat star'],
   durian:     ['ruby jade violet azure snow choco amber shadow', 'heart star round'],
 };
 for (const k in OWN) OWN[k] = { color: OWN[k][0].split(' '), form: OWN[k][1].split(' ') };
 const LIST = Object.fromEntries(Object.entries(OWN).map(([k, o]) => [k, [...o.color, ...Object.keys(SIZE), ...o.form, ...Object.keys(METAL), ...Object.keys(MAGIC)]]));
-const STD = { radish: .2, lettuce: .5, carrot: .25, strawberry: .03, corn: .4, blueberry: .02, pumpkin: 6, tomato: .2, watermelon: 8, bamboo: 3, mushroom: .3, grape: .6, sunflower: 1.2, beanstalk: 2, starflower: .8, apple: .25, orange: .2, peach: .25, pepper: .03, asparagus: .15, goldcactus: 5, pearcactus: .15, redrose: .05, glowshroom: .25, banana: .15, kiwifruit: .1, anthurium: .06, datura: .08, truffle: .3, saffron: .02, phoenix: .4, moonorchid: .12, dragonfruit: 1.5, dreamlotus: .5, mermaidtear: .1, durian: 3 }; // 一般重量（公斤）
+const STD = { radish: .2, lettuce: .5, carrot: .25, strawberry: .03, corn: .4, blueberry: .02, pumpkin: 6, tomato: .2, watermelon: 8, bamboo: 3, mushroom: .3, grape: .6, sunflower: 1.2, beanstalk: 2, starflower: .8, apple: .25, orange: .2, peach: .25, pepper: .03, asparagus: .15, goldcactus: 5, pearcactus: .15, redrose: .05, glowshroom: .25, banana: .15, kiwifruit: .1, anthurium: .06, datura: .08, truffle: .3, saffron: .02, phoenix: .4, moonorchid: .12, dragonfruit: 1.5, dreamlotus: .5, mermaidtear: .1, cloudpeach: .3, aurorapear: .4, galaxyberry: .1, dewmelon: 5, rainbowfig: .2, durian: 3 }; // 一般重量（公斤）
 const OLD = { frost: ['', 'ice'], gold: ['gold'], rainbow: ['rainbow'] }; // 舊版的冰霜、金色、彩虹放在顏色那一格
 const known = new Map();
 function parse(id) { // 看不懂的一律回傳 null

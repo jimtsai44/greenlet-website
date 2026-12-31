@@ -93,6 +93,9 @@ p { margin: 6px 0 12px; line-height: 1.65; }
 .row button { flex: none; }
 .pair { display: flex; flex-direction: column; gap: 6px; flex: none; }
 .tale { min-height: 5.2em; font-size: 19px; }
+.petface { display: flex; justify-content: center; align-items: flex-end; gap: 14px; }
+.petface .big { margin: 0 0 8px; }
+.petface .big + .big { height: 72px; align-self: flex-start; }
 .choices { display: grid; gap: 10px; margin-top: 14px; }
 .choices button { min-height: 54px; }
 .tabs { flex-wrap: wrap; display: flex; gap: 8px; margin-bottom: 8px; padding-top: 6px; }
@@ -245,6 +248,8 @@ dialog[data-stay] #sheetClose { display: none; }
 #roombar b { padding: 0 14px; min-height: 48px; display: flex; align-items: center; border: 3px solid var(--edge); background: var(--paper); box-shadow: inset 0 0 0 3px #d98b3e; font-size: 17px; }
 #roombar #roomOut { background: #4f7f8c; font-size: 18px; box-shadow: inset 0 3px 0 #86b2ba, inset 0 -3px 0 #30545f, 0 4px 0 rgba(40, 20, 20, .35); }
 #roombar button { box-shadow: inset 0 3px 0 #75b548, inset 0 -3px 0 #2a581f, 0 4px 0 rgba(40, 20, 20, .35); }
+#roombar button { white-space: nowrap; flex: none; }
+@media (max-width: 480px) { #roombar { right: 14px; } #roombar b { font-size: 15px; padding: 0 9px; min-width: 0; line-height: 1.25; } #roombar button { padding: 8px 10px; } }
 .building #roombar { display: none; }
 /* 英文比較長 */
 :lang(en) h2::first-letter { text-transform: uppercase; }
@@ -315,3 +320,12 @@ dialog #renew { top: calc(12px + env(safe-area-inset-top)); }
 .building #toast, .touch.building #toast { top: calc(70px + env(safe-area-inset-top)); bottom: auto; max-width: calc(100% - 32px); }
 #buildbar button { padding-left: 6px; padding-right: 6px; }
 @media (max-height: 500px) { #yardbar { padding: 6px 8px; } .strip { margin-top: 4px; } .yardtop p { font-size: 16px; } .yardtop button, .strip .chip { min-height: 40px; padding: 4px 12px; } .tile { width: 128px; min-height: 56px; display: grid; grid-template-columns: 40px 1fr; align-items: center; text-align: left; padding: 3px 6px; column-gap: 6px; } .tile img { width: 40px; height: 40px; grid-row: 1 / 3; } .tile b { margin: 0; align-self: end; } .tile small { align-self: start; } }
+/* 跟阿努比斯說話：框矮矮的在下面，寬的畫面就放右邊，後面不變暗 */
+#sheet[data-ask]::backdrop { background: none; }
+#sheet[data-ask] { width: min(620px, calc(100% - 16px)); margin: auto auto calc(8px + env(safe-area-inset-bottom)); padding: 0 16px 14px; max-height: 52dvh; }
+#sheet[data-ask] .sheet-head { padding: 8px 0 6px; } #sheet[data-ask] h1 { font-size: 18px; } #sheet[data-ask] #sheetClose { min-height: 44px; padding: 6px 14px; }
+#sheet[data-ask] .read { margin: 0 0 10px; line-height: 1.55; }
+#sheet[data-ask] .choices { grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 0; } #sheet[data-ask] .choices button { padding: 6px 8px; text-wrap: balance; font-size: 17px; line-height: 1.35; }
+#sheet[data-ask] .wide { margin-top: 0; }
+.asking #roombar { display: none; } .asking :is(#stick, #act, #btnMenu, #btnTasks, #btnChat) { visibility: hidden; }
+@media (min-aspect-ratio: 5/4) { #sheet[data-ask] { width: min(420px, 44%); margin: auto max(12px, env(safe-area-inset-right)) auto auto; max-height: 94dvh; } }
