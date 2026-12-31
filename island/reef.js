@@ -70,9 +70,10 @@ function put(g, k, x, y, n, t) { // 畫一個裝飾，x 是中間，y 是底，n
 const PLATES = new Map(), plate = (id, w, h, fn) => { // 不會動的部分只畫一次
   const had = PLATES.get(id); if (had && had.width === w && had.height === h) return had; const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d')); PLATES.set(id, c); return c; };
 const FRAME = ['#8a5834', '#c08850', '#e6b87c'], BOOKS = ['#c8524a', '#4f8fae', '#e0b04a', '#5d9a5a', '#9a6ab0', '#e8dcc0'], DRAPE = ['#b8506a', '#d86a80', '#ec8c98', '#d86a80'];
+const glowAt = (g, x, y, r, c) => { const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, c); q.addColorStop(1, c.replace(/,[^,]*$/, ',0)')); g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2); };
 function seaside(g, W, H, A, t, night) {
   const box = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); }, H1 = ART.hash, mid = (A.x + A.r) / 2, sill = Math.round(A.b + 6), hz = Math.round(A.y + (A.b - A.y) * .5), tall = A.b - A.y;
-  const light = (x, y, r, c) => { const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, c); q.addColorStop(1, c.replace(/,[^,]*$/, ',0)')); g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2); };
+  const light = (...a) => glowAt(g, ...a);
   g.save(); g.imageSmoothingEnabled = false;
   const sky = g.createLinearGradient(0, 0, 0, hz); (night ? ['#141a48', '#2c367e', '#6a62ac'] : ['#4aa8e8', '#8ccff2', '#e2f4ec']).forEach((c, i) => sky.addColorStop(i / 2, c)); g.fillStyle = sky; g.fillRect(0, 0, W, sill);
   if (night) for (let i = 0; i < Math.max(46, W / 9); i++) { const n = i % 7 ? 3 : 5; g.globalAlpha = .35 + .65 * Math.abs(Math.sin(t * 1.2 + i * 2)); box(H1(i, 1, 5) * W, H1(i, 2, 5) * hz, n, n, '#fffadc'); } g.globalAlpha = 1;
@@ -97,5 +98,34 @@ function seaside(g, W, H, A, t, night) {
   const y = top + 24, h = Math.min(96, A.base - y + 14); if (h > 44) { box(A.x - 3, y, A.w + 6, h + 3, INK); box(A.x, y + 3, A.w, h - 3, '#3a2418'); box(A.x - 9, y - 6, A.w + 18, 9, FRAME[2]); let q = A.x + 6; for (let i = 0; q < A.r - 15; i++) { if (i % 9 === 6) { q += 24; continue; } const z = h * (.55 + H1(i, 1, 9) * .3), w = H1(i, 2, 9) < .5 ? 9 : 12; box(q, y + h - z, w, z, BOOKS[i % 6]); box(q, y + h - z + 6, w, 3, 'rgba(255,255,255,.4)'); q += w + (i % 4 === 3 ? 6 : 0); } }
   light(mid, (A.y + A.b) / 2, A.w * .8, night ? 'rgba(150,225,255,.22)' : 'rgba(190,240,255,.16)'); g.restore();
 }
-return { MAX, SANDS, BACKS, ITEMS, pic, clean, sandOf, backOf, scene, put, seaside };
+/* ---------- 水族博物館外面兩個展示魚缸的背景：後面牆上有一整排大水槽，魚缸放在石座上，sign 是牌子上的字 ---------- */
+function gallery(g, W, H, A, t, sign) {
+  const box = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); }, mid = (A.x + A.r) / 2, floor = Math.round(A.base - 18), H1 = ART.hash; g.save(); g.imageSmoothingEnabled = false;
+  g.drawImage(plate('gallery' + floor, W, H, q => {
+    for (let j = 0; j * 3 < H; j++) for (let i = 0; i * 3 < W; i++) { const low = j * 3 >= floor, r = Math.floor(j / 9), o = r % 2 * 9, u = (i + o) % 18; q.fillStyle = low ? (Math.floor(i / 12) + Math.floor((j - Math.floor(floor / 3)) / 6)) % 2 ? '#1b3a5c' : '#24496e' : j % 9 === 0 || u === 0 ? '#16304e' : j % 9 === 1 ? '#2c5478' : H1(Math.floor((i + o) / 18), r, 3) > .7 ? '#264a6c' : '#214264'; q.fillRect(i * 3, j * 3, 3, 3); }
+    q.fillStyle = '#3d6a90'; q.fillRect(0, floor - 6, W, 9); }), 0, 0);
+  // 牆上的大水槽：魚缸上面有空位就放上面，沒有就在魚缸後面，從兩邊看得到
+  const over = A.y - 132 >= 48, y1 = Math.round(over ? 96 : A.y + 24), h = Math.round(over ? A.y - 36 - y1 : (A.b - A.y) * .62), w = g.createLinearGradient(0, y1, 0, y1 + h); w.addColorStop(0, '#3f9cc8'); w.addColorStop(1, '#1d5a8c');
+  box(0, y1 - 12, W, h + 24, '#0e2038'); g.save(); g.beginPath(); g.rect(0, y1, W, h); g.clip(); g.fillStyle = w; g.fillRect(0, y1, W, h);
+  g.fillStyle = 'rgba(200,240,255,.1)'; for (let a = -20; a < W + 80; a += 90) { const x = a + Math.sin(t * .3 + a) * 14; g.beginPath(); g.moveTo(x, y1); g.lineTo(x + 40, y1); g.lineTo(x - 10, y1 + h); g.lineTo(x - 70, y1 + h); g.fill(); }
+  g.globalAlpha = .55; const many = Math.max(5, Math.round(W / 130)), far = W + 260; for (let i = 0; i < many; i++) { const s = ['sunfish', 'tuna', 'ancient', 'bream', 'tuna'][i % 5], im = LIFE.PICS[s], n = i % 5 === 0 ? 3 : 2, x = (t * (12 + i % 5 * 4) + i * far / many + H1(i, 3, 4) * 50) % far - 130, left = i % 2; g.save(); g.translate(Math.round(left ? W - x : x), Math.round(y1 + h * (.25 + H1(i, 2, 4) * .5))); g.scale(left ? n : -n, n); g.drawImage(im, -Math.round(im.width / 2), -Math.round(im.height / 2)); g.restore(); } g.globalAlpha = 1;
+  for (let i = 0; i * 50 < W + 50; i++) for (let j = 0; j < 4 + i % 3 * 2 && j * 9 < h * .75; j++) box(i * 50 + Math.round(Math.sin(t + j * .7 + i) * 2) * 3, y1 + h - 9 - j * 9, 9, 9, i % 2 ? '#1c6a70' : '#24808a');
+  box(0, y1, W, h, 'rgba(20,60,110,.25)'); g.restore(); box(0, y1 - 12, W, 6, '#4f7ea4'); box(0, y1 + h + 6, W, 6, '#4f7ea4');
+  if (A.y > 90) for (const d of [-1, 0, 1]) { const x = mid + d * A.w * .36; box(x - 9, A.y - 30, 18, 9, '#0e2038'); g.fillStyle = 'rgba(255,240,190,.1)'; g.beginPath(); g.moveTo(x - 9, A.y - 21); g.lineTo(x + 9, A.y - 21); g.lineTo(x + 60, A.base); g.lineTo(x - 60, A.base); g.fill(); }
+  // 石座和牌子
+  const c1 = Math.round(A.x - 18), cw = Math.round(A.w + 36), top = Math.round(A.b + 6), tall = Math.round(A.base + 8 - top), n = Math.max(4, Math.round(cw / 64)); box(c1 - 3, top - 3, cw + 6, tall + 6, '#0c1a30'); box(c1, top, cw, tall, '#7f9ab4'); box(c1, top, cw, 9, '#dcebf4');
+  if (tall > 30) { box(c1, top + 9, cw, 3, '#5a7894'); box(c1, top + tall - 15, cw, 15, '#a4bccf'); for (let i = 1; i < n; i++) box(c1 + i * cw / n, top + 12, 3, tall - 27, '#5f7d98'); }
+  if (tall > 72) { g.font = '700 16px "PingFang TC","Microsoft JhengHei",sans-serif'; const pw = Math.min(cw - 24, Math.max(150, g.measureText(sign).width + 36)), y = Math.round(top + 12 + (tall - 27 - 42) / 2); box(mid - pw / 2 - 3, y - 3, pw + 6, 48, '#5a3a14'); box(mid - pw / 2, y, pw, 42, '#ffd75e'); box(mid - pw / 2 + 3, y + 3, pw - 6, 36, '#fff0b8'); g.fillStyle = '#4a2a14'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(sign, mid, y + 22, pw - 16); }
+  if (A.x > 78) for (const d of [-1, 1]) { const x = d < 0 ? c1 - 30 : c1 + cw + 30, end = d < 0 ? 0 : W; for (let i = Math.min(x, end); i < Math.max(x, end); i += 3) box(i, A.base - 51 + Math.sin(Math.min(1, Math.abs(i - x) / 120 % 1) * Math.PI) * 15, 3, 6, '#c8324a'); for (let p = x; d < 0 ? p > 0 : p < W; p += d * 120) { box(p - 3, A.base - 60, 6, 78, '#e8b83a'); box(p - 6, A.base - 66, 12, 9, '#fff0a0'); box(p - 9, A.base + 15, 18, 6, '#a87a1c'); } } // 兩旁夠寬才放紅繩
+  for (let i = 0; i < 14; i++) { const u = 60 + H1(i, 6, 95) * 120; box(H1(i, 7, 95) * W - u / 2 + Math.sin(t * .5 + i) * 10, A.base + 22 + i * 11, u, 3, `rgba(150,225,250,${.08 + .1 * Math.abs(Math.sin(t * .7 + i))})`); }
+  glowAt(g, mid, A.base + 50, A.w * .8, 'rgba(120,215,250,.3)'); g.restore();
+}
+// 蝦蟹展示缸裡的岩石平台：第 1 名在中間最高的，2、3 名在兩旁，4 到 7 名在缸底各佔一段。[左, 右, 高度]，都是 0 到 1，高度 1 是缸底
+const RACK = [[.3, .7, .47], [0, .32, .7], [.68, 1, .7], [0, .25, 1], [.25, .5, 1], [.5, .75, 1], [.75, 1, 1]];
+function ledges(g, x, w, sea, bed) {
+  g.drawImage(plate('ledges', Math.ceil(w), Math.ceil(bed - sea) + 6, (q, W = Math.ceil(w), H = Math.ceil(bed - sea) + 6) => RACK.slice(0, 3).forEach(([l, r, y], n) => { const a = l * W / 3, b = r * W / 3, top = y * (H - 6) / 3, end = n ? top + 11 : H / 3;
+    for (let j = Math.floor(top); j < end; j++) for (let i = Math.floor(a); i < b; i++) { const u = (i - a) / (b - a), d = j - top, wall = n === 1 ? u : n === 2 ? 1 - u : 0, rough = ART.hash(Math.floor(i / 3), n, 31) * 2, cut = n ? d > 11 * (1 - wall * wall) + rough - 1 : Math.abs(u - .5) > .5 - Math.min(.1, d * .012) - ART.hash(n, Math.floor(j / 3), 33) * .025 + (d > (end - top) * .7 ? (d / (end - top) - .7) * .3 : 0); if (cut || d < 1 && rough > 1.3) continue;
+      const m = ART.hash(Math.floor((i + Math.floor(j / 4) % 2 * 4) / 8), Math.floor(j / 4), 35 + n); q.fillStyle = d < 2 ? (i + j) % 5 ? '#6fb58a' : '#a4dcae' : d < 3 ? '#3f7a62' : j % 4 === 0 ? ROCK[0] : m > .72 ? ROCK[2] : m > .3 ? ROCK[1] : '#6a6878'; q.fillRect(i * 3, j * 3, 3, 3); } })), Math.round(x), Math.round(sea));
+}
+return { MAX, SANDS, BACKS, ITEMS, RACK, ledges, pic, clean, sandOf, backOf, scene, put, seaside, gallery };
 })();
