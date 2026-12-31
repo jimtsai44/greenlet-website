@@ -1,7 +1,7 @@
 (() => {
 'use strict';
 /* 剛更新的幾分鐘，瀏覽器可能拿到舊網頁配新程式，遊戲會停在一片藍色。版本不一樣就重新拿一次最新的。每次更新要和 index.html 的 ?v= 一起改 */
-const BUILD = '76';
+const BUILD = '77';
 if ((/[?&]v=(\d+)/.exec((document.currentScript || {}).src || '') || [])[1] !== BUILD || typeof L === 'undefined' || typeof ROOM === 'undefined') {
   let again = false; try { again = sessionStorage.getItem('island-fresh') !== BUILD; sessionStorage.setItem('island-fresh', BUILD); } catch (e) { again = false; }
   if (again) { location.replace(`${location.pathname}?fresh=${Date.now()}`); return; }
@@ -69,12 +69,12 @@ function cleanTree(p, i) {
   return at ? { ...n, x: at.x, y: at.y } : null;
 }
 /* 收起來的東西（擺設和花盆另外放在 goods 和 carry）：
-   { t: 'tree', p 果樹, left 土還會濕多久 }，收起來時不會長；{ t: 'field', w, h }；{ t: 'twin', wet, plots } 種著作物的配種盆栽；{ t: 'tank', k, f } 裡面有魚的魚缸 */
+   { t: 'tree', p 果樹, left 土還會濕多久 }，收起來時不會長；{ t: 'field', w, h }；{ t: 'twin', wet, plots } 種著作物的配種盆栽；{ t: 'tank', k, f, deco } 裡面有魚或佈置過的魚缸 */
 const cleanKept = d => (Array.isArray(d) ? d : []).map(q => {
   if (!q || typeof q !== 'object') return null; if (q.t === 'field') return SIZES.some(z => z[1] === q.w && z[2] === q.h) ? { t: 'field', w: q.w, h: q.h } : null;
   if (q.t === 'tree') { const p = cleanPlant(q.p, TREES); return p && { t: 'tree', p, left: num(q.left, 0, 864e5, 0) }; }
   if (q.t === 'twin') { const { wet, plots } = cleanTwin(q); return plots.some(Boolean) ? { t: 'twin', wet, plots } : null; }
-  if (q.t === 'tank' && has(LIFE.TANKS, q.k)) { const f = LIFE.cleanTank(q.k, q.f); return f.length ? { t: 'tank', k: q.k, f } : null; } return null;
+  if (q.t === 'tank' && has(LIFE.TANKS, q.k)) { const f = LIFE.cleanTank(q.k, q.f), look = REEF.clean(q.k, q.deco); return f.length || look.deco ? { t: 'tank', k: q.k, f, ...look } : null; } return null;
 }).filter(Boolean).slice(0, 200);
 // 特殊作物：{ m 突變編號, g 重量是一般的幾倍 }
 const cleanSpecial = q => q && typeof q === 'object' && MUT.parse(q.m) && num(q.g, .1, 5, 0) ? { m: MUT.fix(q.m), g: q.g, ...grower(q.b), ...(q.l ? { l: 1 } : {}) } : null; // l：上鎖了
@@ -92,9 +92,9 @@ const cleanPot = q => ({ w: 1, h: 1, ...(q.auto === true ? { auto: true } : {}),
 const cleanTwin = q => ({ w: 2, h: 1, ...(q.auto === true ? { auto: true } : {}), wet: num(q.wet, 0, 1e15, 0), plots: [0, 1].map(i => cleanPlant(Array.isArray(q.plots) ? q.plots[i] : null, CROPS)) }); // 配種盆栽：兩格
 const POTS = { pot: cleanPot, twinpot: cleanTwin }, potty = k => k === 'pot' || k === 'twinpot';
 const cleanCarry = d => (Array.isArray(d) ? d : []).map(q => q && { wet: num(q.wet, 0, 1e15, 0), p: cleanPlant(q.p, CROPS) }).filter(q => q && q.p).slice(0, GOODS.pot.max); // 帶在身上的花盆
-const cleanCrop = d => cleanSpecial(d) || (d && typeof d === 'object' && has(ITEMS, d.i) ? { i: d.i } : d && d.t === 'tankS' ? { t: d.t, f: LIFE.cleanTank(d.t, d.f), ...LIFE.cleanFood(d.food) } : null); // 展示台上的作物：突變的有 m，一般的有 i。小型魚缸是 t 和 f
+const cleanCrop = d => cleanSpecial(d) || (d && typeof d === 'object' && has(ITEMS, d.i) ? { i: d.i } : d && d.t === 'tankS' ? { t: d.t, f: LIFE.cleanTank(d.t, d.f), ...LIFE.cleanFood(d.food), ...REEF.clean(d.t, d.deco) } : null); // 展示台上的作物：突變的有 m，一般的有 i。小型魚缸是 t 和 f
 const cleanOut = q => q.k !== 'stall' && num(q.out, 1, 1e15, 0) ? { out: q.out } : {}; // out：從什麼時候開始超出範圍（伺服器的時間）
-const cleanThing = q => q && q.k === 'crop' ? (spot(q) && cleanSpecial(q) ? { k: 'crop', x: q.x, y: q.y, ...cleanSpecial(q), ...cleanOut(q) } : null) : q && typeof q === 'object' && typeof q.k === 'string' && CRAFT.has('place', q.k) && spot(q) ? { k: q.k, x: q.x, y: q.y, ...(q.k === 'sign' ? { t: typeof q.t === 'string' ? plainText(q.t, 20) : '' } : {}), ...(potty(q.k) ? POTS[q.k](q) : {}), ...(GOODS[q.k].tank ? { f: LIFE.cleanTank(q.k, q.f), ...LIFE.cleanFood(q.food) } : {}), ...(GOODS[q.k].stand && cleanCrop(q.on) ? { on: cleanCrop(q.on) } : {}), ...cleanOut(q) } : null;
+const cleanThing = q => q && q.k === 'crop' ? (spot(q) && cleanSpecial(q) ? { k: 'crop', x: q.x, y: q.y, ...cleanSpecial(q), ...cleanOut(q) } : null) : q && typeof q === 'object' && typeof q.k === 'string' && CRAFT.has('place', q.k) && spot(q) ? { k: q.k, x: q.x, y: q.y, ...(q.k === 'sign' ? { t: typeof q.t === 'string' ? plainText(q.t, 20) : '' } : {}), ...(potty(q.k) ? POTS[q.k](q) : {}), ...(GOODS[q.k].tank ? { f: LIFE.cleanTank(q.k, q.f), ...LIFE.cleanFood(q.food), ...REEF.clean(q.k, q.deco) } : {}), ...(GOODS[q.k].stand && cleanCrop(q.on) ? { on: cleanCrop(q.on) } : {}), ...cleanOut(q) } : null;
 const counts = (d, ok, max = 1e9) => { const o = {}; if (d && typeof d === 'object') Object.keys(d).forEach(k => { const n = int(d[k], 1, max, 0); if (ok(k) && n) o[k] = n; }); return o; };
 function cleanTale(d) { // 每個人的故事進度：ch 聽到第幾章, p 每章的選擇, went 這章要去的地方去過沒, n 這章釣了幾條, paid 東西交出去了, bond 聊過幾天, done 第二部上一章是什麼時候聽完的。main 是第二部的主線
   const o = {}; [...TELLERS.map(v => [v.key, v.tale.length]), ['main', STORY.MAIN.length]].forEach(([key, max]) => { const q = (d && d[key]) || {}; o[key] = { ch: int(q.ch, 0, max, 0), p: Array.isArray(q.p) ? q.p.slice(0, 9) : [], went: q.went === true, n: int(q.n, 0, 1e6, 0), paid: q.paid === true, bond: int(q.bond, 0, 1e6, 0), met: String(q.met || ''), done: Math.min(int(q.done, 0, 1e15, 0), Date.now()) }; }); return o;
@@ -112,7 +112,7 @@ function oldTanks(d) { // 以前室內的小魚缸拿掉了：魚回背包，島
   old.forEach(q => (Array.isArray(q.f) ? q.f : []).slice(0, 3).forEach(k => { if (typeof k === 'string' && has(LIFE.CATCH, k)) S.bag[k] = (S.bag[k] || 0) + 1; }));
   S.coins += 350 * n; Object.entries({ glass: 4, plank: 2, sand: 4 }).forEach(([k, a]) => { S.mats[k] = (S.mats[k] || 0) + a * n; }); setTimeout(() => news(L`以前的魚缸收回了：退還 ${350 * n}$ 和材料，裡面的魚都回到背包。水族博物館有新的魚缸。`), 4500);
 }
-const fresh = () => ({ halved: 2, kept: [], packed: false, shut: {}, tops: null, labbed: false, prize: null, potted: false, heft: {}, heavy: {}, mut: {}, special: [], lab: [], was: [], carry: [], combo: {}, dex: {}, stat: {}, claim: {}, bought: { b: 0, n: {} }, seeds: { radish: 6 }, drops: [], lay: [], boost: {}, stall: {}, here: 0, lock: {}, guide: 0, castle: '', mats: {}, goods: {}, tools: {}, wear: {}, nodes: {}, land: 3, things: [], tale: cleanTale(), light: false, gifted: 1, fixed: false, name: '', ...cleanLook({}), coins: 60, bag: {}, found: {}, fields: [], trees: [], house: null, inner: ROOM.basic(), furn: {}, style: HOUSE.basic(), decor: {}, owned: {}, asked: {}, day: null, got: [], took: [], trade: { n: 0, list: [], got: [] } });
+const fresh = () => ({ decor: {}, looks: [], halved: 2, kept: [], packed: false, shut: {}, tops: null, labbed: false, prize: null, potted: false, heft: {}, heavy: {}, mut: {}, special: [], lab: [], was: [], carry: [], combo: {}, dex: {}, stat: {}, claim: {}, bought: { b: 0, n: {} }, seeds: { radish: 6 }, drops: [], lay: [], boost: {}, stall: {}, here: 0, lock: {}, guide: 0, castle: '', mats: {}, goods: {}, tools: {}, wear: {}, nodes: {}, land: 3, things: [], tale: cleanTale(), light: false, gifted: 1, fixed: false, name: '', ...cleanLook({}), coins: 60, bag: {}, found: {}, fields: [], trees: [], house: null, inner: ROOM.basic(), furn: {}, style: HOUSE.basic(), decor: {}, owned: {}, asked: {}, day: null, got: [], took: [], trade: { n: 0, list: [], got: [] } });
 function upgrade(d) { // 舊版存檔：田地和小屋的位置原本是固定的
   const now = Date.now(), old = (p, need) => p && p.total ? { k: p.k, done: need * Math.max(0, Math.min(1, 1 - (p.ready - now) / p.total)), at: now } : null;
   let n = 0;
@@ -142,6 +142,7 @@ try {
     S.house = spot(d.house) ? { x: d.house.x, y: d.house.y } : null; S.style = HOUSE.clean(d.style); S.decor = counts(d.decor, k => has(HOUSE.PARTS, k)); if (!S.owned || typeof S.owned !== 'object') S.owned = {};
     if (d.style && d.style.v !== 2) { const up = HOUSE.upgrade(d.style, S.owned); S.style = up.style; S.decor = up.spare; S.owned = up.owned; } // 舊的小屋換成可以自由擺放的零件
     S.inner = ROOM.clean(d.inner); S.furn = counts(d.furn, k => has(ROOM.ITEMS, k) && !ROOM.ITEMS[k].hall);
+    S.decor = counts(d.decor, k => has(REEF.ITEMS, k)); S.looks = [...new Set(Array.isArray(d.looks) ? d.looks : [])].filter(k => typeof k === 'string' && (has(REEF.SANDS, k) || has(REEF.BACKS, k))); // 魚缸的裝飾（還沒放的）、買過的底沙和背景
     S.mats = counts(d.mats, CRAFT.isMat); S.goods = counts(d.goods, k => CRAFT.has('place', k) || has(BREW, k)); S.tools = counts(d.tools, k => CRAFT.has('tool', k)); S.wear = counts(d.wear, k => !!S.tools[k]); S.nodes = d.land === 3 ? counts(d.nodes, k => /^\d+$/.test(k), 1e15) : {}; S.land = 3;
     S.things = (Array.isArray(d.things) ? d.things : []).map(cleanThing).filter(Boolean).slice(0, MAX_THINGS); S.tale = cleanTale(d.tale); S.light = d.light === true; S.potted = d.potted === true; S.labbed = d.labbed === true; S.shut = counts(d.shut, k => /^[a-z]{1,9}$/.test(k), 1); S.prize = Array.isArray(d.prize) ? cleanPrize(d.prize) : null; S.gifted = d.gifted === 1 ? 1 : 0; S.fixed = d.fixed === undefined ? !unnamed(d.name) : d.fixed === true; // fixed：名字和裝扮選好了。以前的存檔，取過名字的就算選好了
    
@@ -515,11 +516,12 @@ function weighAll() { // 每次存檔前對一次數量：魚移動時重量跟�
     a.sort((x, y) => y - x); if (a.length) S.heft[k] = a; else delete S.heft[k];
   });
 }
-/* ---------- 魚缸：空的收在 S.goods，裡面有魚的收在 S.kept，拿出來時魚還在 ---------- */
+/* ---------- 魚缸：空的收在 S.goods，裡面有魚或佈置過的收在 S.kept，拿出來時都還在 ---------- */
 const isTank = q => !!(GOODS[q.k || q.item] || {}).tank;
-function stowTank(k, f) { if (f && f.length) S.kept.push({ t: 'tank', k, f }); else S.goods[k] = (S.goods[k] || 0) + 1; }
+function stowTank(k, q) { if (q.f && q.f.length || q.deco) S.kept.push({ t: 'tank', k, f: q.f || [], ...(q.deco ? { deco: q.deco } : {}) }); else S.goods[k] = (S.goods[k] || 0) + 1; }
 const spareTanks = k => [...S.kept.filter(q => q.t === 'tank' && q.k === k), ...Array(S.goods[k] || 0).fill({ k, f: [] })]; // 收著的，有魚的在前面
-function useTank(q) { const i = S.kept.indexOf(q); if (i >= 0) S.kept.splice(i, 1); else if (!--S.goods[q.k]) delete S.goods[q.k]; return [...q.f]; } // 拿出一個，回傳裡面的魚
+function useTank(q) { const i = S.kept.indexOf(q); if (i >= 0) S.kept.splice(i, 1); else if (!--S.goods[q.k]) delete S.goods[q.k]; } // 拿出一個
+const inTank = q => ({ f: [...q.f], ...(q.deco ? { deco: q.deco } : {}) }), tankNote = q => [q.f.length ? L`裡面有 ${q.f.length} 隻` : '', q.deco ? L('佈置過') : ''].filter(Boolean).join(L('，')); // 收著的魚缸裡有什麼
 const swim = f => { const n = new Map(); f.forEach(q => n.set(q.k, (n.get(q.k) || 0) + 1)); return [...n].map(([k, a]) => nameOf(k) + (a > 1 ? ` × ${a}` : '')).join(L('、')); }; // 缸裡有哪些魚
 const nameOf = k => (GOODS[k] || ITEMS[k] || LIFE.ALL[k]).name;
 const can = cost => Object.keys(cost).every(k => free(k) >= cost[k]);
@@ -943,7 +945,7 @@ function ambient(dt) {
 
 /* ---------- 建造：選小屋、農田和擺設的位置 ---------- */
 let build = null; // { kind: 'house' | 'field' | 'item', i, k, x, y, w, h, bad }
-const thingLot = q => { const d = GOODS[q.k], w = d.w || 1; return { x: q.x, y: q.y, w, h: 1, item: q.k, m: q.m, t: q.t, ...(q.out ? { out: q.out } : {}), ...(q.on ? { on: q.on } : {}), ...(q.f ? { f: q.f } : {}), ...(potty(q.k) && q.plots ? { pot: q } : {}), solid: d.flat ? [] : [...Array(w).keys()].filter(i => !(d.open || []).includes(i)).map(i => [i, 0]) }; };
+const thingLot = q => { const d = GOODS[q.k], w = d.w || 1; return { x: q.x, y: q.y, w, h: 1, item: q.k, m: q.m, t: q.t, ...(q.out ? { out: q.out } : {}), ...(q.on ? { on: q.on } : {}), ...(q.f ? { f: q.f } : {}), ...(q.deco ? { deco: q.deco } : {}), ...(potty(q.k) && q.plots ? { pot: q } : {}), solid: d.flat ? [] : [...Array(w).keys()].filter(i => !(d.open || []).includes(i)).map(i => [i, 0]) }; };
 const houseLot = (h, style) => { const d = HOUSE.dims(style), n = d.w - 2; return { x: h.x, y: h.y, w: d.w, h: d.h, door: [d.w >> 1, d.rows], solid: [...Array(n * d.rows).keys()].map(i => [1 + i % n, Math.floor(i / n)]).concat(HOUSE.solid(style)) }; };
 const yardFrom = b => b.kind === 'house' ? HOUSE.dims(b.style || S.style).rows : 99; // 房子前院從第幾列開始，前院可以在沙灘上
 const treeLot = p => ({ x: p.x, y: p.y, w: 3, h: 3, tree: true, solid: [[1, 1]] });
@@ -978,7 +980,7 @@ let taking = false;
 function tickLost() { // 開始或停止倒數；已經無主的，要拿走才會變回自己的
   if (held || leaving || NET.gone || !S.name || (USER && NET.state !== 'on')) return; const now = NET.serverNow(); let more = 0, less = 0;
   S.things.forEach(q => { if (freely(q.k) || isLost(q)) return; if (inReach(thingLot(q))) { if (q.out) { delete q.out; less++; } } else if (!q.out) { q.out = now; more++; } });
-  const late = S.things.filter(q => isTank(q) && q.out && now >= q.out + LOST && !(build && build.kind === 'item')); if (late.length && !sheet.open) { late.forEach(q => { S.things.splice(S.things.indexOf(q), 1); stowTank(q.k, q.f); }); refreshLots(); less++; news(L('超出範圍的魚缸收起來了，魚都還在裡面。在「建造」可以再擺出來。')); }
+  const late = S.things.filter(q => isTank(q) && q.out && now >= q.out + LOST && !(build && build.kind === 'item')); if (late.length && !sheet.open) { late.forEach(q => { S.things.splice(S.things.indexOf(q), 1); stowTank(q.k, q); }); refreshLots(); less++; news(L('超出範圍的魚缸收起來了，魚都還在裡面。在「建造」可以再擺出來。')); }
   if (more || less) save(); if (more) news(L`有 ${more} 個擺設不在可以擺放的範圍內。2 天後會變成無主物件，誰拿到就是誰的。`); dropTaken();
 }
 function dropTaken() { // 自己的東西被拿走了，不用通知
@@ -1066,7 +1068,7 @@ function plotIcon(w, h) { // 三種農田用一樣的比例畫，看得出大小
 }
 function tilesOf(tab) { // 一頁裡的東西：{ name, pic, sub 狀態, note 說明, ok 資源夠不夠, verb, act }
   const twins = S.kept.filter(q => q.t === 'twin').map(q => ({ name: GOODS.twinpot.name, pic: icons.twinpot, ok: true, sub: L('種著作物'), verb: L('擺放'), note: q.plots.filter(Boolean).map(plantName).join(L('、')), act: () => S.things.length >= MAX_THINGS ? toast(L`最多擺 ${MAX_THINGS} 個，先收一些起來吧。`) : startBuild('item', null, 'twinpot', undefined, undefined, q) }));
-  const tanks = S.kept.filter(q => q.t === 'tank').map(q => ({ name: GOODS[q.k].name, pic: icons[q.k], ok: true, sub: L`裡面有 ${q.f.length} 隻`, verb: L('擺放'), note: swim(q.f), act: () => S.things.length >= MAX_THINGS ? toast(L`最多擺 ${MAX_THINGS} 個，先收一些起來吧。`) : startBuild('item', null, q.k, undefined, undefined, q) }));
+  const tanks = S.kept.filter(q => q.t === 'tank').map(q => ({ name: GOODS[q.k].name, pic: icons[q.k], ok: true, sub: tankNote(q), verb: L('擺放'), note: q.f.length ? swim(q.f) : '', act: () => S.things.length >= MAX_THINGS ? toast(L`最多擺 ${MAX_THINGS} 個，先收一些起來吧。`) : startBuild('item', null, q.k, undefined, undefined, q) }));
   if (tab !== 'home') return (tab === 'charm' ? twins : tab === 'view' ? tanks : []).concat((tab === 'charm' ? S.carry : []).map((q, n) => ({ name: plantName(q.p), pic: icons.pot, ok: true, sub: L('帶在身上'), verb: L('擺放'), note: ripe(q.p, q.wet) ? L('已經成熟了') : L`還要 ${duration(timeLeft(q.p, q.wet))}`, act: () => S.things.length >= MAX_THINGS ? toast(L`最多擺 ${MAX_THINGS} 個，先收一些起來吧。`) : startBuild('item', null, 'pot', undefined, n) }))).concat(CRAFT.SHELVES[tab][1].filter(k => tab !== 'old' && !GOODS[k].later || S.goods[k] > 0).map(k => { const d = GOODS[k], n = S.goods[k] || 0, make = canMake(k), ok = n > 0 || make && enough(d.cost, d.coins);
     return { k, name: d.name, pic: icons[k], ok, sub: n ? L`有 ${n} 個` : ok ? L('可以製作') : make ? L('材料不夠') : d.at === 'sea' ? L('水族館有賣') : d.shop ? L('燈塔有賣') : L('已經擺了'), verb: n ? L('擺放') : make ? L('製作') : '', note: [n ? L`有 ${n} 個` : '', make ? L`${d.n ? L`一次做 ${d.n} 個，` : ''}需要${needText(d.cost)}${d.coins ? L('、') + L`${d.coins} 島幣` : ''}` : n ? '' : d.at === 'sea' ? L('水族館有賣') : d.shop ? L('燈塔有賣') : L('已經擺了'), d.note].filter(Boolean).join(L('。')), act: () => placeNew(k) }; }));
   const list = [S.house ? { name: L('房子外觀'), pic: homeIcon(), ok: true, sub: L('屋頂和裝飾'), verb: L('打開'), note: L('換大小、牆面、屋頂和裝飾。要搬家的話，直接點島上的房子。'), act: () => openDecor() } : { name: L('蓋房子'), pic: homeIcon(), ok: true, sub: L('免費'), verb: L('蓋房子'), note: L('選一個喜歡的地方蓋房子'), act: () => startBuild('house') }]; if (S.packed) Object.assign(list[0], { name: L('小屋'), sub: L('收起來了'), verb: L('擺放') });
@@ -1115,7 +1117,7 @@ function stashThing(i) { // 收起來：東西回背包，上面的作物也一�
   if (q.k === 'stall' && (stallNote() || Object.keys(shelf()).length)) { toast(L('先把東西都收回，才能收攤')); return false; }
   if (isLost(q)) { takeLost(null, q); return true; } tickNature(); S.things.splice(i, 1); const p = q.k === 'pot' && q.plots[0];
   if (q.k === 'twinpot' && q.plots.some(Boolean)) { q.plots.forEach(o => { if (o) { settle(o, q.wet); delete o.e; } }); S.kept.push({ t: 'twin', wet: q.wet, plots: q.plots }); refreshLots(); save(); SFX.play('pickup'); toast(L`${name}和作物一起收起來了，在「建造」可以再擺出來。`); return true; }
-  if (isTank(q)) stowTank(q.k, q.f); else if (p) carry(p, q.wet); else if (q.m) S.special.push(odd(q)); else { giveBack(q.on); S.goods[q.k] = (S.goods[q.k] || 0) + 1; }
+  if (isTank(q)) stowTank(q.k, q); else if (p) carry(p, q.wet); else if (q.m) S.special.push(odd(q)); else { giveBack(q.on); S.goods[q.k] = (S.goods[q.k] || 0) + 1; }
   refreshLots(); save(); SFX.play('pickup'); toast(p ? L`${plantName(p)}帶在身上了。從背包點「擺放」，或點空的田地種下去。` : isTank(q) && q.f.length ? L`${name}和魚一起收起來了，在「建造」或「佈置」可以再擺出來。` : L`${name}收進背包了。`); return true;
 }
 /* ---------- 農田要先清空才能搬或收：熟的收進背包，其他的消失 ---------- */
@@ -1152,7 +1154,7 @@ function endBuild(ok) {
   if (ok && b.make && !(S.goods[b.k] > 0)) { if (!canMake(b.k) || lacking(L`做${GOODS[b.k].name}`, GOODS[b.k].cost, GOODS[b.k].coins)) return; makeOne(b.k); }
   if (ok) tickNature(); // 先照原本的位置算完環境
   if (ok && b.c !== undefined) { const [q] = S.carry.splice(b.c, 1); if (q) S.things.push({ k: 'pot', x: b.x, y: b.y, w: 1, h: 1, wet: q.wet, plots: [q.p] }); build = null; refreshLots(); save(); ok = false; SFX.play('place'); if (q) toast(L`${plantName(q.p)}放好了。這裡是${MUT.FACTORS[landAt(b.x, b.y)].name}，容易變成：${MUT.FACTORS[landAt(b.x, b.y)].easy}。`); }
-  else if (ok && b.kind === 'item' && b.kept) { const i = S.kept.indexOf(b.kept); if (i >= 0) { S.kept.splice(i, 1); S.things.push(isTank(b) ? { k: b.k, x: b.x, y: b.y, f: b.kept.f } : { k: b.k, x: b.x, y: b.y, w: 2, h: 1, wet: b.kept.wet, plots: b.kept.plots }); } build = null; refreshLots(); save(); ok = false; SFX.play('place'); toast(L`${GOODS[b.k].name}擺好了。`); }
+  else if (ok && b.kind === 'item' && b.kept) { const i = S.kept.indexOf(b.kept); if (i >= 0) { S.kept.splice(i, 1); S.things.push(isTank(b) ? { k: b.k, x: b.x, y: b.y, ...inTank(b.kept) } : { k: b.k, x: b.x, y: b.y, w: 2, h: 1, wet: b.kept.wet, plots: b.kept.plots }); } build = null; refreshLots(); save(); ok = false; SFX.play('place'); toast(L`${GOODS[b.k].name}擺好了。`); }
   else if (ok && b.kind === 'item' && b.i === null && b.m) { const [q] = S.special.splice(b.sp, 1); S.things.push({ k: 'crop', x: b.x, y: b.y, ...q }); build = null; refreshLots(); save(); ok = false; SFX.play('place'); toast(L`擺好${MUT.name(q.m)}了！`); }
   else if (ok && b.kind === 'item' && b.i === null) { // 新的擺設：還有剩就繼續放
     S.things.push({ k: b.k, x: b.x, y: b.y, ...(b.k === 'sign' ? { t: '' } : isTank(b) ? { f: [] } : potty(b.k) ? POTS[b.k]({}) : {}) }); const d = today$(); d.place = d.place || {}; d.place[b.k] = (d.place[b.k] || 0) + 1; SFX.play('place'); if (!--S.goods[b.k]) delete S.goods[b.k]; build = null; refreshLots(); save(); if (b.k === 'sprinkler') toast(L`灑水器擺好了，${reachText(b)}。`);
@@ -2102,13 +2104,13 @@ function editSign(q) {
   open(L('告示牌'), el('p', { textContent: L('想寫什麼？最多 20 個字。一起玩的家人也看得到。') }), el('form', { onsubmit: e => { e.preventDefault(); q.t = plainText(input.value, 20); save(); close(); toast(q.t ? L('寫好了！') : L('告示牌是空白的，點一下可以再寫。')); } }, input, button(L('寫好了'), null, { type: 'submit', className: 'wide' })));
 }
 /* ---------- 作物展示台：島上和房間裡共用。on 是台上的作物 ---------- */
-const giveBack = on => { if (!on) return; if (on.t) stowTank(on.t, on.f); else if (on.m) S.special.push(odd(on)); else S.bag[on.i] = (S.bag[on.i] || 0) + 1; }; // 作物收回背包
+const giveBack = on => { if (!on) return; if (on.t) stowTank(on.t, on); else if (on.m) S.special.push(odd(on)); else S.bag[on.i] = (S.bag[on.i] || 0) + 1; }; // 作物收回背包
 const cropName = on => on.t ? GOODS[on.t].name : on.m ? MUT.name(on.m) : ITEMS[on.i].name, cropPic = on => on.t ? PICS[on.t] : on.m ? MUT.pic(on.m) : ART.produce(on.i);
 const showText = on => on.t ? [cropName(on), on.f.length ? L`裡面有 ${on.f.length} 隻` : L('還沒有魚')] : on.m ? [cropName(on), ...(on.b ? [L`種植者：${on.b}`] : []), L`重 ${MUT.kilos(on.m, on.g)}，研究所收購價 ${tradePrice(on)}$`] : [cropName(on)]; // 走近時顯示的字
 function openStand(name, on, mine, note, more = []) { // mine：自己的展示台才有 { put 放上去, take 取下來 }
   if (on) return open(name, el('img', { src: on.t ? icons[on.t] : on.m ? MUT.icon(on.m) : icons[on.i], alt: '', className: 'big' }), el('p', {}, el('b', { textContent: cropName(on) })), ...showText(on).slice(1).map(textContent => el('p', { textContent })), ...(note ? [el('p', { textContent: note })] : []), ...(mine ? [button(L('取下作物'), () => { mine.take(); save(); close(); SFX.play('pickup'); toast(L`${cropName(on)}收進背包了。`); }, { className: 'wide' })] : []), ...more);
   const put = (key, title, sub, q, take) => { const b = button(L('放上去'), () => { if (mine.put(q) === false) return; take(); save(); close(); SFX.play('place'); toast(L`${cropName(q)}放上展示台了。`); }); b.setAttribute('aria-label', L`把${cropName(q)}放上去`); return row(key, title, sub, b); };
-  const list = [...spareTanks('tankS').filter((q, i, all) => q.f.length || i === all.findIndex(o => !o.f.length)).map(q => put('tankS', GOODS.tankS.name, q.f.length ? swim(q.f) : L('還沒有魚'), { t: 'tankS', f: [...q.f] }, () => useTank(q))), ...S.special.map(q => put('m:' + q.m, MUT.name(q.m), MUT.kilos(q.m, q.g), { ...odd(q), ...grower(q.b || S.name) }, () => S.special.splice(S.special.indexOf(q), 1))), ...owned().map(k => put(k, `${ITEMS[k].name} × ${S.bag[k]}`, '', { i: k }, () => { if (!--S.bag[k]) delete S.bag[k]; }))];
+  const list = [...spareTanks('tankS').filter((q, i, all) => q.f.length || q.deco || i === all.findIndex(o => !o.f.length && !o.deco)).map(q => put('tankS', GOODS.tankS.name, q.f.length ? swim(q.f) : [L('還沒有魚'), tankNote(q)].filter(Boolean).join(L('，')), { t: 'tankS', ...inTank(q) }, () => useTank(q))), ...S.special.map(q => put('m:' + q.m, MUT.name(q.m), MUT.kilos(q.m, q.g), { ...odd(q), ...grower(q.b || S.name) }, () => S.special.splice(S.special.indexOf(q), 1))), ...owned().map(k => put(k, `${ITEMS[k].name} × ${S.bag[k]}`, '', { i: k }, () => { if (!--S.bag[k]) delete S.bag[k]; }))];
   open(name, el('p', { textContent: L('選一顆作物或小型魚缸放上去，隨時可以取下來。作物不會壞掉。') }), ...(list.length ? list : [el('p', { textContent: L('背包裡還沒有作物，先去收成吧。') })]), ...more);
 }
 function openThing(q, i) {
@@ -2449,7 +2451,7 @@ const HELP = [ // 玩法：[分類, [[小標題, 說明], …]]。只寫怎麼�
     [L('特別的魚'), L('偶爾會釣到特別大、顏色不同、金色或發白光的魚，比較值錢。')],
     [L('賣魚'), L('漁港的漁市場價錢最好，每天還有一種魚特別貴。')],
     [L('水族博物館'), L('在漁港東邊，走過石橋就到。小水族箱放你釣過的魚，大水槽放全家最值錢的 7 條。')],
-    [L('魚缸'), L('跟水族博物館的海豹館長買，要交材料和島幣。可以擺在島上或家裡，點魚缸就會放大，可以放魚進去，淡水魚和海水魚可以一起養。按「餵食」選作物，再點想丟的位置，魚會游過來搶著吃。沒吃完的最多留 12 小時。')],
+    [L('魚缸'), L('跟水族博物館的海豹館長買，要交材料和島幣。可以擺在島上或家裡，點魚缸就會放大，可以放魚進去，淡水魚和海水魚可以一起養。按「餵食」選作物，再點想丟的位置，魚會游過來搶著吃。沒吃完的最多留 12 小時。按「佈置」可以放裝飾、換底沙和背景，小型魚缸放 3 個、中型 6 個、大型 12 個。')],
   ]],
   [L('採集和合成'), [
     [L('採集'), L('點樹、石頭、沙堆和礦石，等圓圈跑滿就能拿到材料。採過的地方過一陣子會長回來。')],
@@ -2800,7 +2802,7 @@ function leaveRoom(quietly) {
 }
 let outAt = -1e9;
 function stash(q) { // 收起來：家具回倉庫，作物回背包，魚缸連魚一起收
-  if (isTank(q)) return stowTank(q.k, q.f); if (q.k !== 'crop') S.furn[q.k] = (S.furn[q.k] || 0) + 1; else if (q.m) S.special.push(odd(q)); else S.bag[q.i] = (S.bag[q.i] || 0) + 1;
+  if (isTank(q)) return stowTank(q.k, q); if (q.k !== 'crop') S.furn[q.k] = (S.furn[q.k] || 0) + 1; else if (q.m) S.special.push(odd(q)); else S.bag[q.i] = (S.bag[q.i] || 0) + 1;
 }
 function refit() { // 房子換了大小：擺不下的收回倉庫
   const room = ROOM.dims(S.style.size), [keep, out] = ROOM.split(S.inner.items, room); S.inner.items = keep; out.forEach(stash); if (myRoom()) { inside.room = room; if (ro.x > room.w || ro.y > room.h || ROOM.solid(room, keep, Math.floor(ro.x), Math.floor(ro.y))) toMat(); } return out.length;
@@ -2874,11 +2876,11 @@ function drawItem(q, list, t) {
   if (q.m) aura(q.m, x, y - .4, 1); if (d.fire) flames(x, y - .02, t);
   if (d.candle && !calm) { c.fillStyle = '#ffd86a'; for (const i of [-6, 0, 6]) c.fillRect(Math.round(x * 16) - ox + i, Math.round((y - 2) * 16) - oy - 1 - Math.floor(t / 160 + i) % 2, 1, 3); }
   if (d.clock) { const h = CLOCK.hour(), cx = Math.round(x * 16) - ox - 1, cy = Math.round(y * 16) - oy - 9, hand = (a, len, col) => { c.fillStyle = col; for (let i = 0; i <= len; i++) c.fillRect(Math.round(cx + Math.sin(a) * i), Math.round(cy - Math.cos(a) * i), 1, 1); }; hand(h % 1 * Math.PI * 2, 4, '#2a1a1f'); hand(h / 6 * Math.PI, 3, '#c2483f'); }
-  if (d.tank) drawSwim(q.k, q.f, x, y, t);
+  if (d.tank) drawSwim(q.k, q, x, y, t);
 }
 const CRAWL = new Set(['shrimp', 'crab', 'lobster', 'kingcrab', 'crayfish', 'octopus']); // 待在箱底的
-function drawSwim(k, f, x, y, t) { // 魚缸裡游的魚。x 是中間，y 是魚缸的底
-  if (!f.length) return; const im = PICS[k], [a, b, w, h] = ROOM.ITEMS[k].water, left = Math.round(x * 16 - im.width / 2) - ox + a, top = Math.round(y * 16 - im.height) - oy + b, small = k === 'tankS', big = k === 'tankL';
+function drawSwim(k, { f, deco }, x, y, t) { // 魚缸裡游的魚。x 是中間，y 是魚缸的底
+  if (deco && (deco.s || deco.b)) stamp(ROOM.dressTank(k, deco), x, y); if (!f.length) return; const im = PICS[k], [a, b, w, h] = ROOM.ITEMS[k].water, left = Math.round(x * 16 - im.width / 2) - ox + a, top = Math.round(y * 16 - im.height) - oy + b, small = k === 'tankS', big = k === 'tankL';
   c.save(); c.beginPath(); c.rect(left, top, w, h); c.clip();
   f.forEach((q, i) => {
     const s0 = LIFE.sort(q.k), kilo = FISH[s0].kg, u = Math.round(Math.min(w * .7, (small ? 7 : LIFE.bigFish(q.k) ? 24 : kilo >= 2 ? 12 : 9) * LIFE.heavy(q))), p = LIFE.mini(q.k, u - 2), v = Math.min(h * .8, u * p.height / p.width), low = CRAWL.has(s0);
@@ -2993,7 +2995,7 @@ function openFurnish(tab) {
     const put = (key, name, sub, take, q) => row(key, name, sub, named(button(L('擺出來'), () => { if (addFurn(q)) { take(); save(); } }), L`擺出${name}`)), list = [...S.special.map(q => put('m:' + q.m, MUT.name(q.m), MUT.kilos(q.m, q.g), () => S.special.splice(S.special.indexOf(q), 1), { k: 'crop', ...odd(q), r: 0 })), ...owned().map(k => put(k, `${ITEMS[k].name} × ${S.bag[k]}`, '', () => { if (!--S.bag[k]) delete S.bag[k]; }, { k: 'crop', i: k, r: 0 }))];
     rows.push(el('p', { textContent: L('作物可以放在桌上、櫃子上或地上，不會壞掉。收起來就回到背包。') }), ...(list.length ? list : [el('p', { textContent: L('背包裡還沒有作物，先去收成吧。') })]));
   } else rows.push(...bySet(Object.entries(ROOM.ITEMS).filter(([k, d]) => d.tab === furnTab && !(GOODS[k] && GOODS[k].later && !owns(k))).map(([k, d]) => {
-    if (d.own) { const all = spareTanks(k), put = all.length ? named(button(L('擺出來'), () => { const q = all[0]; if (addFurn({ k, r: 0, f: [...q.f] })) { useTank(q); save(); } }), L`擺出${d.name}`) : null; return ['plain', plain(d.name, [d.layer === 'small' ? L('可以放在桌上或展示台上') : '', L('晚上會亮'), all.length ? L`收著 ${all.length} 個` : owns(k) ? L('已經擺了') : L('水族館有賣'), all.length && all[0].f.length ? L`裡面有 ${all[0].f.length} 隻` : ''].filter(Boolean).join(L('，')), put, el('img', { src: ROOM.icon(k), alt: '' }))]; }
+    if (d.own) { const all = spareTanks(k), put = all.length ? named(button(L('擺出來'), () => { const q = all[0]; if (addFurn({ k, r: 0, ...inTank(q) })) { useTank(q); save(); } }), L`擺出${d.name}`) : null; return ['plain', plain(d.name, [d.layer === 'small' ? L('可以放在桌上或展示台上') : '', L('晚上會亮'), all.length ? L`收著 ${all.length} 個` : owns(k) ? L('已經擺了') : L('水族館有賣'), all.length ? tankNote(all[0]) : ''].filter(Boolean).join(L('，')), put, el('img', { src: ROOM.icon(k), alt: '' }))]; }
     const n = S.furn[k] || 0, on = S.inner.items.filter(q => q.k === k).length, fresh2 = () => ({ k, r: 0 }), buy = named(tone(button(L`買 ${d.cost}$`, () => { if (lacking(L`買${d.name}`, d.need, d.cost) || !addFurn(fresh2())) return; setCoins(S.coins - d.cost); pay(d.need); save(); toast(L`買了${d.name}，拖到喜歡的位置吧。`); }), enough(d.need, d.cost)), L`買${d.name}，${d.cost} 島幣`);
     const put = named(button(L('擺出來'), () => { if (!addFurn(fresh2())) return; if (!--S.furn[k]) delete S.furn[k]; save(); }), L`擺出${d.name}`), uses = { seat: L('可以坐'), bed: L('可以躺'), on: L('上面可以放小東西'), light: L('晚上會亮') };
     return [d.set || 'plain', plain(d.name, [...(d.show ? [L('可以放 1 顆作物或小型魚缸，走近會顯示名字和是誰種的')] : [...Object.keys(uses).filter(u => d[u]).map(u => uses[u]), d.use && L`可以${d.use}`]), d.layer === 'small' && L('可以放在桌上'), on ? L`擺了 ${on} 個` : '', n ? L`收著 ${n} 個` : '', L`需要${needText(d.need)}`].filter(Boolean).join(L('，')), n ? (buy.classList.add('owned'), el('div', { className: 'pair' }, put, buy)) : buy, el('img', { src: ROOM.icon(k), alt: '' }))];
@@ -3003,23 +3005,24 @@ function openFurnish(tab) {
 /* ---------- 放大的魚缸：像走進水族館，隔著大玻璃看魚。魚隨意游，丟作物下去會搶著吃 ----------
    魚的 e 是 [哪一天, 吃了幾公斤, { 作物的特性: 吃了幾公斤 }]，過了天亮就重算，飽不會留到隔天。
    魚缸的 food 是沒吃完的作物 [{ c 作物（突變的前面有 m:）, g 剩幾公斤, t 什麼時候丟的 }]，最多留 12 小時 */
-const FULL = { small: .5, mid: 2, big: 8 }, FOODS = 12, STALE = 12 * 60 * MIN; // 大中小型魚吃幾公斤會飽、缸底最多幾種作物
-const dayOf = t => Math.round(CLOCK.dawn(t) / MIN), ate = (q, day = dayOf(Date.now())) => q.e && q.e[0] === day ? q.e[1] : 0, roomIn = q => Math.max(0, FULL[LIFE.sizeOf(q.k)] - ate(q));
+const FOODS = 12, STALE = 12 * 60 * MIN, CRUMB = .0002; // 缸底最多幾種作物、作物留多久、少於幾公斤就當作沒有
+const fullAt = q => Math.min(8, (q.w || FISH[LIFE.sort(q.k)].kg) * .3); // 一天吃自己體重的三成會飽，最多 8 公斤
+const dayOf = t => Math.round(CLOCK.dawn(t) / MIN), ate = (q, day = dayOf(Date.now())) => q.e && q.e[0] === day ? q.e[1] : 0, roomIn = q => { const n = fullAt(q) - ate(q); return n < CRUMB ? 0 : n; };
 function bite(q, g, c2) { // 吃一口。作物的特性也照重量記下來，以後生小魚時照比例算機率
-  const a = Math.min(g, roomIn(q)), n = ate(q) + a, got = ate(q) ? { ...q.e[2] } : {}; if (c2.startsWith('m:')) MUT.traits(c2.slice(2)).forEach(t => { got[t] = +((got[t] || 0) + a).toFixed(4); });
-  q.e = [dayOf(Date.now()), n > FULL[LIFE.sizeOf(q.k)] - .001 ? FULL[LIFE.sizeOf(q.k)] : +n.toFixed(4), ...(Object.keys(got).length ? [got] : [])]; return a;
+  const a = Math.min(g, roomIn(q)), n = ate(q) + a, got = ate(q) ? { ...q.e[2] } : {}; if (c2.startsWith('m:')) MUT.traits(c2.slice(2)).forEach(t => { got[t] = +((got[t] || 0) + a).toFixed(5); });
+  q.e = [dayOf(Date.now()), +n.toFixed(5), ...(Object.keys(got).length ? [got] : [])]; return a;
 }
 function leftFood(tank, all) { // 沒在看的時候，缸裡剩的作物分給還餓的魚；超過 12 小時的清掉。all：連還沒過期的也分
   const now = Date.now(), today = dayOf(now); tank.food = (tank.food || []).filter(o => {
     const old = now - o.t >= STALE; if (!all && !old) return true;
-    if (dayOf(o.t) === today || dayOf(o.t + STALE) === today) for (const q of tank.f) { if (o.g < .001) break; o.g -= bite(q, o.g, o.c); }
-    return !old && o.g >= .001;
+    if (dayOf(o.t) === today || dayOf(o.t + STALE) === today) for (const q of tank.f) { if (o.g < CRUMB) break; o.g -= bite(q, o.g, o.c); }
+    return !old && o.g >= CRUMB;
   }); if (!tank.food.length) delete tank.food;
 }
 const sizeText = k => ({ big: L('大型魚'), mid: L('中型魚'), small: L('小型魚') })[LIFE.sizeOf(k)], fishText = q => sizeText(q.k) + (q.w ? L('，') + L`重 ${kg(q.w)}` : '');
-const fullText = q => roomIn(q) < .001 ? L('今天吃飽了') : ate(q) ? L`今天吃了 ${kg(ate(q))}，再吃 ${kg(roomIn(q))}就飽了` : L('今天還沒吃東西');
+const fullText = q => !roomIn(q) ? L('今天吃飽了') : ate(q) ? L`今天吃了 ${kg(ate(q))}，再吃 ${kg(roomIn(q))}就飽了` : L('今天還沒吃東西');
 const cropOf = c2 => c2.startsWith('m:') ? { m: c2.slice(2) } : { i: c2 }, foodName = c2 => cropName(cropOf(c2));
-let hall = null; // 正在看的魚缸：{ tank, k, hand 手上要丟的作物, bits 水裡的碎塊, pose 每隻魚的位置 }
+let hall = null; // 正在看的魚缸：{ tank, k, hand 手上要丟的作物, set 正在佈置 { hand 要放的裝飾, sel 選到第幾個 }, bits 水裡的碎塊, pose 每隻魚的位置 }
 function endHall() { if (!hall || sheet.open && $('sheetBody').querySelector('.tankview')) return; const { tank, owner } = hall; hall = null; if (!owner) { leftFood(tank, true); save(); } }
 sheet.addEventListener('close', endHall);
 const newBits = (o, x, y) => { const n = Math.max(5, Math.min(20, Math.ceil(o.g / .08) + 4)); return Array.from({ length: n }, () => ({ o, g: o.g / n, x, y, vx: (Math.random() - .5) * 420, vy: 30 + Math.random() * 120, sink: Math.random() < .35 ? 150 + Math.random() * 90 : 30 + Math.random() * 60, ph: Math.random() * 7, at: Math.random(), sit: false })); };
@@ -3035,26 +3038,31 @@ function openTank(k, tank, moves, owner) { // moves：擺在島上的才有，�
   cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', f.length ? swim(f) : L('魚缸裡還沒有魚。')); card.setAttribute('aria-live', 'polite');
   const line = text => el('small', { textContent: text });
   h.show = () => {
-    if (h.hand) return card.replaceChildren(el('b', { textContent: `${foodName(h.hand.c)} × ${handLeft(h.hand)}` }), line(L('點魚缸裡想丟的位置，就會從上面丟下去。')), ...(f.every(q => roomIn(q) < .001) ? [line(L('魚都吃飽了，沒吃完的最多留 12 小時。'))] : []));
+    if (h.set) { const n = (tank.deco && tank.deco.d || []).length, { hand, sel } = h.set; return card.replaceChildren(el('b', { textContent: hand ? REEF.ITEMS[hand].name : sel >= 0 ? REEF.ITEMS[tank.deco.d[sel][0]].name : L`裝飾 ${n} / ${REEF.MAX[k]}` }), line(hand ? L('點缸底想放的位置。') : sel >= 0 ? L('拖到喜歡的位置，或點別的地方搬過去。') : n ? L('點裝飾可以搬動或收起來。') : L('放了裝飾以後，原本的水草會收掉。'))); }
+    if (h.hand) return card.replaceChildren(el('b', { textContent: `${foodName(h.hand.c)} × ${handLeft(h.hand)}` }), line(L('點魚缸裡想丟的位置，就會從上面丟下去。')), ...(f.every(q => !roomIn(q)) ? [line(L('魚都吃飽了，沒吃完的最多留 12 小時。'))] : []));
     const q = h.sel; if (!q) return card.replaceChildren(line(L('魚缸裡還沒有魚。'))); const d = FISH[LIFE.sort(q.k)];
     card.replaceChildren(el('b', { textContent: nameOf(q.k) }), line(fishText(q)), ...(owner ? [] : [line(fullText(q))]), ...(S.found[q.k] || S.found[LIFE.sort(q.k)] ? [line(L`野外住在${homeOf(d)}${d.night ? L('，晚上才有') : ''}`)] : []));
   };
-  const menu2 = () => { h.show(); if (owner) return tools.replaceChildren(); tools.replaceChildren(...(h.hand ? [button(L('換別的作物'), () => openFeed(k, tank, moves), { className: 'owned' }), button(L('不餵了'), () => { h.hand = null; menu2(); })] : [button(L('餵食'), () => openFeed(k, tank, moves), { disabled: !f.length }), button(L('放魚和撈魚'), () => openKeep(k, tank, moves), { className: 'owned' })])); };
+  const shut = () => { h.set = null; menu2(); }, decorated = () => { const d = tank.deco; if (d) { if (!d.d || !d.d.length) delete d.d; if (!Object.keys(d).length) delete tank.deco; } refreshLots(); save(); };
+  const menu2 = () => { h.show(); if (owner) return tools.replaceChildren(); if (h.set) return tools.replaceChildren(...(h.set.sel >= 0 ? [button(L('收起來'), () => { const [q] = tank.deco.d.splice(h.set.sel, 1); S.decor[q[0]] = (S.decor[q[0]] || 0) + 1; h.set.sel = -1; decorated(); SFX.play('pickup'); menu2(); }, { className: 'owned' })] : [button(L('選裝飾'), () => openDecor(k, tank, moves), { className: 'owned' })]), button(L('沙和背景'), () => openBacks(k, tank, moves), { className: 'owned' }), button(L('完成'), shut)); tools.replaceChildren(...(h.hand ? [button(L('換別的作物'), () => openFeed(k, tank, moves), { className: 'owned' }), button(L('不餵了'), () => { h.hand = null; menu2(); })] : [button(L('餵食'), () => openFeed(k, tank, moves), { disabled: !f.length }), button(L('放魚和撈魚'), () => openKeep(k, tank, moves), { className: 'owned' }), button(L('佈置'), () => { h.set = { hand: null, sel: -1 }; menu2(); }, { className: 'owned' })])); };
   open(owner ? L`${owner.name}的${GOODS[k].name}` : GOODS[k].name, cv, panel); hall = h; sheet.dataset.tank = enter ? 'enter' : 'on'; $('sheetClose').textContent = L('離開'); menu2(); if (enter) SFX.play('door');
 
   let W = 0, H = 0, A = null, last = 0; const R2 = (a, b) => a + Math.random() * (b - a);
   const fit = () => {
     W = cv.clientWidth; H = cv.clientHeight; const r = Math.min(2, devicePixelRatio || 1); cv.width = Math.round(W * r); cv.height = Math.round(H * r); g.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0); g.imageSmoothingEnabled = false;
-    const p = panel.getBoundingClientRect(), wide = H < 500, top = document.querySelector('.sheet-head').getBoundingClientRect().bottom + 10, x1 = wide ? p.left - 12 : W - 12, y1 = wide ? H - 46 : p.top - 52; A = { x: 12, y: top, r: x1, b: y1, sea: top + 34, floor: y1 - 12, w: x1 - 12, foot: wide ? H - 4 : p.top - 6 };
-    const s = Math.max(.8, Math.min(1.5, Math.sqrt(A.w * (y1 - top) / (Math.max(4, f.length) * 11000))));
-    f.forEach(q => { const im = LIFE.fine(q.k), low = CRAWL.has(LIFE.sort(q.k)); let w = LIFE.span(q) * s, z = w * im.height / im.width; const most = Math.min(low ? 90 : 130, (y1 - A.sea) * .5), wide2 = A.w * .5; if (z > most) { w *= most / z; z = most; } if (w > wide2) { z *= wide2 / w; w = wide2; }
+    const p = panel.getBoundingClientRect(), wide = H < 500, top = document.querySelector('.sheet-head').getBoundingClientRect().bottom + 10, x1 = wide ? p.left - 12 : W - 12, y1 = wide ? H - 46 : p.top - 52, aw = x1 - 12, ah = y1 - top;
+    let w2 = aw, z2 = ah; if (k === 'tankS') { z2 = Math.min(ah - 10, 330, Math.max(170, ah * .46)); w2 = Math.min(aw, z2 * 1.08, Math.max(190, aw * .62)); z2 = Math.min(z2, w2 * 1.08); } if (k === 'tankM') { w2 = Math.min(aw * .94, 700); z2 = Math.min(ah - 10, w2 * .72); w2 = Math.min(w2, z2 * 1.9); } // 小型和中型的魚缸比較小，放在櫃子上；大型的是整面玻璃
+    const x0 = 12 + (aw - w2) / 2, yb = top + (ah - z2) * .5 + z2, y0 = yb - z2, lid = k === 'tankL' ? 34 : 24; A = { x: x0, y: y0, r: x0 + w2, b: yb, sea: y0 + lid, floor: yb - 12, bed: yb - Math.min(32, z2 * .12), w: w2, base: y1, foot: wide ? H - 4 : p.top - 6, go: Math.max(.55, Math.min(1, w2 / 340)), n: Math.max(1.5, Math.min(3, Math.sqrt(w2 * z2) / 190)) };
+    const s = Math.max(.72, Math.min(1.5, Math.sqrt(A.w * z2 / (Math.max(4, f.length) * 11000))));
+    f.forEach(q => { const im = LIFE.fine(q.k), low = CRAWL.has(LIFE.sort(q.k)); let w = LIFE.span(q) * s, z = w * im.height / im.width; const most = Math.min(low ? 90 : 130, (A.b - A.sea) * .5), wide2 = A.w * .5; if (z > most) { w *= most / z; z = most; } if (w > wide2) { z *= wide2 / w; w = wide2; }
       const old = h.pose.get(q), o = old || { x: R2(A.x + 30, A.r - 30), y: R2(A.sea + 40, A.floor - 60), vx: 0, vy: 0, face: Math.random() < .5 ? 1 : -1, until: 0, nerve: R2(.8, 1.25), ph: R2(0, 7), rest: 0, pep: 1, tilt: 0, bob: 0 }; o.turn = o.face; Object.assign(o, { w, h: z, low, far: 0 }); h.pose.set(q, o); keep(o); });
     h.bits.forEach(b => { b.x = Math.max(A.x + 8, Math.min(A.r - 8, b.x)); if (b.sit) b.y = A.floor - 2; });
   };
   const side = o => [A.x + o.w / 2 + 3, A.r - o.w / 2 - 3, o.low ? A.floor - o.h / 2 - 16 : A.sea + o.h / 2 + 10, A.floor - o.h / 2 + (o.low ? 7 : -2)], within = (v, a, b) => a > b ? (a + b) / 2 : Math.max(a, Math.min(b, v)); // 游得到的範圍
   const keep = o => { const [a, b, c1, c2] = side(o); o.x = within(o.x, a, b); o.y = within(o.y, c1, c2); };
+  const placeOf = q => { const im = REEF.pic(q[0]), pw = im.width * A.n, ph = im.height * A.n; return { px: within(A.x + A.w * q[1] / 100, A.x + pw / 2, A.r - pw / 2), py: A.bed + 6 + (A.b - 3 - A.bed - 6) * q[2] / 100, pw, ph }; }; // 裝飾畫在哪裡
   const wander = (o, t) => { // 隨意找個地方游過去：有時慢慢晃，有時停一下，有時衝一段
-    const m = Math.random(), slow = calm ? .4 : 1; o.until = t + R2(1.2, 6); o.pep = slow * (m < .22 ? R2(2, 7) : m > .9 ? R2(95, 150) : R2(16, 58)) * (o.low ? .5 : 1); if (m > .9) o.until = t + R2(.5, 1.1);
+    const m = Math.random(), slow = calm ? .4 : 1; o.until = t + R2(1.2, 6); o.pep = slow * (m < .22 ? R2(2, 7) : m > .9 ? R2(95, 150) : R2(16, 58)) * (o.low ? .5 : 1) * A.go; if (m > .9) o.until = t + R2(.5, 1.1);
     const near = Math.random() < .3; let best = -1; // 挑三個地方，游去比較空的那一個
     for (let i = 0; i < 3; i++) { const x = near ? o.x + R2(-90, 90) : R2(A.x + 20, A.r - 20), y = o.low ? R2(A.floor - 34, A.floor) : near ? o.y + R2(-60, 60) : R2(A.sea + 26, A.floor - 24); let gap = 1e9; h.pose.forEach(p => { if (p !== o) gap = Math.min(gap, Math.hypot(p.x - x, (p.y - y) * 1.4)); }); if (gap > best) { best = gap; const [a, b, c1, c2] = side(o); o.tx = within(x, a, b); o.ty = within(y, c1, c2); } }
   };
@@ -3064,12 +3072,12 @@ function openTank(k, tank, moves, owner) { // moves：擺在島上的才有，�
     h.bits.forEach(b => { if (b.sit) return; b.vx *= 1 - 2.2 * dt; b.vy += (b.sink - b.vy) * 2 * dt; b.x = Math.max(A.x + 8, Math.min(A.r - 8, b.x + (b.vx + Math.sin(t * 2 + b.ph) * 9) * dt)); b.y += b.vy * dt; if (b.y >= A.floor - 2) { b.y = A.floor - 2 + b.at * 5; b.sit = true; } });
     const list = f.map(q => [q, h.pose.get(q)]).filter(q => q[1]);
     list.forEach(([q, o]) => {
-      let food = null, best = 1e9; if (!owner && h.bits.length && t > (o.wake || 0) && roomIn(q) >= .001) for (const b of h.bits) { const d = Math.hypot(b.x - o.x, b.y - o.y) + Math.abs(Math.sin(b.ph * 9 + o.ph * 5)) * 60; if (d < best) { best = d; food = b; } } // 每隻看上的不一定一樣，也會搶同一塊
+      let food = null, best = 1e9; if (!owner && h.bits.length && t > (o.wake || 0) && roomIn(q)) for (const b of h.bits) { const d = Math.hypot(b.x - o.x, b.y - o.y) + Math.abs(Math.sin(b.ph * 9 + o.ph * 5)) * 60; if (d < best) { best = d; food = b; } } // 每隻看上的不一定一樣，也會搶同一塊
       let tx, ty, v, grip;
-      if (food) { const [a2, b2, c1, c3] = side(o); tx = within(food.x - o.w * .36 * (Math.abs(food.x - o.x) < o.w * .3 ? o.face : food.x > o.x ? 1 : -1), a2, b2); ty = within(food.y, c1, c3); v = (o.low ? 85 : 185) * o.nerve * (calm ? .5 : 1); grip = 5; o.until = 0;
+      if (food) { const [a2, b2, c1, c3] = side(o); tx = within(food.x - o.w * .36 * (Math.abs(food.x - o.x) < o.w * .3 ? o.face : food.x > o.x ? 1 : -1), a2, b2); ty = within(food.y, c1, c3); v = (o.low ? 85 : 185) * A.go * o.nerve * (calm ? .5 : 1); grip = 5; o.until = 0;
         if (Math.hypot((food.x - o.x) / (o.w * .5 + 8), (food.y - o.y) / (o.h * .5 + (o.low ? 30 : 16))) < 1 && t > o.rest) { // 吃到了
-          const was = roomIn(q), a = bite(q, food.g, food.o.c); food.g -= a; food.o.g -= a; o.rest = t + R2(.3, .6) * (LIFE.bigFish(q.k) ? 2.2 : 1); o.gulp = t + .16; if (food.g < .001) h.bits.splice(h.bits.indexOf(food), 1); if (food.o.g < .001) { tank.food = (tank.food || []).filter(z => z !== food.o); if (!tank.food.length) delete tank.food; }
-          for (let i = 0; i < 5; i++) h.fx.push({ x: food.x, y: food.y, vx: R2(-45, 45), vy: R2(-40, 25), life: .5, col: i % 2 ? '#ffe9a8' : '#e8a552', s: 3 }); SFX.play('munch'); if (was > 0 && roomIn(q) < .001) o.cheer = t + 2.2; if (h.hand ? roomIn(q) < .001 : q === h.sel) h.show();
+          const was = roomIn(q), a = bite(q, food.g, food.o.c); food.g -= a; food.o.g -= a; o.rest = t + R2(.3, .6) * (LIFE.bigFish(q.k) ? 2.2 : 1); o.gulp = t + .16; if (food.g < CRUMB) h.bits.splice(h.bits.indexOf(food), 1); if (food.o.g < CRUMB) { tank.food = (tank.food || []).filter(z => z !== food.o); if (!tank.food.length) delete tank.food; }
+          for (let i = 0; i < 5; i++) h.fx.push({ x: food.x, y: food.y, vx: R2(-45, 45), vy: R2(-40, 25), life: .5, col: i % 2 ? '#ffe9a8' : '#e8a552', s: 3 }); SFX.play('munch'); if (was > 0 && !roomIn(q)) o.cheer = t + 2.2; if (h.hand ? !roomIn(q) : q === h.sel) h.show();
         }
       } else { if (t > o.until || Math.hypot(o.tx - o.x, o.ty - o.y) < 10) wander(o, t); tx = o.tx; ty = o.ty; v = o.pep; grip = 1.6; }
       const dx = tx - o.x, dy = ty - o.y, d = Math.hypot(dx, dy) || 1, go = Math.min(v, d * 3); o.vx += (dx / d * go - o.vx) * Math.min(1, grip * dt); o.vy += (dy / d * go * (food ? 1 : .7) - o.vy) * Math.min(1, grip * dt);
@@ -3080,18 +3088,22 @@ function openTank(k, tank, moves, owner) { // moves：擺在島上的才有，�
   };
   const text = (s2, x, y, size, col, most) => { g.font = `700 ${size}px "PingFang TC","Microsoft JhengHei",sans-serif`; g.lineWidth = 3; g.strokeStyle = 'rgba(12,32,62,.85)'; g.strokeText(s2, x, y, most); g.fillStyle = col; g.fillText(s2, x, y, most); };
   const paint = t => {
-    const { x, y, r, b, w, sea, floor } = A, z = b - y, sway = calm ? 0 : t; g.fillStyle = '#0a1322'; g.fillRect(0, 0, W, H);
-    const glow = g.createLinearGradient(0, b, 0, H); glow.addColorStop(0, '#1f4a6e'); glow.addColorStop(.45, '#132c47'); glow.addColorStop(1, '#0a1628'); g.fillStyle = glow; g.fillRect(0, b, W, H - b); // 展廳的地板映著水光
-    for (let i = 0; i < 9; i++) { g.fillStyle = `rgba(130,205,240,${.05 + .05 * Math.abs(Math.sin(sway * .7 + i))})`; const q = 60 + ART.hash(i, 6, 95) * 120; g.fillRect(ART.hash(i, 7, 95) * W - q / 2 + Math.sin(sway * .5 + i) * 10, b + 14 + i * 13, q, 4); }
+    const { x, y, r, b, w, sea, floor, bed } = A, deco = tank.deco, [dark, lit] = REEF.backOf(deco).glow, sand = REEF.sandOf(deco), items = deco && deco.d || [], z = b - y, sway = calm ? 0 : t; g.fillStyle = '#0a1322'; g.fillRect(0, 0, W, H);
+    const base = A.base, raised = base - b > 4, glow = g.createLinearGradient(0, base, 0, H); glow.addColorStop(0, '#1f4a6e'); glow.addColorStop(.45, '#132c47'); glow.addColorStop(1, '#0a1628');
+    if (raised) { g.fillStyle = '#10203a'; g.fillRect(0, 0, W, base); g.fillStyle = '#0c1830'; for (let i = 0; i < W; i += 96) g.fillRect(i, 0, 3, base); g.fillStyle = 'rgba(150,215,245,.08)'; for (const n of [90, 48]) { g.beginPath(); g.ellipse(x + w / 2, y + z / 2, w / 2 + n, z / 2 + n, 0, 0, 7); g.fill(); } g.fillStyle = '#23405f'; g.fillRect(0, base - 8, W, 8); }
+    g.fillStyle = glow; g.fillRect(0, base, W, H - base); // 展廳的地板映著水光
+    for (let i = 0; i < 9; i++) { g.fillStyle = `rgba(130,205,240,${.05 + .05 * Math.abs(Math.sin(sway * .7 + i))})`; const q = 60 + ART.hash(i, 6, 95) * 120; g.fillRect(ART.hash(i, 7, 95) * W - q / 2 + Math.sin(sway * .5 + i) * 10, base + 14 + i * 13, q, 4); }
+    if (raised) { const c1 = x - 14, c2 = w + 28, top2 = b + 6, tall = base + 6 - top2; g.fillStyle = '#2a1a1f'; g.fillRect(c1 - 3, top2, c2 + 6, tall + 3); g.fillStyle = '#7a5030'; g.fillRect(c1, top2 + 3, c2, tall - 3); g.fillStyle = '#cf9c5c'; g.fillRect(c1, top2 + 3, c2, 5); const doors = k === 'tankS' ? 2 : 3, dw = (c2 - 12 * (doors + 1)) / doors; if (tall > 40) for (let i = 0; i < doors; i++) { const a = c1 + 12 + i * (dw + 12); g.fillStyle = '#4a2f20'; g.fillRect(a, top2 + 18, dw, tall - 30); g.fillStyle = '#945f38'; g.fillRect(a + 3, top2 + 21, dw - 6, tall - 36); g.fillStyle = '#ffd85a'; g.fillRect(a + (i % 2 ? 8 : dw - 13), top2 + 18 + (tall - 30) / 2 - 4, 5, 8); } } // 放魚缸的櫃子
     g.fillStyle = '#1c2c44'; g.fillRect(x - 8, y - 8, w + 16, z + 16); g.fillStyle = '#34506f'; g.fillRect(x - 8, y - 8, w + 16, 3); g.fillStyle = '#0f1a2b'; g.fillRect(x - 3, y - 3, w + 6, z + 6);
     g.save(); g.beginPath(); g.rect(x, y, w, z); g.clip();
     g.fillStyle = '#17324f'; g.fillRect(x, y, w, sea - y); for (const p of [.2, .5, .8]) { g.fillStyle = '#fff4cf'; g.fillRect(x + w * p - 20, y, 40, 4); g.fillStyle = 'rgba(255,244,207,.12)'; g.beginPath(); g.moveTo(x + w * p - 20, y + 4); g.lineTo(x + w * p + 20, y + 4); g.lineTo(x + w * p + 44, sea); g.lineTo(x + w * p - 44, sea); g.fill(); }
-    const water = g.createLinearGradient(0, sea, 0, b); water.addColorStop(0, '#6cc3ea'); water.addColorStop(.3, '#3d92c8'); water.addColorStop(1, '#17507f'); g.fillStyle = water; g.fillRect(x, sea, w, b - sea);
+    const water = g.createLinearGradient(0, sea, 0, b); REEF.backOf(deco).water.forEach((q, i) => water.addColorStop([0, .3, 1][i], q)); g.fillStyle = water; g.fillRect(x, sea, w, b - sea); REEF.scene(g, deco && deco.b, x, sea, w, b - sea, sway);
     g.fillStyle = 'rgba(255,255,255,.07)'; for (const p of [.16, .44, .76]) { const a = x + w * p + Math.sin(sway * .25 + p * 9) * 14; g.beginPath(); g.moveTo(a - 16, sea); g.lineTo(a + 16, sea); g.lineTo(a - 20, b); g.lineTo(a - 84, b); g.fill(); }
     for (let i = 0; i < w; i += 8) { g.fillStyle = i % 16 ? '#e2f7ff' : '#b5e6fa'; g.fillRect(x + i, Math.round(sea + Math.sin(sway * 1.6 + i * .05) * 2), 8, 3); }
-    for (let i = 0; i < 5; i++) { const a = x + ART.hash(i, 8, 95) * w, n = 26 + ART.hash(i, 9, 95) * 34; g.fillStyle = '#2b6a92'; g.beginPath(); g.ellipse(a, floor + 4, n, n * .62, 0, 0, 7); g.fill(); g.fillStyle = '#37799f'; g.beginPath(); g.ellipse(a - n * .2, floor, n * .5, n * .36, 0, 0, 7); g.fill(); }
-    for (let i = 0; i < 12; i++) { const a = x + 8 + ART.hash(i, 1, 95) * (w - 16), n = 6 + Math.floor(ART.hash(i, 2, 95) * z / 42); for (let j = 0; j < n; j++) { g.fillStyle = j % 3 ? '#3f9a5a' : '#2c7a48'; g.fillRect(Math.round(a + Math.sin(j * .7 + sway * .9 + i) * (2 + j * .3)), floor - 4 - j * 7, 5, 7); } }
-    g.fillStyle = '#d9bd7c'; g.fillRect(x, floor - 4, w, b - floor + 4); g.fillStyle = '#f2dea6'; g.fillRect(x, floor - 4, w, 3); for (let i = 0; i < 18; i++) { g.fillStyle = i % 2 ? '#bd9d5c' : '#fff3cf'; g.fillRect(Math.round(x + ART.hash(i, 3, 95) * w), floor + 2 + (i % 3) * 3, 4, 2); }
+    for (let i = 0; i < (k === 'tankS' ? 2 : 5); i++) { const a = x + ART.hash(i, 8, 95) * w, n = 26 + ART.hash(i, 9, 95) * 34; g.fillStyle = dark; g.beginPath(); g.ellipse(a, bed + 8, n, n * .62, 0, 0, 7); g.fill(); g.fillStyle = lit; g.beginPath(); g.ellipse(a - n * .2, bed + 4, n * .5, n * .36, 0, 0, 7); g.fill(); }
+    if (!items.length) for (let i = 0; i < Math.max(5, Math.min(12, w / 28)); i++) { const a = x + 8 + ART.hash(i, 1, 95) * (w - 16), n = 6 + Math.floor(ART.hash(i, 2, 95) * z / 42); for (let j = 0; j < n; j++) { g.fillStyle = j % 3 ? '#3f9a5a' : '#2c7a48'; g.fillRect(Math.round(a + Math.sin(j * .7 + sway * .9 + i) * (2 + j * .3)), bed - j * 7, 5, 7); } } // 還沒放裝飾的時候才有的水草
+    { const [c1, c2, c3, c4] = sand.pal, many = Math.ceil(w * (b - bed) / (sand.mix ? 90 : 420)); g.fillStyle = c1; g.fillRect(x, bed, w, b - bed); g.fillStyle = c2; g.fillRect(x, bed, w, 3); for (let i = 0; i < many; i++) { g.fillStyle = sand.mix ? sand.mix[i % sand.mix.length] : i % 2 ? c3 : c4; g.fillRect(Math.round(x + ART.hash(i, 3, 95) * w), Math.round(bed + 5 + ART.hash(i, 10, 95) * (b - bed - 8)), sand.mix ? 5 : 4, sand.mix ? 4 : 2); } }
+    g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; items.map((q, i) => [q, i]).sort((a, c2) => a[0][2] - c2[0][2]).forEach(([q, i]) => { const { px, py, pw, ph } = placeOf(q); if (h.set && h.set.sel === i) { g.fillStyle = 'rgba(255,226,122,.35)'; g.fillRect(px - pw / 2 - 4, py - ph - 4, pw + 8, ph + 8); g.strokeStyle = '#ffe27a'; g.lineWidth = 2; g.strokeRect(px - pw / 2 - 4, py - ph - 4, pw + 8, ph + 8); } REEF.put(g, q[0], px, py, A.n, sway); if (REEF.ITEMS[q[0]].bubble && !calm) for (let n = 0; n < 4; n++) { const a = (t / 3 + n / 4) % 1; g.fillStyle = 'rgba(230,248,255,.75)'; g.fillRect(Math.round(px + Math.sin(a * 8 + n) * 5), Math.round(py - ph * .6 - a * Math.min(130, py - ph - sea)), 4, 4); } }); g.imageSmoothingEnabled = false;
     for (let i = 0; i < 10; i++) { const a = calm ? i / 10 : (t / 7 + i / 10) % 1; g.fillStyle = 'rgba(230,248,255,.7)'; g.fillRect(Math.round(x + w * (.06 + ART.hash(i, 4, 95) * .88) + Math.sin(a * 9 + i) * 4), Math.round(floor - (floor - sea) * a), i % 3 ? 3 : 5, i % 3 ? 3 : 5); }
     const chunk = o => { const p = cropPic(cropOf(o.o.c)), n = Math.max(9, Math.min(17, 9 + Math.sqrt(o.g) * 9)), u = p.width / 2, v = p.height / 2; g.drawImage(p, u * (o.at < .5 ? .3 : .7), v * (o.at * 2 % 1 < .5 ? .4 : .9), u, v, Math.round(o.x - n / 2), Math.round(o.y - n / 2), n, n); };
     h.bits.forEach(chunk);
@@ -3110,10 +3122,19 @@ function openTank(k, tank, moves, owner) { // moves：擺在島上的才有，�
   };
   const tick = ms => { if (!cv.isConnected || !sheet.open || hall !== h) return; const t = ms / 1000, dt = Math.min(.05, last ? t - last : 0); last = t; if (cv.clientWidth && (cv.clientWidth !== W || cv.clientHeight !== H)) { fit(); if (!owner && !h.bits.length && tank.food) tank.food.forEach(o => h.bits.push(...newBits(o, 0, 0).map(b => Object.assign(b, { x: R2(A.x + 20, A.r - 20), y: A.floor - 2 + b.at * 5, sit: true })))); } if (W) { step(dt, t); paint(t); } requestAnimationFrame(tick); };
   const spot = e => { const b = cv.getBoundingClientRect(), n = b.width / cv.clientWidth; return [(e.clientX - b.left) / n, (e.clientY - b.top) / n]; }, aim2 = e => { h.aim = Math.max(A.x + 18, Math.min(A.r - 18, spot(e)[0])); };
-  cv.onpointermove = e => { if (h.hand && A) aim2(e); };
+  const setAt = (x, y) => [Math.round(within((x - A.x) / A.w * 100, 0, 100)), Math.round(within((y - A.bed - 6) / (A.b - 9 - A.bed) * 100, 0, 100))], hitSet = (x, y) => (tank.deco && tank.deco.d || []).map((q, i) => [q, i, placeOf(q)]).filter(([, , o]) => Math.abs(x - o.px) < Math.max(22, o.pw / 2 + 4) && y > o.py - Math.max(40, o.ph + 6) && y < o.py + 8).sort((a, b) => b[0][2] - a[0][2])[0]; // 點到哪一個裝飾
+  let drag = null; cv.style.touchAction = 'none';
+  cv.onpointerdown = e => { drag = null; if (!h.set || h.set.hand || !A) return; const [x, y] = spot(e), hit = hitSet(x, y); if (!hit) return; drag = { q: hit[0], dx: hit[2].px - x, dy: hit[2].py - y, x, y, on: false }; h.set.sel = hit[1]; menu2(); cv.setPointerCapture(e.pointerId); };
+  cv.onpointermove = e => { if (h.hand && A) aim2(e); if (!drag || !A) return; const [x, y] = spot(e); if (!drag.on && Math.hypot(x - drag.x, y - drag.y) < 5) return; drag.on = true; [drag.q[1], drag.q[2]] = setAt(x + drag.dx, y + drag.dy); };
+  cv.onpointerup = cv.onpointercancel = () => { if (drag && drag.on) decorated(); };
   cv.onclick = e => {
     if (!A) return; const [x, y] = spot(e);
-    if (h.hand) { if (h.falls.length || y > A.b + 10 || x > A.r + 10) return; aim2(e); const now = Date.now(), c2 = h.hand.c, same = (tank.food || []).find(o => o.c === c2 && dayOf(o.t) === dayOf(now)); if (!same && (tank.food || []).length >= FOODS) return card.replaceChildren(el('b', { textContent: L('缸底的食物太多了，等魚吃掉一些吧。') }));
+    if (h.set) { // 正在佈置
+      if (drag) { drag = null; return; } if (x < A.x - 10 || x > A.r + 10 || y < A.y || y > A.b + 10) return; const all = tank.deco && tank.deco.d || [], { hand, sel } = h.set;
+      if (hand) { h.set.hand = null; if (all.length >= REEF.MAX[k] || !(S.decor[hand] > 0)) return menu2(); if (!--S.decor[hand]) delete S.decor[hand]; tank.deco = { ...tank.deco, d: [...all, [hand, ...setAt(x, y)]] }; h.set.sel = all.length; decorated(); SFX.play('place'); }
+      else if (sel >= 0 && all[sel]) { [all[sel][1], all[sel][2]] = setAt(x, y); decorated(); SFX.play('place'); } return menu2();
+    }
+    if (h.hand) { if (h.falls.length || y > A.b + 10 || x > A.r + 10 || x < A.x - 10 || y < A.y - 10) return; aim2(e); const now = Date.now(), c2 = h.hand.c, same = (tank.food || []).find(o => o.c === c2 && dayOf(o.t) === dayOf(now)); if (!same && (tank.food || []).length >= FOODS) return card.replaceChildren(el('b', { textContent: L('缸底的食物太多了，等魚吃掉一些吧。') }));
       const w = takeCrop(h.hand); if (!w) { h.hand = null; return menu2(); } const o = { c: c2, g: w, t: now }; tank.food = [...(tank.food || []), o]; h.falls.push({ o, x: h.aim, y: A.sea - 18, vy: 0 }); SFX.play('cast'); save(); if (!handLeft(h.hand)) h.hand = null; return menu2(); }
     const near = [...h.pose].filter(q => f.includes(q[0])).map(([q, o]) => [Math.hypot((o.x - x) / (o.w * .6 + 14), (o.y - 6 - y) / (o.h * .6 + 16)), q]).sort((a, b) => a[0] - b[0])[0]; if (near && near[0] < 1) { h.sel = near[1]; SFX.play('click'); h.show(); }
   };
@@ -3122,7 +3143,27 @@ function openTank(k, tank, moves, owner) { // moves：擺在島上的才有，�
 function openFeed(k, tank, moves) { // 選一種作物拿在手上
   const h = hall, back = () => openTank(k, tank, moves), hold = q => { h.hand = q; h.aim = undefined; back(); }, pick = (r, q) => { r.querySelector('button').setAttribute('aria-label', L`拿${foodName(q.c)}來餵`); return r; };
   const plain2 = owned().filter(o => !locked(o)).map(o => pick(row(o, `${ITEMS[o].name} × ${S.bag[o]}`, L`一顆重 ${kg(MUT.STD[o])}`, button(L('拿來餵'), () => hold({ c: o }))), { c: o })), odd2 = S.special.filter(q => !q.l).map(q => pick(row('m:' + q.m, MUT.name(q.m), L`重 ${MUT.kilos(q.m, q.g)}`, button(L('拿來餵'), () => hold({ c: 'm:' + q.m, q }))), { c: 'm:' + q.m }));
-  open(L('要餵什麼？'), el('p', { textContent: L('越重的作物越容易吃飽。小型魚一天吃 0.5 公斤會飽，中型魚 2 公斤，大型魚 8 公斤。') }), ...(plain2.length ? [el('h2', { textContent: L('一般作物') }), ...plain2] : []), ...(odd2.length ? [el('h2', { textContent: L('特殊作物') }), ...odd2] : []), ...(plain2.length || odd2.length ? [] : [el('p', { textContent: L('背包裡沒有可以餵的作物，先去收成吧。') })])); backTo = back;
+  open(L('要餵什麼？'), el('p', { textContent: L('魚一天吃自己體重的三成會飽，最多 8 公斤。沒吃完的最多留 12 小時。') }), el('p', { textContent: L`這缸魚今天還能吃 ${kg(tank.f.reduce((n, q) => n + roomIn(q), 0))}。` }), ...(plain2.length ? [el('h2', { textContent: L('一般作物') }), ...plain2] : []), ...(odd2.length ? [el('h2', { textContent: L('特殊作物') }), ...odd2] : []), ...(plain2.length || odd2.length ? [] : [el('p', { textContent: L('背包裡沒有可以餵的作物，先去收成吧。') })])); backTo = back;
+}
+const fitOut = () => { if (!hall.set) hall.set = { hand: null, sel: -1 }; };
+function openDecor(k, tank, moves) { // 選一個裝飾來放，沒有的可以做
+  const n = (tank.deco && tank.deco.d || []).length, full = n >= REEF.MAX[k], again = sheet.open && $('sheetTitle').textContent === L('選裝飾'), top = again ? sheet.scrollTop : 0, back = () => { fitOut(); openTank(k, tank, moves); };
+  const rows = Object.entries(REEF.ITEMS).map(([o, d]) => {
+    const have = S.decor[o] || 0, make = () => { if (lacking(L`做${d.name}`, d.cost, d.coins)) return; pay(d.cost); if (d.coins) setCoins(S.coins - d.coins); S.decor[o] = (S.decor[o] || 0) + 1; save(); SFX.play('craft'); openDecor(k, tank, moves); };
+    const b = have ? button(L('放進去'), () => { fitOut(); hall.set.hand = o; hall.set.sel = -1; openTank(k, tank, moves); }, { disabled: full }) : tone(button(d.coins ? L`做一個 ${d.coins}$` : L('做一個'), make), enough(d.cost, d.coins)); b.setAttribute('aria-label', have ? L`放${d.name}` : L`做${d.name}`);
+    return plain(d.name, have ? L`有 ${have} 個還沒放` : L`需要${needText(d.cost)}`, b, el('img', { src: REEF.pic(o).toDataURL(), alt: '' }));
+  });
+  open(L('選裝飾'), el('p', { textContent: full ? L`這個魚缸放滿 ${REEF.MAX[k]} 個了，收一些起來才能再放。` : L`已經放了 ${n} 個，最多 ${REEF.MAX[k]} 個。` }), ...rows, button(L('返回'), back, { className: 'wide owned' })); showStock(); sheet.scrollTop = top; backTo = back;
+}
+function openBacks(k, tank, moves) { // 換底沙和背景，買一次每個魚缸都能用
+  const title = L('沙和背景'), again = sheet.open && $('sheetTitle').textContent === title, top = again ? sheet.scrollTop : 0, back = () => { fitOut(); openTank(k, tank, moves); };
+  const list = (all, key, first) => Object.entries(all).map(([o, d]) => {
+    const on = (tank.deco && tank.deco[key] || first) === o, mine = !d.coins || S.looks.includes(o), use = () => { const q = { ...tank.deco, [key]: o }; if (o === first) delete q[key]; if (Object.keys(q).length) tank.deco = q; else delete tank.deco; refreshLots(); save(); openBacks(k, tank, moves); };
+    const b = on ? button(L('使用中'), () => {}, { disabled: true }) : mine ? button(L('換上'), () => { SFX.play('place'); use(); }) : tone(button(L`買 ${d.coins}$`, () => { if (lacking(L`買${d.name}`, {}, d.coins)) return; setCoins(S.coins - d.coins); S.looks.push(o); SFX.play('buy'); use(); }), enough({}, d.coins)); b.setAttribute('aria-label', `${b.textContent} ${d.name}`);
+    const cv = el('canvas', { width: 48, height: 48 }), g = cv.getContext('2d'); if (key === 's') { g.fillStyle = d.pal[0]; g.fillRect(0, 0, 48, 48); g.fillStyle = d.pal[1]; g.fillRect(0, 0, 48, 4); for (let i = 0; i < 26; i++) { g.fillStyle = d.mix ? d.mix[i % d.mix.length] : d.pal[2 + i % 2]; g.fillRect(ART.hash(i, 1, 82) * 44, 6 + ART.hash(i, 2, 82) * 38, d.mix ? 6 : 4, d.mix ? 5 : 3); } } else { const w = g.createLinearGradient(0, 0, 0, 48); d.water.forEach((q, i) => w.addColorStop([0, .3, 1][i], q)); g.fillStyle = w; g.fillRect(0, 0, 48, 48); REEF.scene(g, o, 0, 0, 48, 60, 1); }
+    return plain(d.name, '', b, cv);
+  });
+  open(title, el('p', { textContent: L('買一次，自己的每個魚缸都能用。') }), el('h2', { textContent: L('底沙') }), ...list(REEF.SANDS, 's', 'yellow'), el('h2', { textContent: L('背景') }), ...list(REEF.BACKS, 'b', 'blue'), button(L('返回'), back, { className: 'wide owned' })); showStock([]); sheet.scrollTop = top; backTo = back;
 }
 function openKeep(k, tank, moves) { // 放魚進去、撈回來，還有搬動和收起來
   const f = tank.f, title = L('放魚和撈魚'), again = sheet.open && $('sheetTitle').textContent === title, top = again ? sheet.scrollTop : 0, T = LIFE.TANKS[k], big = f.filter(q => LIFE.bigFish(q.k)).length, redo = () => { save(); refreshLots(); openKeep(k, tank, moves); }, named = (b, name) => { b.setAttribute('aria-label', name); return b; };
@@ -3320,7 +3361,7 @@ function draw(t) {
   const placed = (yard ? [] : S.things.map(thingLot)).concat(...[...friends.values()].map(f => f.things)).filter(near);
   const wallsOf = list => { const walls = new Map(); list.forEach(q => { if (MANOR.BLOCKS.has(q.item)) for (let i = 0; i < q.w; i++) walls.set(`${q.x + i},${q.y}`, q.item); }); return walls; }; // 建材要看旁邊接了什麼
   const flow = MANOR.FOUNT[calm ? 0 : Math.floor(t / 160) % 3], look = (q, walls) => q.item === 'fountain' ? flow : MANOR.BLOCKS.has(q.item) ? MANOR.joined(q.item, q.x, q.y, walls) : picOf(q.item, q.m);
-  const putThings = (list, things, walls = wallsOf(list)) => list.forEach(q => { const w = GOODS[q.item].w || 1; if (GOODS[q.item].flat) stamp(PICS[q.item], q.x + w / 2, q.y + 1); else things.push([q.y + .95, () => { if (q.m) shadow(q.x + .5, q.y + .85, Math.round(MUT.pic(q.m).width / 2.6), 2); stamp(look(q, walls), q.x + w / 2, q.y + 1); if (q.f) drawSwim(q.item, q.f, q.x + w / 2, q.y + 1, t); if (q.on) { const y = q.y + 1 - (ROOM.ITEMS[q.item].on + 2) / 16; stamp(cropPic(q.on), q.x + .5, y); if (q.on.t) drawSwim(q.on.t, q.on.f, q.x + .5, y, t); if (q.on.m) aura(q.on.m, q.x + .5, y - .4, 1); } if (q.pot) q.pot.plots.forEach((p, i) => { if (p) drawCrop(p, q.pot.wet, q.x + i, q.y - .62); }); if (q.m) aura(q.m, q.x + .5, q.y + .4, 1.2); if (q.item === 'campfire') flames(q.x + .5, q.y + 1, t); if (q.item === 'brazier') flames(q.x + .5, q.y + .52, t); if (q.item === 'boltrod' || q.item === 'moonmirror' || q.item === 'prism') twinkle(q.x + .5, q.y - .4, .7); if (q.item === 'stall') forSale(q.own).slice(0, 3).forEach(([, l], i) => stamp(lotPic(l), q.x + .55 + i * .95, q.y + 1, 17)); }]); });
+  const putThings = (list, things, walls = wallsOf(list)) => list.forEach(q => { const w = GOODS[q.item].w || 1; if (GOODS[q.item].flat) stamp(PICS[q.item], q.x + w / 2, q.y + 1); else things.push([q.y + .95, () => { if (q.m) shadow(q.x + .5, q.y + .85, Math.round(MUT.pic(q.m).width / 2.6), 2); stamp(look(q, walls), q.x + w / 2, q.y + 1); if (q.f) drawSwim(q.item, q, q.x + w / 2, q.y + 1, t); if (q.on) { const y = q.y + 1 - (ROOM.ITEMS[q.item].on + 2) / 16; stamp(cropPic(q.on), q.x + .5, y); if (q.on.t) drawSwim(q.on.t, q.on, q.x + .5, y, t); if (q.on.m) aura(q.on.m, q.x + .5, y - .4, 1); } if (q.pot) q.pot.plots.forEach((p, i) => { if (p) drawCrop(p, q.pot.wet, q.x + i, q.y - .62); }); if (q.m) aura(q.m, q.x + .5, q.y + .4, 1.2); if (q.item === 'campfire') flames(q.x + .5, q.y + 1, t); if (q.item === 'brazier') flames(q.x + .5, q.y + .52, t); if (q.item === 'boltrod' || q.item === 'moonmirror' || q.item === 'prism') twinkle(q.x + .5, q.y - .4, .7); if (q.item === 'stall') forSale(q.own).slice(0, 3).forEach(([, l], i) => stamp(lotPic(l), q.x + .55 + i * .95, q.y + 1, 17)); }]); });
   putThings(placed, things);
   friends.forEach(f => f.inn || things.push([f.y + (f.sit ? -.45 : .35), () => { if (f.sit) return stamp(ART.sitting(f), f.x, f.y - .35); if (f.fish && Math.hypot(f.fish.x - f.x, f.fish.y - f.y) < 5) drawRod(f, f.fish, t); shadow(f.x, f.y + .3, 6, 2); stamp(ART.person(f, f.dir, f.phase ? Math.floor(f.phase) % 4 : 0), f.x, f.y + .4); if (f.work) stamp(CRAFT.ACTS[f.work] || LIFE.ACTS[f.work], f.x + .85, f.y + .4, calm || Math.floor(t / 500) % 2 ? 2 : 0); if (f.heart > t) stamp(P.heart, f.x, f.y - 1.9); }]));
   things.push([me.y + (sitting(me) ? -.45 : .35), () => { drawPerson(); if (me.fish) drawRod(me, me.fish, t); if (me.heart > t) stamp(P.heart, me.x, me.y - 1.9); }]);
