@@ -65,5 +65,37 @@ function put(g, k, x, y, n, t) { // 畫一個裝飾，x 是中間，y 是底，n
   const im = FINE.large(pic(k)), w = pic(k).width * n, h = pic(k).height * n; if (!ITEMS[k].sway || !t) return g.drawImage(im, x - w / 2, y - h, w, h);
   const rows = 10; for (let i = 0; i < rows; i++) { const up = 1 - (i + .5) / rows; g.drawImage(im, 0, im.height * i / rows, im.width, im.height / rows, x - w / 2 + Math.sin(t * 1.3 + x + up * 2) * up * up * 4 * n, y - h + h * i / rows, w, h / rows + .6); }
 }
-return { MAX, SANDS, BACKS, ITEMS, pic, clean, sandOf, backOf, scene, put };
+/* ---------- 看魚的時候，小型和中型魚缸後面的窗邊：白天是藍天和海，晚上有月亮和星星 ----------
+   A 是魚缸的位置（x 左, r 右, y 上, b 下, base 櫃子到哪裡），t 是秒數，不要動畫時固定是 0 */
+const PLATES = new Map(), plate = (id, w, h, fn) => { // 不會動的部分只畫一次
+  const had = PLATES.get(id); if (had && had.width === w && had.height === h) return had; const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d')); PLATES.set(id, c); return c; };
+const FRAME = ['#8a5834', '#c08850', '#e6b87c'], BOOKS = ['#c8524a', '#4f8fae', '#e0b04a', '#5d9a5a', '#9a6ab0', '#e8dcc0'], DRAPE = ['#b8506a', '#d86a80', '#ec8c98', '#d86a80'];
+function seaside(g, W, H, A, t, night) {
+  const box = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); }, H1 = ART.hash, mid = (A.x + A.r) / 2, sill = Math.round(A.b + 6), hz = Math.round(A.y + (A.b - A.y) * .5), tall = A.b - A.y;
+  const light = (x, y, r, c) => { const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, c); q.addColorStop(1, c.replace(/,[^,]*$/, ',0)')); g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2); };
+  g.save(); g.imageSmoothingEnabled = false;
+  const sky = g.createLinearGradient(0, 0, 0, hz); (night ? ['#141a48', '#2c367e', '#6a62ac'] : ['#4aa8e8', '#8ccff2', '#e2f4ec']).forEach((c, i) => sky.addColorStop(i / 2, c)); g.fillStyle = sky; g.fillRect(0, 0, W, sill);
+  if (night) for (let i = 0; i < Math.max(46, W / 9); i++) { const n = i % 7 ? 3 : 5; g.globalAlpha = .35 + .65 * Math.abs(Math.sin(t * 1.2 + i * 2)); box(H1(i, 1, 5) * W, H1(i, 2, 5) * hz, n, n, '#fffadc'); } g.globalAlpha = 1;
+  // 月亮或太陽：旁邊有空位就放旁邊，沒有就放魚缸上方
+  const n = Math.max(8, Math.min(22, Math.round(A.x / 5.5))), beside = W - n * 6 - A.r > 84, mx = Math.round(beside ? (A.r + 8 + W - n * 6) / 2 : mid + A.w * .26), my = Math.round(beside ? Math.max(70, H * .2) : Math.max(46, A.y - 84)), ball = plate(night ? 'moon' : 'sun', 60, 60, q => {
+    for (let j = -10; j < 10; j++) for (let i = -10; i < 10; i++) { const d = Math.hypot(i + .5, j + .5); if (d > 9.6) continue; const spot = night && [[-3, -2, 2.4], [3, 3, 1.8], [2, -5, 1.4], [-4, 4, 1.2]].some(([a, b, r]) => Math.hypot(i - a, j - b) < r); q.fillStyle = night ? spot ? '#e4cf8e' : i + j > 8 ? '#ecd99a' : '#fff4c4' : d > 7.8 ? '#ffd75e' : i + j < -4 ? '#fffbe0' : '#ffeb94'; q.fillRect(30 + i * 3, 30 + j * 3, 3, 3); } });
+  light(mx, my, 130, night ? 'rgba(255,240,180,.5)' : 'rgba(255,255,225,.85)'); g.drawImage(ball, mx - 30, my - 30);
+  for (let i = 0; i < Math.max(3, Math.round(W / 260)); i++) { const x = (t * 5 + i * 170) % (W + 180) - 90, y = Math.max(24, A.y - 116) + i % 3 * 46; g.globalAlpha = night ? .28 : .92; for (const [a, b, w] of [[0, 0, 90], [15, -9, 54], [27, -15, 27]]) box(x + a, y + b, w, b ? b < -9 ? 6 : 9 : 9, '#fff'); } g.globalAlpha = 1;
+  box(0, hz, W, sill - hz, night ? '#26407e' : '#3f9ccc'); box(0, hz, W, 3, night ? '#5a78be' : '#a8e2f4');
+  for (let i = 0; i < Math.max(40, W / 9); i++) box(H1(i, 4, 6) * W + Math.sin(t * .8 + i) * 9, hz + 6 + Math.floor(H1(i, 3, 6) * (sill - hz - 6) / 6) * 6, 18 + H1(i, 5, 6) * 24, 3, night ? '#4766ac' : '#8ad4ee');
+  for (let i = 0; i < 14; i++) { const w = (18 + i * 3) * (.7 + .3 * Math.sin(t * 2 + i)); box(mx - w / 2, hz + 3 + i * 9, w, 3, night ? 'rgba(255,240,180,.75)' : 'rgba(255,252,225,.6)'); }
+  if (A.x > 120) { const x = Math.round(A.x * .62); for (let i = 0; i < 9; i++) box(x - 54 + i * 4.5, hz - 3 * i, 108 - i * 9, 3, night ? '#1d2a50' : '#4f9a5a'); box(x - 6, hz - 60, 12, 36, night ? '#c8c0d8' : '#ffffff'); box(x - 6, hz - 48, 12, 6, '#c84a4a'); box(x - 9, hz - 69, 18, 9, '#ffe27a'); if (night) light(x, hz - 64, 60, 'rgba(255,230,130,.7)'); } // 夠寬的畫面才看得到遠方的燈塔
+  // 窗框、窗簾
+  const bar = Math.round(Math.max(24, A.y - 160)); box(0, 0, W, 12, FRAME[0]); for (let i = -4; i <= 4; i++) { const x = Math.round(mid - 6 + i * 220); box(x, 0, 12, sill, FRAME[1]); box(x, 0, 3, sill, FRAME[2]); } box(0, bar, W, 9, FRAME[1]); box(0, bar, W, 3, FRAME[2]);
+  const tie = sill - Math.min(100, tall * .4); for (const d of [0, 1]) { for (let i = 0; i < n; i++) box(d ? W - 6 * (i + 1) : i * 6, 0, 6, sill - 10 - (i / n) ** 2 * Math.min(110, tall * .45) + Math.sin(t * .9 + i * .5) * 3, DRAPE[i % 4]); box(d ? W - n * 6 : 0, tie, n * 6, 9, '#ffd75e'); }
+  if (night) { g.fillStyle = 'rgba(30,20,70,.16)'; for (const d of [0, 1]) g.fillRect(d ? W - n * 6 : 0, 0, n * 6, sill); }
+  // 窗台、下面的木牆和書架
+  box(0, sill, W, 18, FRAME[2]); box(0, sill + 15, W, 6, FRAME[0]); const top = sill + 21;
+  g.drawImage(plate('wall' + night, W, Math.max(1, H - top), (q, h = Math.max(1, H - top)) => { const f = ROOM.PAPERS.wood.pic; for (let j = 0; j * 3 < h; j++) for (let i = 0; i * 3 < W; i++) { q.fillStyle = f(i, j); q.fillRect(i * 3, j * 3, 3, 3); } q.fillStyle = night ? 'rgba(40,18,40,.42)' : 'rgba(60,30,30,.18)'; q.fillRect(0, 0, W, h); }), 0, top);
+  const put = (k, x) => { const im = ROOM.pic({ k, r: 0 }), m = im.width * 3 > A.x - 10 ? 2 : 3; g.drawImage(im, Math.round(x - im.width * m / 2), sill + 4 - im.height * m, im.width * m, im.height * m); }, room = Math.min(90, A.x / 2 + 6);
+  if (A.x > 44) { put('bonsai', A.x - 8 - room / 2 - (A.x > 120 ? 10 : 0)); const x = A.r + 8 + room / 2 + (A.x > 120 ? 10 : 0); put('lantern', x); if (night) light(x, sill - 28, 90, 'rgba(255,200,110,.6)'); }
+  const y = top + 24, h = Math.min(96, A.base - y + 14); if (h > 44) { box(A.x - 3, y, A.w + 6, h + 3, INK); box(A.x, y + 3, A.w, h - 3, '#3a2418'); box(A.x - 9, y - 6, A.w + 18, 9, FRAME[2]); let q = A.x + 6; for (let i = 0; q < A.r - 15; i++) { if (i % 9 === 6) { q += 24; continue; } const z = h * (.55 + H1(i, 1, 9) * .3), w = H1(i, 2, 9) < .5 ? 9 : 12; box(q, y + h - z, w, z, BOOKS[i % 6]); box(q, y + h - z + 6, w, 3, 'rgba(255,255,255,.4)'); q += w + (i % 4 === 3 ? 6 : 0); } }
+  light(mid, (A.y + A.b) / 2, A.w * .8, night ? 'rgba(150,225,255,.22)' : 'rgba(190,240,255,.16)'); g.restore();
+}
+return { MAX, SANDS, BACKS, ITEMS, pic, clean, sandOf, backOf, scene, put, seaside };
 })();
