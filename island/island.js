@@ -1,7 +1,7 @@
 (() => {
 'use strict';
 /* 剛更新的幾分鐘，瀏覽器可能拿到舊網頁配新程式，遊戲會停在一片藍色。版本不一樣就重新拿一次最新的。每次更新要和 index.html 的 ?v= 一起改 */
-const BUILD = '72';
+const BUILD = '73';
 if ((/[?&]v=(\d+)/.exec((document.currentScript || {}).src || '') || [])[1] !== BUILD || typeof L === 'undefined' || typeof ROOM === 'undefined') {
   let again = false; try { again = sessionStorage.getItem('island-fresh') !== BUILD; sessionStorage.setItem('island-fresh', BUILD); } catch (e) { again = false; }
   if (again) { location.replace(`${location.pathname}?fresh=${Date.now()}`); return; }
@@ -2046,10 +2046,14 @@ function openBook(title, v, tale, st) { // 一個人（或主線）聽過的章�
 }
 
 /* ---------- 合成 ---------- */
-function openCraft() { // 工具和加工材料。擺設、花盆和灑水器在「建造」裡
+function potRow() { // 花盆也能在這裡先做好幾個放背包，就可以直接挖田裡的作物
+  const d = GOODS.pot, n = S.goods.pot || 0, full = owns('pot') >= d.max, b = button(full ? L`最多 ${d.max} 個` : L('製作'), () => { if (!canMake('pot') || lacking(L`做${d.name}`, d.cost)) return; makeOne('pot'); save(); openCraft(); SFX.play('craft'); toast(L`做好${d.name}了！放在背包裡。`); }, { disabled: full });
+  if (!full) tone(b, enough(d.cost)); b.setAttribute('aria-label', full ? L`最多 ${d.max} 個` : L`製作${d.name}`); return row('pot', d.name, L`需要${needText(d.cost)}` + L`。${d.note}` + (n ? L`。背包裡有 ${n} 個` : ''), b);
+}
+function openCraft() { // 工具、花盆和加工材料。擺設和灑水器在「建造」裡
   const top = sheet.open && $('sheetTitle').textContent === L('合成') ? sheet.scrollTop : 0;
-  const parts = [el('p', { textContent: L('擺設、花盆和灑水器在「建造」裡做。料理、肥料和生長劑要到營火旁邊做。') })];
-  ['tool', 'part'].forEach(group => { const { label, items } = RECIPES[group];
+  const parts = [el('p', { textContent: L('擺設和灑水器在「建造」裡做。料理、肥料和生長劑要到營火旁邊做。') })];
+  ['tool', 'part'].forEach(group => { const { label, items } = RECIPES[group]; if (group === 'part') parts.push(el('h2', { textContent: L('花盆') }), potRow());
     parts.push(el('h2', { textContent: label }));
     Object.entries(items).forEach(([k, d]) => {
       const own = group === 'tool' && S.tools[k], n = (group === 'part' && S.mats[k]) || 0, odds = d.odd || [];
@@ -2400,7 +2404,8 @@ const HELP = [ // 玩法：[分類, [[小標題, 說明], …]]。只寫怎麼�
     [L('澆水'), L('點作物就會替整塊田澆水。土乾的時候也會長，但是比較慢。')],
     [L('採收'), L('作物成熟後，點一下就能採收。按住動作按鈕一邊走，可以一路採收。有些作物會再結果幾次。')],
     [L('果樹'), L('在園藝店買樹苗，種在草地上，要 3 × 3 格的空地。每人最多 30 棵，每棵可以採摘 10 次，採完就會消失。')],
-    [L('花盆'), L('在「建造」做花盆，草地、沙灘、沙漠和雪地都能放。澆過水後點裡面的作物，可以搬走或帶在身上。')],
+    [L('花盆'), L('在「合成」或「建造」做花盆，草地、沙灘、沙漠和雪地都能放。澆過水後點裡面的作物，可以搬走或帶在身上。')],
+    [L('把作物挖進花盆'), L('先在「合成」做幾個花盆放在背包。田裡還在長的作物澆過水後，點它，再按「挖進花盆，帶到別的地方」。')],
     [L('清除作物'), L('點還在長的作物，視窗最下面可以清除這一株。種子不會還。')],
     [L('偷摘'), L('點家人的田，每天可以偷摘每位家人 1 株成熟的作物。對方會收到通知。')],
   ]],
@@ -2425,7 +2430,7 @@ const HELP = [ // 玩法：[分類, [[小標題, 說明], …]]。只寫怎麼�
   [L('採集和合成'), [
     [L('採集'), L('點樹、石頭、沙堆和礦石，等圓圈跑滿就能拿到材料。採過的地方過一陣子會長回來。')],
     [L('工具'), L('有工具採得比較快，也拿得比較多。工具用久了會壞，要重新合成。')],
-    [L('合成'), L('按「合成」可以做工具和加工材料。擺設、花盆和灑水器在「建造」裡。')],
+    [L('合成'), L('按「合成」可以做工具、花盆和加工材料。擺設和灑水器在「建造」裡。')],
     [L('營火'), L('在「建造」做一座營火擺在島上，就能做料理和調配肥料。')],
     [L('食物'), L('吃了食物，會有一段時間的好處，畫面左邊會顯示還剩多久。一樣的效果不會疊加。')],
     [L('牧場'), L('雞舍、乳牛牧場和綿羊牧場的地上，會有雞蛋、牛奶和羊毛，走過去就能撿。')],
