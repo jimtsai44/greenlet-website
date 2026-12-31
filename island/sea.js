@@ -98,7 +98,7 @@ function update(dt, me, cam, hw, hh) {
   for (let i = list.length - 1; i >= 0; i--) {
     const e = list[i], k = e.k, near = Math.hypot(e.x - me.x, e.y - me.y); e.t += dt; if (k.night && !CLOCK.night()) e.life = Math.min(e.life, e.t + (e.kind === 'kraken' ? 3000 : 700));
     if (e.t > e.life || Math.abs(e.x - cam.x) > hw + 9 || Math.abs(e.y - cam.y) > hh + 9) { list.splice(i, 1); continue; }
-    const move = (v, far = .8) => { if (canBe(k, e.x + e.dir * far, e.y)) { e.x += e.dir * v * dt; return true; } e.dir *= -1; return false; };
+    const move = (v, far = .8) => { if (canBe(k, e.x + e.dir * far, e.y)) { e.x += e.dir * v * dt; return true; } if (canBe(k, e.x - e.dir * far, e.y) && !(e.t - e.turn < 4000)) { e.dir *= -1; e.turn = e.t; } return false; }; // 兩邊都過不去就停著，也不會一直轉頭，不然看起來像在抖動
     if (e.kind === 'dolphin') { if (e.t > 0) move(.0026, 1.5); }
     else if (e.kind === 'whale') { if (e.t < e.life - 3500) move(.0005, 3); }
     else if (e.kind === 'turtle') move(.0007);
@@ -121,10 +121,10 @@ function draw(e, stamp, part, alpha) {
     if (p < 1) { const h = Math.sin(Math.PI * p) * 24; alpha(1); part(dolphin[p < .33 ? 0 : p < .66 ? 1 : 2][d], e.x, e.y + .6 - h / 16, p < .15 ? .4 + p * 4 : p > .85 ? .4 + (1 - p) * 4 : 1); }
     if (p < .2 || (p > .86 && p < 1.25)) stamp(splash[Math.min(2, Math.floor((p < .2 ? p / .2 : (p - .86) / .39) * 3))], e.x, e.y + .5);
   } else if (e.kind === 'whale') {
-    const left = e.life - e.t;
+    const left = e.life - e.t, x = Math.round(e.x * 16) / 16; // 對齊像素，身體和水柱才會一起移動
     if (left > 3500) {
-      part(whale[d], e.x, e.y + .5, Math.min(1, e.t / 1800, (left - 3500) / 1000));
-      const s = e.t % 4200; if (e.t > 2000 && left > 4600 && s < 1400) stamp(spout[s < 250 ? 0 : s < 900 ? 1 : 2], e.x, e.y - 1.1);
+      part(whale[d], x, e.y + .5, Math.min(1, e.t / 1800, (left - 3500) / 1000));
+      const s = e.t % 4200; if (e.t > 2000 && left > 4600 && s < 1400) stamp(spout[s < 250 ? 0 : s < 900 ? 1 : 2], x, e.y - 1.1);
     } else { const u = Math.sin(Math.PI * Math.min(1, (3500 - left) / 3000)); part(tail, e.x, e.y + .5, u); if (left < 1100 && left > 300) stamp(splash[Math.floor((1100 - left) / 270)], e.x, e.y + .6); }
   } else if (e.kind === 'glowfish') { alpha(fade); for (let i = 0; i < 9; i++) stamp(glowFish[d], e.x + ((i * 37) % 23) / 8 - 1.4, e.y + ((i * 23) % 17) / 9 - .8 + Math.sin(e.t / 400 + i) * .08); }
   else if (e.kind === 'glowjelly') { alpha(fade); stamp(glowJelly[f(700)], e.x, e.y + .7); }

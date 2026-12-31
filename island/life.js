@@ -61,11 +61,13 @@ const FISH = {
   gold:     { name: L('黃金鯉'), price: 80, kg: 5, at: { fresh: 2 } },
   sturgeon: { name: L('鱘龍魚'), price: 350, kg: 80, at: { fresh: .7 } },
 };
-const LURE = 2.5; // 吃了容易釣到稀有魚的食物時，40 島幣以上的魚機率變幾倍
-const RARE = 75; // 幾島幣以上算稀有魚，超級釣竿會讓這些魚的機率變 3 倍
+// 售價：上面的 price 是原價，龍蝦（70）以上賣 5 倍，帝王蟹（260）以上賣 10 倍。base 留著原價，稀有魚的機率、每日收購和成就獎金都照原價算，不會跟著變
+Object.values(FISH).forEach(d => { d.base = d.price; d.price *= d.base >= 260 ? 10 : d.base >= 70 ? 5 : 1; });
+const LURE = 2.5; // 吃了容易釣到稀有魚的食物時，原價 40 島幣以上的魚機率變幾倍
+const RARE = 75; // 原價幾島幣以上算稀有魚，超級釣竿會讓這些魚的機率變 3 倍
 function catchFish(zone, hour, lure, times = 1) {
-  const night = hour < 6 || hour >= 19, list = Object.entries(FISH).filter(([, d]) => d.at[zone] && (!d.night || night)).map(([k, d]) => [k, d.at[zone] * (lure && d.price >= 40 ? LURE : 1)]);
-  const sum = q => q.reduce((a, [, w]) => a + w, 0), rare = list.filter(([k]) => FISH[k].price >= RARE), p = sum(rare) / sum(list), to = Math.min(.7, p * times);
+  const night = hour < 6 || hour >= 19, list = Object.entries(FISH).filter(([, d]) => d.at[zone] && (!d.night || night)).map(([k, d]) => [k, d.at[zone] * (lure && d.base >= 40 ? LURE : 1)]);
+  const sum = q => q.reduce((a, [, w]) => a + w, 0), rare = list.filter(([k]) => FISH[k].base >= RARE), p = sum(rare) / sum(list), to = Math.min(.7, p * times);
   if (times > 1 && p > 0 && p < to) rare.forEach(q => { q[1] *= to * (1 - p) / (p * (1 - to)); }); // 調整比重，讓稀有魚的機率剛好是 times 倍
   let n = Math.random() * sum(list);
   for (const [k, w] of list) if ((n -= w) < 0) return k;
@@ -73,7 +75,7 @@ function catchFish(zone, hour, lure, times = 1) {
 }
 
 /* ---------- 特別的魚：釣起來的時候決定。x 是價格幾倍，odds 是機率。背包裡的代號是「魚_種類」，例如 tuna_gold、tuna_big_gold ---------- */
-const GRADE = { big: { x: 2, odds: .05 }, gold: { x: 4, odds: .005 }, holy: { x: 10, odds: .001 }, alt: { x: 3, odds: .02 } }; // 體型大、金色、發白光、換了顏色。新的要加在最後面，舊存檔的代號才不會變
+const GRADE = { big: { x: 2, odds: .05 }, gold: { x: 8, odds: .005 }, holy: { x: 16, odds: .001 }, alt: { x: 4, odds: .02 } }; // 體型大、金色、發白光、換了顏色。新的要加在最後面，舊存檔的代號才不會變
 // 每種魚有自己的稱呼：[大的, 換顏色的, 金色的, 發白光的, 換成什麼色相]
 const WORDS = {
   sardine: [L('壯碩'), L('櫻花'), L('秋穗'), L('鱗光'), 340],
