@@ -1,7 +1,7 @@
 (() => {
 'use strict';
 /* 剛更新的幾分鐘，瀏覽器可能拿到舊網頁配新程式，遊戲會停在一片藍色。版本不一樣就重新拿一次最新的。每次更新要和 index.html 的 ?v= 一起改 */
-const BUILD = '69';
+const BUILD = '70';
 if ((/[?&]v=(\d+)/.exec((document.currentScript || {}).src || '') || [])[1] !== BUILD || typeof L === 'undefined' || typeof ROOM === 'undefined') {
   let again = false; try { again = sessionStorage.getItem('island-fresh') !== BUILD; sessionStorage.setItem('island-fresh', BUILD); } catch (e) { again = false; }
   if (again) { location.replace(`${location.pathname}?fresh=${Date.now()}`); return; }
@@ -56,8 +56,9 @@ const spot = d => d && int(d.x, X0, X0 + W, null) !== null && int(d.y, Y0, Y0 + 
 // 作物：{ k 種類, done 已經長了多久, at 算到什麼時候 }。done 以「土是濕的」為準
 // 會一直結果的作物和果樹：r 是這一輪每顆果實各自的突變（空白就是一般的），m 是種子帶來的突變
 // c 是已經採收過幾次，有次數上限的作物才用得到
-// 突變用的：m 現在的突變, b 種子本來的突變, e 環境影響算到什麼時候, f 用過的肥料, t 用過生長劑（2 是遠古生長劑）
-const cleanPlant = (p, kinds) => p && Object.prototype.hasOwnProperty.call(kinds, p.k) ? { k: p.k, done: num(p.done, 0, 1e12, 0), at: num(p.at, 0, 1e15, Date.now()), ...(p.old ? { old: true } : {}), ...(int(p.c, 1, 999, 0) && kinds[p.k].times ? { c: p.c } : {}), ...(MUT.parse(p.m) && MUT.parse(p.m).k === p.k ? { m: MUT.fix(p.m) } : {}), ...(p.b === '' || MUT.fix(p.b) ? { b: MUT.fix(p.b) } : {}), ...(num(p.e, 1, 1e15, 0) ? { e: p.e } : {}), ...(has(BREW, p.f) ? { f: p.f } : {}), ...(p.t === true || p.t === 2 ? { t: p.t } : {}), ...(Array.isArray(p.r) && kinds[p.k].again ? { r: Array.from({ length: kinds[p.k].n }, (_, i) => { const o = MUT.parse(p.r[i]); return o && o.k === p.k ? MUT.fix(p.r[i]) : ''; }) } : {}), ...(p.wet ? { wet: num(p.wet, 0, 1e15, 0) } : {}) } : null;
+// 突變用的：m 現在的突變, b 種子本來的突變, e 環境影響算到什麼時候, f 用過的肥料, t 用過生長劑（2 是遠古生長劑）, x 長滿 24 小時的那次突變抽過了
+const oneOdd = (p, d) => { const m = [p.m, ...(!d.again && Array.isArray(p.r) ? p.r : [])].find(id => MUT.parse(id) && MUT.parse(id).k === p.k); return m ? { m: MUT.fix(m) } : {}; }; // 從會一直結果改成只收一次的，本來有突變的果實就留下一顆
+const cleanPlant = (p, kinds) => p && Object.prototype.hasOwnProperty.call(kinds, p.k) ? { k: p.k, done: num(p.done, 0, 1e12, 0), at: num(p.at, 0, 1e15, Date.now()), ...(p.old && kinds[p.k].again ? { old: true } : {}), ...(int(p.c, 1, 999, 0) && kinds[p.k].times ? { c: p.c } : {}), ...oneOdd(p, kinds[p.k]), ...(p.b === '' || MUT.fix(p.b) ? { b: MUT.fix(p.b) } : {}), ...(num(p.e, 1, 1e15, 0) ? { e: p.e } : {}), ...(has(BREW, p.f) ? { f: p.f } : {}), ...(p.t === true || p.t === 2 ? { t: p.t } : {}), ...(p.x ? { x: 1 } : {}), ...(Array.isArray(p.r) && kinds[p.k].again ? { r: Array.from({ length: kinds[p.k].n }, (_, i) => { const o = MUT.parse(p.r[i]); return o && o.k === p.k ? MUT.fix(p.r[i]) : ''; }) } : {}), ...(p.wet ? { wet: num(p.wet, 0, 1e15, 0) } : {}) } : null;
 function cleanField(f) {
   if (!spot(f) || !int(f.w, 3, 8) || !int(f.h, 3, 6) || !Array.isArray(f.plots)) return null;
   return { x: f.x, y: f.y, w: f.w, h: f.h, ...(f.auto === true ? { auto: true } : {}), wet: num(f.wet, 0, 1e15, 0), plots: Array.from({ length: f.w * f.h }, (_, i) => cleanPlant(f.plots[i], CROPS)) };
@@ -98,7 +99,7 @@ const inBag = k => has(ITEMS, k) || has(LIFE.ALL, k);
 const cleanDrop = q => q && typeof q === 'object' && ['egg', 'milk', 'wool'].includes(q.k) && num(q.x, X0, X0 + W, null) !== null && num(q.y, Y0, Y0 + H, null) !== null && num(q.until, 0, 1e15, 0) ? { k: q.k, x: q.x, y: q.y, until: q.until } : null;
 function oldJobs(d) { // 以前拜託村民、還沒收下的東西
   VILLAGERS.forEach(v => { const q = d && d[v.key]; if (q && has(JOBS, q.k) && q.got !== true) Object.entries(JOBS[q.k].give).forEach(([k, n]) => { if (k === 'coins') S.coins += n; else { const box = CRAFT.isMat(k) ? S.mats : S.bag; box[k] = (box[k] || 0) + n; } }); }); }
-const fresh = () => ({ halved: 1, shut: {}, tops: null, labbed: false, prize: null, potted: false, heft: {}, heavy: {}, mut: {}, special: [], lab: [], was: [], carry: [], combo: {}, dex: {}, stat: {}, claim: {}, bought: { b: 0, n: {} }, seeds: { radish: 6 }, drops: [], lay: [], boost: {}, stall: {}, here: 0, lock: {}, guide: 0, castle: '', mats: {}, goods: {}, tools: {}, wear: {}, nodes: {}, land: 3, things: [], tale: cleanTale(), light: false, gifted: 1, fixed: false, name: '', ...cleanLook({}), coins: 60, bag: {}, found: {}, fields: [], trees: [], house: null, inner: ROOM.basic(), furn: {}, style: HOUSE.basic(), decor: {}, owned: {}, asked: {}, day: null, got: [], took: [], trade: { n: 0, list: [], got: [] } });
+const fresh = () => ({ halved: 2, shut: {}, tops: null, labbed: false, prize: null, potted: false, heft: {}, heavy: {}, mut: {}, special: [], lab: [], was: [], carry: [], combo: {}, dex: {}, stat: {}, claim: {}, bought: { b: 0, n: {} }, seeds: { radish: 6 }, drops: [], lay: [], boost: {}, stall: {}, here: 0, lock: {}, guide: 0, castle: '', mats: {}, goods: {}, tools: {}, wear: {}, nodes: {}, land: 3, things: [], tale: cleanTale(), light: false, gifted: 1, fixed: false, name: '', ...cleanLook({}), coins: 60, bag: {}, found: {}, fields: [], trees: [], house: null, inner: ROOM.basic(), furn: {}, style: HOUSE.basic(), decor: {}, owned: {}, asked: {}, day: null, got: [], took: [], trade: { n: 0, list: [], got: [] } });
 function upgrade(d) { // 舊版存檔：田地和小屋的位置原本是固定的
   const now = Date.now(), old = (p, need) => p && p.total ? { k: p.k, done: need * Math.max(0, Math.min(1, 1 - (p.ready - now) / p.total)), at: now } : null;
   let n = 0;
@@ -133,11 +134,12 @@ try {
    
     S.mut = {}; Object.entries(counts(d.mut, k => !!MUT.parse(k))).forEach(([k, n]) => { S.mut[MUT.fix(k)] = (S.mut[MUT.fix(k)] || 0) + n; }); S.lab = cleanLab(d.lab, MAX_LAB); S.was = cleanWas(d.was); S.special = (Array.isArray(d.special) ? d.special : []).map(cleanSpecial).filter(Boolean).slice(0, 300);
     S.dex = counts(d.dex, k => { const [a, t] = k.split('|'); return has(MUT.LIST, a) && MUT.LIST[a].includes(t); }); S.stat = counts(d.stat, k => /^[a-z]+$/.test(k)); S.claim = counts(d.claim, k => /^[a-z:]+$/i.test(k), 9); delete S.traits;
-    S.carry = cleanCarry(d.carry); S.halved = 1; if (d.halved !== 1) [...S.fields.flatMap(f => f.plots), ...S.things.flatMap(q => q.plots || []), ...S.carry.map(q => q.p)].forEach(p => { if (!p || !p.c) return; p.c = Math.floor(p.c / 2); if (!p.c) delete p.c; }); // 採收次數上限減半時，已經採收過的次數也減半
+    S.carry = cleanCarry(d.carry); S.halved = 2; if (!d.halved) [...S.fields.flatMap(f => f.plots), ...S.things.flatMap(q => q.plots || []), ...S.carry.map(q => q.p)].forEach(p => { if (!p || !p.c) return; p.c = Math.floor(p.c / 2); if (!p.c) delete p.c; }); // 採收次數上限減半時，已經採收過的次數也減半
     S.combo = counts(d.combo, k => has(MUT.COMBOS, k)); if (!d.combo) S.special.concat(S.things.filter(q => q.m)).forEach(q => { const c2 = MUT.combo(q.m); if (c2) S.combo[c2] = (S.combo[c2] || 0) + 1; }); // 以前就種出來的組合也算
     if (!d.stat) { const n = Math.max(0, ...Object.values(d.traits || {}).filter(Number.isInteger)); if (n) S.stat.mut = n; S.special.concat(S.things.filter(q => q.m)).forEach(q => learn(q.m)); } // 舊存檔：把手上的突變作物記進圖鑑
     S.bought = d.bought && Number.isInteger(d.bought.b) ? { b: d.bought.b, n: counts(d.bought.n, () => true) } : { b: 0, n: {} };
-    S.bag = counts(d.bag, inBag); if (d.seeds) S.seeds = counts(d.seeds, k => has(ITEMS, k)); S.boost = counts(d.boost, k => has(LIFE.BOOST, k), 1e15); oldJobs(d.jobs); delete S.jobs; S.castle = String(d.castle || '');
+    S.bag = counts(d.bag, inBag); if (d.halved !== 2) { let n = 0; Object.entries({starflower: 8000, phoenix: 9600, moonorchid: 16400, dragonfruit: 12600, dreamlotus: 15000, mermaidtear: 17600}).forEach(([k, p]) => { n += (S.bag[k] || 0) * p; delete S.bag[k]; }); if (n) { S.coins += n; setTimeout(() => news(L`超凡作物改成只收一次，售價也變了。你背包裡以前採收的，已經照原本的價格換成 ${n}$。`), 4000); } } // 以前一株可以收很多次，照新的價格賣會多出十幾倍
+    if (d.seeds) S.seeds = counts(d.seeds, k => has(ITEMS, k)); S.boost = counts(d.boost, k => has(LIFE.BOOST, k), 1e15); oldJobs(d.jobs); delete S.jobs; S.castle = String(d.castle || '');
     S.heft = {}; if (d.heft && typeof d.heft === 'object') Object.entries(d.heft).forEach(([k, l]) => { if (has(LIFE.GRAND, k.replace('t:', '')) && Array.isArray(l)) S.heft[k] = l.filter(w => num(w, .001, 1e4, 0)).slice(0, 200); }); S.heavy = {}; if (d.heavy && typeof d.heavy === 'object') Object.entries(d.heavy).forEach(([k, w]) => { if (has(LIFE.GRAND, k) && num(w, .001, 1e4, 0)) S.heavy[k] = w; });
     S.stall = d.stall && typeof d.stall === 'object' && !Array.isArray(d.stall) ? { ...d.stall } : {};
     S.drops = (Array.isArray(d.drops) ? d.drops : []).map(cleanDrop).filter(Boolean).slice(0, 40); held = false; S.lock = counts(d.lock, k => /^(bag|mats|seeds|mut):/.test(k), 1); S.tops = cleanTops(d.tops);
@@ -678,7 +680,7 @@ function drawBolt(t) { // 從天上劈下來的閃電
   for (let i = 0; i < 10; i++) { const r = 4 + (t - bolt.t) / 40, w = i * Math.PI / 5; c.fillStyle = i % 2 ? '#ffe14a' : '#ffffff'; c.fillRect(Math.round(x + Math.cos(w) * r), Math.round(y + Math.sin(w) * r * .6), 2, 1); }
 }
 function tickNature(away) {
-  if (NET.gone || held) return; tickBolt(away); const now = Date.now(), hot = fires(), aid = charms(), hits = [];
+  if (NET.gone || held) return; tickBolt(away); const now = Date.now(), hot = fires(), aid = charms(), hits = []; let rolled = false;
   const look = (p, wet, x, y) => {
     const many = multi(p); if (many) fruits(p); if (!p.e || p.e > now) { p.e = now; return; }
     const end = Math.min(now, ripeAt(p, wet)), was = many ? p.r : [p.m || ''], ids = [...was], why = was.map(() => '');
@@ -686,10 +688,11 @@ function tickNature(away) {
       const to = Math.min(end, t + 5 * MIN), mid = (t + to) / 2, list = factors(p, x, y, wet, mid, hot, aid), part = (to - t) * (mid < (wet || 0) ? 1 : .5) / need(p) * (many ? MUT.FEW : 1), boost = (p.t === 2 ? MUT.ELDER : p.t ? MUT.TONIC : 1) * (mid < (S.boost.mutate || 0) ? MUT.LUCKY : 1);
       ids.forEach((id, n) => { const r = MUT.nature(p.k, id, list, part, boost); ids[n] = r[0]; why[n] = r[1] || why[n]; }); t = to;
     }
+    if (!many && !p.x && need(p) > MUT.LONG.after && grown(p, wet) >= MUT.LONG.after) { p.x = 1; rolled = true; const id = MUT.extra(p.k, ids[0]); if (id !== ids[0]) { ids[0] = id; why[0] = 'long'; } } // 長滿 24 小時，多抽一次。x 記下抽過了
     p.e = now; ids.forEach((id, n) => { if (id !== was[n]) hits.push([p, id, why[n], x, y]); }); if (many) p.r = ids; else if (ids[0]) p.m = ids[0];
   };
   beds().forEach(f => f.plots.forEach((p, i) => { if (p) { const [x, y] = plotAt(f, i); look(p, f.wet, x + .5, y + .5); } })); S.trees.forEach(p => look(p, p.wet, p.x + 1.5, p.y + 1.5));
-  if (!hits.length) return; save(); if (!away) { hits.forEach(([, , , x, y]) => float(x, y - .9, L('突變！'))); SFX.play('sparkle'); }
+  if (!hits.length) { if (rolled) save(); return; } save(); if (!away) { hits.forEach(([, , , x, y]) => float(x, y - .9, L('突變！'))); SFX.play('sparkle'); }
   if (hits.length > 1 || away) news(L`${away ? L('你不在的時候，') : ''}有 ${hits.length} 個作物突變了！去看看吧。`); else { const [p, id, why] = hits[0]; news(L`因為「${MUT.FACTORS[why].name}」，${multi(p) ? L('一顆') : ''}${ITEMS[p.k].name}變成${MUT.name(id)}了！`); }
 }
 setInterval(() => tickNature(), 5000);
@@ -1865,7 +1868,7 @@ function drawTrader(things) {
 function cleanTrade(d) { // 讀存檔時就會用到，所以要寫成 function
   const list = d && Array.isArray(d.list) ? d.list.filter(id => typeof id === 'string' && MUT.parse(id)).slice(0, 5) : []; return list.length ? { n: int(d.n, 0, 1e9, 0), list, got: Array.isArray(d.got) ? d.got.filter(i => int(i, 0, 4, -1) >= 0) : [] } : { n: 0, list: [], got: [] }; }
 const seedWorth = id => { const { s } = MUT.parse(id), w = s ? MUT.SIZE[s].w : [1, 1]; return MUT.value(id, (w[0] + w[1]) / 2); }; // 種出來的那一顆大約值多少
-function seedCost(id) { const d = ITEMS[MUT.parse(id).k], v = Math.round(seedWorth(id) * (d.base || d.price) / d.price) * (d.again ? 3 : .6) + d.cost, step = v < 100 ? 5 : v < 1000 ? 10 : v < 1e4 ? 100 : 1000; return Math.ceil(v / step) * step; } // 收一次的賣六成；會一直結果的用調整前的果實價錢算，種子不會跟著變貴
+function seedCost(id) { const d = ITEMS[MUT.parse(id).k], v = (d.was ? seedWorth(id) / (d.price * d.n) * d.was : Math.round(seedWorth(id) * (d.base || d.price) / d.price) * (d.again ? 3 : .6)) + d.cost, step = v < 100 ? 5 : v < 1000 ? 10 : v < 1e4 ? 100 : 1000; return Math.ceil(v / step) * step; } // 收一次的賣六成；會一直結果的用調整前的果實價錢算，種子不會跟著變貴
 function tradeStock() { // 今天的貨：5 種不同的作物，越稀有的越少見，每樣只有 1 個
   if (S.trade.n === trip()) return S.trade; const pool = Object.keys(ITEMS), list = [], weight = k => has(ART.RARE, k) ? .22 : [10, 9, 8, 6, 4, 2.5, 1, .4][ITEMS[k].rare]; // 燈塔的 10 種非常少見：大約一週遇到 1 次
   while (list.length < 5) { let r = Math.random() * pool.reduce((a, k) => a + weight(k), 0), i = 0; while (i < pool.length - 1 && (r -= weight(pool[i])) > 0) i++; list.push(MUT.roll(pool.splice(i, 1)[0])); }

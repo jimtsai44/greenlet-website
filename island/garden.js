@@ -16,7 +16,7 @@ const RARITY = [
 ];
 const RESTOCK = 5 * MIN; // 多久補貨一次
 
-/* ---------- 作物：rare 稀有度, cost 種子價, grow 成長時間（土是濕的時候）, again 有寫的收成後會繼續結果, n 每次數量, times 最多可以採收幾次, price 單顆賣價, base 調整前的賣價（成就獎金照這個算） ---------- */
+/* ---------- 作物：rare 稀有度, cost 種子價, grow 成長時間（土是濕的時候）, again 有寫的收成後會繼續結果, n 每次數量, times 最多可以採收幾次, price 單顆賣價, base 調整前的賣價（成就獎金照這個算）, was 改成單次採收前的價值（旅行商人的種子照這個算） ---------- */
 const CROPS = {
   radish:     { name: L('蘿蔔'),   rare: 0, cost: 5,    grow: 15 * MIN,  n: 1, price: 9 },
   lettuce:    { name: L('萵苣'),   rare: 0, cost: 10,   grow: 30 * MIN,  n: 1, price: 19 },
@@ -38,16 +38,16 @@ const CROPS = {
   grape:      { name: L('葡萄'),   rare: 5, cost: 8000, grow: 8 * HOUR,  again: 4 * HOUR, n: 3, times: 10, base: 250, price: 500 },
   sunflower:  { name: L('向日葵'), rare: 5, cost: 15000, grow: 10 * HOUR, again: 5 * HOUR, n: 3, times: 13, base: 400, price: 770 },
   beanstalk:  { name: L('魔豆'),   rare: 6, cost: 60000, grow: 12 * HOUR, again: 6 * HOUR, n: 3, times: 15, base: 1200, price: 2400 },
-  starflower: { name: L('星光花'), rare: 7, cost: 250000, grow: 12 * HOUR, again: 6 * HOUR, n: 3, times: 20, base: 4000, price: 8000 },
+  starflower: { name: L('星光花'), rare: 7, cost: 250000, grow: 48 * HOUR, n: 1, was: 36000, base: 4000, price: 75000 },
   anthurium:  { name: L('火鶴花'), rare: 6, cost: 45000, grow: 10 * HOUR, again: 5 * HOUR, n: 3, times: 15, base: 900, price: 1800 },
   datura:     { name: L('曼陀羅'), rare: 6, cost: 75000, grow: 12 * HOUR, again: 6 * HOUR, n: 3, times: 15, base: 1500, price: 3000 },
   truffle:    { name: L('黑松露'), rare: 6, cost: 90000, grow: 16 * HOUR, again: 8 * HOUR, n: 2, times: 15, base: 2700, price: 5400 },
   saffron:    { name: L('番紅花'), rare: 6, cost: 110000, grow: 12 * HOUR, again: 6 * HOUR, n: 5, times: 15, base: 1250, price: 2500 },
-  phoenix:    { name: L('鳳凰花'), rare: 7, cost: 300000, grow: 12 * HOUR, again: 6 * HOUR, n: 3, times: 20, base: 4800, price: 9600 },
-  moonorchid: { name: L('月光蘭'), rare: 7, cost: 350000, grow: 14 * HOUR, again: 6 * HOUR, n: 2, times: 20, base: 8200, price: 16400 },
-  dragonfruit: { name: L('龍鱗果'), rare: 7, cost: 420000, grow: 14 * HOUR, again: 7 * HOUR, n: 3, times: 20, base: 6300, price: 12600 },
-  dreamlotus: { name: L('幻夢蓮'), rare: 7, cost: 500000, grow: 16 * HOUR, again: 7 * HOUR, n: 3, times: 20, base: 7500, price: 15000 },
-  mermaidtear: { name: L('人魚淚'), rare: 7, cost: 680000, grow: 16 * HOUR, again: 8 * HOUR, n: 3, times: 23, base: 9000, price: 17600 },
+  phoenix:    { name: L('鳳凰花'), rare: 7, cost: 300000, grow: 52 * HOUR, n: 1, was: 43200, base: 4800, price: 90000 },
+  moonorchid: { name: L('月光蘭'), rare: 7, cost: 350000, grow: 56 * HOUR, n: 1, was: 49200, base: 8200, price: 105000 },
+  dragonfruit: { name: L('龍鱗果'), rare: 7, cost: 420000, grow: 60 * HOUR, n: 1, was: 56700, base: 6300, price: 126000 },
+  dreamlotus: { name: L('幻夢蓮'), rare: 7, cost: 500000, grow: 66 * HOUR, n: 1, was: 67500, base: 7500, price: 150000 },
+  mermaidtear: { name: L('人魚淚'), rare: 7, cost: 680000, grow: 72 * HOUR, n: 1, was: 81000, base: 9000, price: 204000 },
 };
 const TREES = {
   apple:  { name: L('蘋果'), rare: 1, cost: 120, grow: 4 * HOUR,  again: 2 * HOUR, n: 3, times: 10, price: 30 },
@@ -200,6 +200,7 @@ const FACTORS = {
   starlamp:   { name: L('星光燈'), tip: L('放在作物旁邊 1 格'), odds: { holy: .08 } },
   boltrod:    { name: L('避雷針'), tip: L('放在作物旁邊 1 格，打雷時會打中旁邊的作物'), odds: {} },
   hive:       { name: L('蜜蜂箱'), tip: L('放在作物旁邊 1 格，配種成功的機率變成 2 倍'), odds: {} },
+  long:  { name: L('長滿 24 小時'), tip: L('只有成長時間超過 24 小時的作物才有。長滿 24 小時的時候，有三成機會多一種突變'), odds: Object.fromEntries(Object.entries(LUCK).map(([t, q]) => [t, q.odds / 100])) },
   grow:  { name: L('快長肥料'), odds: { shape: .1 }, size: 'giant' },
   dye:   { name: L('彩色肥料'), odds: { color: .5, rainbow: .012 } },
   frost: { name: L('冰霜肥料'), odds: { ice: .35 } },
@@ -218,6 +219,8 @@ const FACTORS = {
   sacred: { name: L('高級聖光肥料'), odds: { holy: .35, rainbow: .05 } },
 };
 const RATE = .2; // 生長時的突變機率整體倍率：1 是原本的機率，.2 就是 20%
+const LONG = { after: 24 * HOUR, odds: .3 }; // 成長時間超過 after 的作物，長滿 after 時多抽一次突變
+function extra(k, id) { if (Math.random() >= LONG.odds) return id; for (let i = 0; i < 20; i++) { const next = add(k, id, draw(LUCK)); if (next !== id) return next; } return id; }
 const TONIC = 3, ELDER = 6, LUCKY = 3, FAST = .35, SWIFT = .6, NEAR = 3, FEW = .5; // FEW：一次結好幾顆的作物，每顆各自突變，機率打對折，所以通常只有少數幾顆會變
 // 生長劑讓機率變幾倍（ELDER 是遠古生長劑）；LUCKY 是吃了好運料理的倍率；快長肥料讓剩下的時間少多少，SWIFT 是高級的；營火要在幾格以內
 function nature(k, id, list, part, boost = 1) { // 過了一小段生長時間（part 是佔全部的幾成），看看有沒有突變。回傳 [新編號, 原因]
@@ -328,5 +331,5 @@ const pic = id => keep('p' + id, () => { const { k, s, c, f, m, g } = parse(id);
 const icon = id => keep('i' + id, () => { const { k, c, f, m, g } = parse(id); return crown(magic(tint(shaped(k, f), c, m), g), id).toDataURL(); });
 const plant = (id, stage) => keep('c' + id + stage, () => { const { k, s, c, m, g } = parse(id); return magic(zoom(tint(ART.crop(k, Math.min(3, stage)), c, m), stage < 2 ? 1 : s === 'mini' ? .75 : s ? 1.25 : 1), stage < 4 ? g : []); });
 const fruit = id => keep('f' + id, () => { const im = pic(id), { s } = parse(id); return zoom(im, Math.min(1, ({ mini: 10, giant: 21, titan: 25 }[s] || 16) / Math.max(im.width, im.height))); }); // 掛在樹上或植株上的突變果實
-return { fruit, FEW, CROSS, HIVE, TWIN, mix, COMBOS, combo, sample, RARITY, RESTOCK, CROPS, TREES, block, stock, DROP, INHERIT, FACTORS, RATE, TONIC, ELDER, LUCKY, FAST, SWIFT, NEAR, SIZE, COLOR, SHAPE, METAL, MAGIC, TRAITS, TYPES, LIST, has, parse, fix, traits, types, typeOf, only, add, nature, roll, weigh, name, value, times, kilos, pic, icon, plant, PAL };
+return { fruit, LONG, extra, FEW, CROSS, HIVE, TWIN, mix, COMBOS, combo, sample, RARITY, RESTOCK, CROPS, TREES, block, stock, DROP, INHERIT, FACTORS, RATE, TONIC, ELDER, LUCKY, FAST, SWIFT, NEAR, SIZE, COLOR, SHAPE, METAL, MAGIC, TRAITS, TYPES, LIST, has, parse, fix, traits, types, typeOf, only, add, nature, roll, weigh, name, value, times, kilos, pic, icon, plant, PAL };
 })();
