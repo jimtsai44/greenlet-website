@@ -64,7 +64,7 @@ const RECIPES = {
   } },
   garden: { label: L('庭園擺設'), items: { // open：可以走過去的格子；seats：可以坐的格子；n：做一次有幾塊。白色的要冰晶，有鐵的要藍寶石
     // 魚缸：可以擺在島上，也可以擺在家裡。at 是在哪裡買，中型和大型還沒有開始賣（later）
-    tankS:    { name: ROOM.ITEMS.tankS.name, tank: true, at: 'sea', shop: 30000, max: 3, cost: { glass: 20, ingot: 10, icecrystal: 10, sapphire: 3 }, odd: ['bolt', 'fire', 'fire'], note: L('可以養小型魚，還有小龍蝦、蝦子和梭子蟹，最多 6 隻') },
+    tankS:    { name: ROOM.ITEMS.tankS.name, tank: true, at: 'sea', shop: 10000, max: 8, cost: { glass: 20, ingot: 10, icecrystal: 10, sapphire: 3 }, odd: ['fire', 'fire'], note: L('可以養小型魚，還有小龍蝦、蝦子和梭子蟹，最多 9 隻') },
     tankM:    { name: ROOM.ITEMS.tankM.name, tank: true, at: 'sea', later: true, shop: 100000, max: 2, w: 2, cost: { glass: 60, ingot: 30, icecrystal: 30, sapphire: 8 }, odd: ['bolt', 'bolt', 'fire', 'fire', 'fire', 'fire', 'holy'], note: L('可以養石斑魚和黃金鯉以下的魚，最多 12 隻') },
     tankL:    { name: ROOM.ITEMS.tankL.name, tank: true, at: 'sea', later: true, shop: 500000, max: 1, w: 5, cost: { glass: 150, ingot: 80, icecrystal: 60, sapphire: 15 }, odd: [...Array(4).fill('bolt'), ...Array(8).fill('fire'), 'holy', 'holy', 'rainbow'], note: L('什麼魚都能養，最多 20 隻，20 公斤以上的大型魚最多 5 隻') },
     rail:     { name: L('白石欄杆'), cost: { stone: 24, sand: 8, icecrystal: 1 }, n: 4, note: L('一格一格排在一起，會連成一整排') },

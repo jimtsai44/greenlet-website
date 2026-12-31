@@ -65,7 +65,7 @@ const FISH = {
 Object.values(FISH).forEach(d => { d.base = d.price; d.price *= d.base >= 260 ? 10 : d.base >= 70 ? 5 : 1; });
 /* ---------- 魚缸：max 幾隻, big 大型魚最多幾隻, sea 和 fresh 是能養到原價多少的魚（不分淡水和海水）。圖在 room.js，材料在 craft.js ----------
    缸裡的一隻是 { k 種類, w 重量, e [哪一天, 吃了幾公斤, { 作物的特性: 吃了幾公斤 }] }，養出來的還有 z、n、x、r，寫在 fry.js */
-const TANKS = { tankS: { max: 6, big: 0, sea: 30, fresh: 24 }, tankM: { max: 12, big: 0, sea: 55, fresh: 80 }, tankL: { max: 20, big: 5, sea: 1e9, fresh: 1e9 } };
+const TANKS = { tankS: { max: 9, big: 0, sea: 30, fresh: 24 }, tankM: { max: 12, big: 0, sea: 55, fresh: 80 }, tankL: { max: 20, big: 5, sea: 1e9, fresh: 1e9 } };
 const sort = k => FISH[k] ? k : k.split('_')[0], bigFish = k => FISH[sort(k)].kg >= 20; // 20 公斤以上算大型魚
 const canKeep = (t, k) => { const d = FISH[sort(k)]; return d.base <= (d.at.fresh ? TANKS[t].fresh : TANKS[t].sea); };
 const sizeOf = k => bigFish(k) ? 'big' : canKeep('tankS', k) ? 'small' : 'mid', weighAny = k => GRAND[k] ? weigh(k) : +(FISH[k].kg * (.75 + Math.random() * .5)).toPrecision(3); // 放進魚缸時，普通的魚也量一次重量

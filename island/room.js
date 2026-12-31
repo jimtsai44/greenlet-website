@@ -324,5 +324,5 @@ function back(room, floor, paper) {
     R(mid - half + 2, t + h - 4, half * 2 - 4, 10, '#94402f'); R(mid - half + 3, t + h - 3, half * 2 - 6, 8, '#dd7d5a'); R(mid - half + 6, t + h - 1, half * 2 - 12, 4, '#f3a781');
   });
 }
-return { dressTank, PLACES, SIZES, FLOORS, PAPERS, ITEMS, TABS, HALL, museum, aquarium, MAX, dims, basic, clean, def, layer, views, pic, cover, icon, swatch, covers, holder, fits, place, split, solid, path, back };
+return { dressTank, STAGE, PLACES, SIZES, FLOORS, PAPERS, ITEMS, TABS, HALL, museum, aquarium, MAX, dims, basic, clean, def, layer, views, pic, cover, icon, swatch, covers, holder, fits, place, split, solid, path, back };
 })();
