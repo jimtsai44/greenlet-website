@@ -1,13 +1,13 @@
 /* 室內：玩家的家、城堡大廳和冰屋裡的展示室。地板、壁紙和家具的圖案、大小、價格都在這裡。
    座標一格 16 像素，(0, 0) 是地板的左上角，y 往下。牆在 y 小於 0 的地方。門在最下面的正中間。
    inner = { floor, paper, lock 鎖門, items: [{ k 種類, x, y, r 轉向 }] }
-   擺出來的作物是 { k: 'crop', i 作物 } 或 { k: 'crop', m 突變編號, g 重量 }，魚缸多一個 f: [魚] */
+   擺出來的作物是 { k: 'crop', i 作物 } 或 { k: 'crop', m 突變編號, g 重量 }，魚缸多一個 f: [{ k 魚, w 重量 }] */
 const ROOM = (() => {
 'use strict';
 const { sprite, flip, R, blob, ball, line, foliage, tone, PLANK, GREEN, BARK } = ART.tools, hash = ART.hash, INK = '#2a1a1f';
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 const SIZES = { s: [8, 6], m: [11, 8], l: [14, 10] }; // 房間幾格：跟著房子的大小
-const MAX = 80, FISHES = 3; // 最多擺幾樣、一個魚缸最多幾條
+const MAX = 80; // 最多擺幾樣
 const WALL = 3; // 牆的高度，幾格
 
 /* ---------- 地板和壁紙：cost 價錢, need 還要付的材料, pic(x, y) 每個像素的顏色 ---------- */
@@ -94,7 +94,10 @@ const ITEMS = {
   plant: { tab: 'light', name: L('大盆栽'), cost: 80, need: { wood: 6, sand: 4 }, w: 1, d: 1, img: () => box(26, 36, () => { foliage([[12, 13, 10, 9], [7, 17, 6, 6], [18, 17, 6, 6]], GREEN, 90); R(12, 20, 2, 6, BARK[1]); R(6, 25, 14, 3, '#dd8a64'); R(7, 28, 12, 7, '#bd6248'); R(7, 28, 3, 7, '#dd8a64'); R(8, 34, 10, 1, '#8a4030'); }) },
   vase: { tab: 'light', name: L('花瓶'), cost: 60, need: { sand: 5 }, w: 1, d: 1, layer: 'small', img: () => box(13, 17, () => { for (const [x, y, c] of [[3, 3, '#ff7d9c'], [8, 2, '#ffe04f'], [6, 6, '#ffffff']]) { line(6, 11, x + 1, y + 2, GREEN[2]); blob(x + 1, y + 1, 1.6, 1.6, c); } ball(6, 12, 3.4, 3.4, ['#2c5590', '#3f78bd', '#78aee0', '#c4e0f2']); R(4, 9, 5, 1, '#78aee0'); }) },
   bear: { tab: 'light', name: L('小熊玩偶'), cost: 120, need: { wool: 3 }, w: 1, d: 1, layer: 'small', img: () => box(14, 16, () => { const p = ['#8a5a35', '#b57d48', '#d6a068', '#efc592']; ball(6.5, 11, 4, 3.6, p); ball(6.5, 5.5, 3.8, 3.4, p); ball(3, 2.6, 1.6, 1.6, p); ball(10, 2.6, 1.6, 1.6, p); R(5, 5, 1, 1, INK); R(8, 5, 1, 1, INK); R(6, 7, 2, 1, INK); R(5, 9, 4, 1, '#d8382f'); }) },
-  tank: { tab: 'light', name: L('魚缸'), cost: 350, need: { glass: 4, plank: 2, sand: 4 }, w: 2, d: 1, use: L('看魚'), light: 1.4, img: () => box(34, 34, () => { R(1, 1, 32, 2, '#4a5a6a'); R(1, 3, 32, 16, '#3f93c4'); R(1, 3, 32, 3, '#7cc4ea'); R(1, 16, 32, 3, '#e2c684'); for (const [x, h] of [[5, 8], [8, 5], [27, 9], [24, 5]]) for (let i = 0; i < h; i++) R(x + Math.round(Math.sin(i) * .8), 16 - i, 1, 1, GREEN[3]); R(17, 13, 5, 4, '#8d8791'); R(1, 19, 32, 2, '#4a5a6a'); R(1, 21, 32, 12, PLANK[1]); R(1, 21, 32, 1, PLANK[3]); R(4, 24, 12, 7, PLANK[2]); R(18, 24, 12, 7, PLANK[2]); }) },
+  // 魚缸：own 表示不在這裡賣，water 是圖裡可以游的範圍 [x, y, 寬, 高]
+  tankS: { tab: 'light', name: L('小型魚缸'), own: true, tank: true, water: [2, 4, 14, 11], w: 1, d: 1, layer: 'small', use: L('看魚'), light: 1.2, cold: true, img: () => box(18, 21, () => glassTank(16, 12, [[3, 5], [14, 4]])) },
+  tankM: { tab: 'light', name: L('中型魚缸'), own: true, tank: true, water: [2, 4, 30, 13], w: 2, d: 1, views: 1, use: L('看魚'), light: 1.8, cold: true, img: () => box(34, 24, () => glassTank(32, 14, [[4, 8], [7, 5], [28, 9], [25, 5]], [15])) },
+  tankL: { tab: 'light', name: L('大型魚缸'), own: true, tank: true, water: [2, 4, 78, 30], w: 5, d: 1, views: 1, use: L('看魚'), light: 3, cold: true, img: () => box(82, 44, () => glassTank(80, 31, [[4, 17], [8, 11], [12, 6], [75, 19], [71, 12], [40, 7], [44, 10]], [22, 56])) },
   /* 作物展示台：一格寬，上面放一顆作物。島上的展示台（craft.js）也用這三張圖 */
   romestand: { tab: 'light', name: L('羅馬柱展示台'), cost: 400, need: { stone: 24, sand: 8 }, w: 1, d: 1, on: 23, show: true, views: 1, use: L('看展示台'), img: () => box(22, 30, () => {
     R(1, 1, 20, 4, '#f6f2e8'); R(1, 1, 20, 1, '#ffffff'); R(1, 4, 20, 1, '#b8ae9c'); R(4, 5, 14, 3, '#e6dfd0'); for (const x of [4, 17]) { blob(x, 7, 2.6, 2.4, '#d8cfbd'); R(x - 1, 6, 2, 2, '#9c917e'); }
@@ -193,6 +196,12 @@ function royal(h, t, p) { // 王座展示台：t 框的顏色，p 椅墊的顏�
     R(8, 12, 24, top - 10, p[1]); R(8, 12, 24, 2, p[3]); R(8, 12, 2, top - 10, p[0]); for (let y = 18; y < top; y += 7) for (let x = 14 + (y % 2) * 4; x < 31; x += 8) R(x, y, 2, 2, t[3]);
     R(2, top, 36, 6, p[2]); R(2, top, 36, 1, p[3]); R(2, top + 6, 36, 11, t[1]); R(2, top + 6, 36, 1, t[3]); R(2, top + 15, 36, 2, t[0]); R(14, top + 8, 12, 6, t[0]); R(15, top + 9, 10, 4, t[2]); for (const x of [1, 35]) { R(x, top - 7, 4, 24, t[1]); R(x, top - 7, 4, 2, t[3]); R(x + 3, top - 5, 1, 22, t[0]); } });
 }
+function glassTank(w, h, weeds, rocks = []) { // 魚缸：上蓋、水、沙和水草、木頭底座
+  R(1, 1, w, 2, '#4a5a6a'); R(1, 1, w, 1, '#8590a6'); R(1, 3, w, h, '#3f93c4'); R(1, 3, w, Math.max(2, h >> 2), '#5fb0dc'); R(1, 3, w, 1, '#a8def4'); R(1, h, w, 3, '#e2c684'); R(1, h, w, 1, '#f6e2ac');
+  for (const x of rocks) { blob(x + 3, h - 1, 4, 2.6, '#8d8791'); R(x + 1, h - 3, 3, 1, '#b8b2bc'); }
+  for (const [x, n] of weeds) for (let i = 0; i < n; i++) R(x + Math.round(Math.sin(i) * .8), h - 1 - i, 1, 1, GREEN[i % 3 ? 3 : 2]);
+  for (let i = 0; i < Math.min(5, h - 6); i++) R(3 + i, 9 - i, 1, 1, '#cfeefc'); R(1, h + 3, w, 1, '#4a5a6a'); R(1, h + 4, w, 4, PLANK[1]); R(1, h + 4, w, 1, PLANK[3]); R(1, h + 7, w, 1, PLANK[0]);
+}
 function bed(w, p) { // 床：枕頭在上面。棉被是另外一張，躺下的時候蓋在身上
   return box(w, 44, () => { R(1, 1, w - 2, 12, PLANK[1]); R(1, 1, w - 2, 2, PLANK[3]); R(1, 11, w - 2, 28, '#fff8ec'); for (let x = 3; x + 11 < w; x += 15) { R(x, 12, 12, 7, '#ffffff'); R(x, 18, 12, 1, '#d9ccb8'); } quilt(w, p, 20); R(1, 39, w - 2, 4, PLANK[1]); R(1, 39, w - 2, 1, PLANK[3]); });
 }
@@ -258,7 +267,7 @@ function clean(d) { // 只留下真的有的東西（存檔和別人傳來的資
   (Array.isArray(d.items) ? d.items : []).slice(0, MAX).forEach(q => {
     if (!q || typeof q !== 'object' || !Number.isInteger(q.x) || !Number.isInteger(q.y) || typeof q.k !== 'string') return; let o = null;
     if (q.k === 'crop') { if (typeof q.m === 'string') { if (GARDEN.parse(q.m) && q.g >= .1 && q.g <= 5) o = { k: 'crop', m: GARDEN.fix(q.m), g: q.g, ...(typeof q.b === 'string' && q.b ? { b: q.b.slice(0, 10) } : {}) }; } else if (typeof q.i === 'string' && (own(GARDEN.CROPS, q.i) || own(GARDEN.TREES, q.i))) o = { k: 'crop', i: q.i }; }
-    else if (own(ITEMS, q.k) && !ITEMS[q.k].hall) { o = { k: q.k }; if (q.k === 'tank') o.f = (Array.isArray(q.f) ? q.f : []).filter(k => typeof k === 'string' && own(LIFE.CATCH, k)).slice(0, FISHES); }
+    else if (own(ITEMS, q.k) && !ITEMS[q.k].hall) { o = { k: q.k }; if (ITEMS[q.k].tank) Object.assign(o, { f: LIFE.cleanTank(q.k, q.f) }, LIFE.cleanFood(q.food)); }
     if (o) out.items.push(Object.assign(o, { x: q.x, y: q.y, r: q.k !== 'crop' && Number.isInteger(q.r) && q.r > 0 ? q.r % views(ITEMS[q.k]) : 0 }));
   });
   return out;
@@ -313,5 +322,5 @@ function back(room, floor, paper) {
     R(mid - half + 2, t + h - 4, half * 2 - 4, 10, '#94402f'); R(mid - half + 3, t + h - 3, half * 2 - 6, 8, '#dd7d5a'); R(mid - half + 6, t + h - 1, half * 2 - 12, 4, '#f3a781');
   });
 }
-return { PLACES, SIZES, FLOORS, PAPERS, ITEMS, TABS, HALL, museum, aquarium, MAX, FISHES, dims, basic, clean, def, layer, views, pic, cover, icon, swatch, covers, holder, fits, place, split, solid, path, back };
+return { PLACES, SIZES, FLOORS, PAPERS, ITEMS, TABS, HALL, museum, aquarium, MAX, dims, basic, clean, def, layer, views, pic, cover, icon, swatch, covers, holder, fits, place, split, solid, path, back };
 })();

@@ -139,6 +139,20 @@ input[type=text], input[type=password], input[type=number] { width: 100%; min-he
 .chat p { margin: 2px 0; overflow-wrap: anywhere; }
 .say { display: flex; gap: 8px; margin-top: 10px; }
 .say input { flex: 1; min-width: 0; }
+.fishcard { min-height: 76px; padding: 8px 12px; background: var(--paper); border: 3px solid var(--edge); box-shadow: inset 0 0 0 3px #d98b3e; }
+.fishcard b { display: block; } .fishcard small { display: block; margin-top: 2px; line-height: 1.35; }
+/* 魚缸放大時像走進水族館：視窗變成整個畫面 */
+#sheet[data-tank] { width: 100%; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; outline: 0; background: #0a1322; overflow: hidden; }
+#sheet[data-tank] .sheet-head { position: absolute; top: calc(12px + env(safe-area-inset-top)); left: 14px; right: 14px; padding: 0; background: none; border: 0; }
+#sheet[data-tank] h1 { display: flex; align-items: center; min-height: 48px; padding: 4px 14px; border: 3px solid var(--edge); background: var(--paper); box-shadow: inset 0 0 0 3px #d98b3e; font-size: 17px; }
+#sheet[data-tank] #sheetClose { background: #4f7f8c; color: #fff; box-shadow: inset 0 3px 0 #86b2ba, inset 0 -3px 0 #30545f; }
+.tankview { position: absolute; inset: 0; width: 100%; height: 100%; cursor: pointer; touch-action: manipulation; }
+.tankpanel { position: absolute; left: 50%; bottom: calc(12px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(520px, calc(100% - 24px)); display: grid; gap: 10px; }
+.tankpanel .two { margin: 0; } .tankpanel .two:empty { display: none; }
+@media (max-height: 499px) { .tankpanel { left: auto; right: calc(12px + env(safe-area-inset-right)); transform: none; width: 270px; } }
+#sheet[data-tank=enter] .tankview { animation: tankin .9s ease-out; } #sheet[data-tank=enter] .tankpanel, #sheet[data-tank=enter] .sheet-head { animation: tankbar .5s .5s ease-out backwards; }
+@keyframes tankin { from { opacity: 0; transform: scale(.55); } 40% { opacity: 1; } } @keyframes tankbar { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { #sheet[data-tank] * { animation: none !important; } }
 .two { display: flex; gap: 10px; margin-bottom: 10px; } .two button { flex: 1; margin: 0; }
 .quick { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 @media (max-width: 480px) {

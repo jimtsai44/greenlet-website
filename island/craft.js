@@ -57,12 +57,16 @@ const RECIPES = {
     lantern:  { name: L('玻璃燈'), cost: { glass: 1, ingot: 1 }, light: 2.8 },
     well:     { name: L('水井'), cost: { stone: 24, plank: 3 }, w: 2 },
     chime:    { name: L('金屬風鈴架'), cost: { ingot: 2, plank: 1, icecrystal: 2 } },
-    romestand: { name: L('羅馬柱展示台'), cost: { stone: 30, sand: 10 }, stand: true, note: L('可以放 1 顆作物，走近會顯示名字和是誰種的') },
-    totemstand: { name: L('圖騰柱展示台'), cost: { wood: 40, plank: 3 }, stand: true, note: L('可以放 1 顆作物，走近會顯示名字和是誰種的') },
-    eaststand: { name: L('東洋風展示台'), cost: { plank: 7, wool: 2 }, stand: true, note: L('可以放 1 顆作物，走近會顯示名字和是誰種的') },
+    romestand: { name: L('羅馬柱展示台'), cost: { stone: 30, sand: 10 }, stand: true, note: L('可以放 1 顆作物或小型魚缸，走近會顯示名字和是誰種的') },
+    totemstand: { name: L('圖騰柱展示台'), cost: { wood: 40, plank: 3 }, stand: true, note: L('可以放 1 顆作物或小型魚缸，走近會顯示名字和是誰種的') },
+    eaststand: { name: L('東洋風展示台'), cost: { plank: 7, wool: 2 }, stand: true, note: L('可以放 1 顆作物或小型魚缸，走近會顯示名字和是誰種的') },
     statue:   { name: L('石像'), cost: { stone: 40, ingot: 1 } },
   } },
   garden: { label: L('庭園擺設'), items: { // open：可以走過去的格子；seats：可以坐的格子；n：做一次有幾塊。白色的要冰晶，有鐵的要藍寶石
+    // 魚缸：可以擺在島上，也可以擺在家裡。at 是在哪裡買，中型和大型還沒有開始賣（later）
+    tankS:    { name: ROOM.ITEMS.tankS.name, tank: true, at: 'sea', shop: 30000, max: 3, cost: { glass: 20, ingot: 10, icecrystal: 10, sapphire: 3 }, odd: ['bolt', 'fire', 'fire'], note: L('可以養小型魚，還有小龍蝦、蝦子和梭子蟹，最多 6 隻') },
+    tankM:    { name: ROOM.ITEMS.tankM.name, tank: true, at: 'sea', later: true, shop: 100000, max: 2, w: 2, cost: { glass: 60, ingot: 30, icecrystal: 30, sapphire: 8 }, odd: ['bolt', 'bolt', 'fire', 'fire', 'fire', 'fire', 'holy'], note: L('可以養石斑魚和黃金鯉以下的魚，最多 12 隻') },
+    tankL:    { name: ROOM.ITEMS.tankL.name, tank: true, at: 'sea', later: true, shop: 500000, max: 1, w: 5, cost: { glass: 150, ingot: 80, icecrystal: 60, sapphire: 15 }, odd: [...Array(4).fill('bolt'), ...Array(8).fill('fire'), 'holy', 'holy', 'rainbow'], note: L('什麼魚都能養，最多 20 隻，20 公斤以上的大型魚最多 5 隻') },
     rail:     { name: L('白石欄杆'), cost: { stone: 24, sand: 8, icecrystal: 1 }, n: 4, note: L('一格一格排在一起，會連成一整排') },
     mstone:   { name: L('白石牆面'), cost: { stone: 12, sand: 4, icecrystal: 1 }, n: 4, note: L('一格一格排在一起，會連成一整面牆') },
     pillar:   { name: L('白石柱'), cost: { stone: 16, sand: 6, icecrystal: 1 }, note: L('放在鐵門或欄杆的兩邊') },
@@ -95,7 +99,7 @@ const SHELVES = {
   fence: [L('圍牆和小路'), ['path', 'fence', 'wall', 'rail', 'mstone', 'pillar', 'irongate', 'rosearch']],
   green: [L('花草'), ['rosebed', 'tulipbed', 'lavenderbed', 'parterre', 'planter', 'urn', 'yew', 'topiary']],
   rest:  [L('桌椅和燈'), ['chair', 'bench', 'gazebo', 'campfire', 'lantern', 'twinlamp']],
-  view:  [L('造景'), ['stall', 'sign', 'well', 'fountain', 'statue', 'chime', 'sandcastle', 'romestand', 'totemstand', 'eaststand']],
+  view:  [L('造景'), ['stall', 'sign', 'well', 'fountain', 'statue', 'chime', 'sandcastle', 'romestand', 'totemstand', 'eaststand', 'tankS', 'tankM', 'tankL']],
   old:   [L('以前的建材'), Object.keys(RECIPES.block.items)],
 };
 /* ---------- 在營火旁邊調配的肥料和生長劑：一份用在一整塊田。效果在 garden.js 的 FACTORS、FAST、TONIC ---------- */
@@ -134,7 +138,7 @@ const flowerbed = (seed, flower) => sprite(32, 24, () => { // 花圃：石頭圍
 }, INK);
 const PICS = {
   ...MANOR.PICS,
-  ...Object.fromEntries(['romestand', 'totemstand', 'eaststand'].map(k => [k, ROOM.pic({ k, r: 0 })])),
+  ...Object.fromEntries(['romestand', 'totemstand', 'eaststand', 'tankS', 'tankM', 'tankL'].map(k => [k, ROOM.pic({ k, r: 0 })])),
   wall: sprite(16, 24, () => { // 左右不描邊，排在一起才會連起來
     R(0, 1, 16, 23, ROCK[0]); R(0, 0, 16, 1, INK); R(0, 23, 16, 1, INK); R(0, 1, 16, 5, ROCK[2]); R(0, 1, 16, 2, ROCK[3]); R(7, 1, 1, 5, ROCK[1]); R(15, 1, 1, 5, ROCK[1]);
     for (const [y, xs] of [[7, [[0, 7], [8, 7]]], [12, [[0, 3], [4, 7], [12, 4]]], [17, [[0, 7], [8, 7]]]]) for (const [x, w] of xs) { R(x, y, w, 4, ROCK[2]); R(x, y, w, 1, ROCK[3]); R(x, y + 3, w, 1, ROCK[1]); }

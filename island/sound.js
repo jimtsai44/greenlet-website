@@ -139,6 +139,7 @@ const LIST = {
   sit: () => { tone(240, .1, { to: 170, vol: .16 }); tone(190, .12, { to: 150, vol: .14, at: .08 }); },
   cast: () => { hiss(.28, { freq: 900, to: 3600, vol: .22 }); hiss(.18, { freq: 1500, to: 600, vol: .3, at: .35 }); tone(500, .12, { to: 900, type: 'sine', vol: .14, at: .37 }); },
   tug: () => { hiss(.25, { freq: 1800, to: 900, vol: .09 }); tone(300, .08, { to: 220, type: 'sine', vol: .05 }); },
+  munch: () => { hiss(.05, { freq: 1700, q: 2, vol: .16 }); tone(330 + Math.random() * 120, .05, { to: 210, type: 'sine', vol: .1 }); },
   bite: () => { hiss(.2, { freq: 1200, to: 500, vol: .4 }); notes([880, 1175], .09, { type: 'square', dur: .1, vol: .11 }); },
   reel: () => { for (let i = 0; i < 6; i++) hiss(.03, { freq: 3000, q: 5, vol: .3, at: i * .045 }); hiss(.25, { freq: 700, to: 2000, vol: .35, at: .25 }); notes([659, 784, 1047], .08, { dur: .2 }); },
   fail: () => notes([330, 247], .13, { dur: .2, vol: .18 }),
@@ -160,7 +161,7 @@ const LIST = {
   bat: () => { for (let i = 0; i < 5; i++) tone(5200 + Math.random() * 900, .04, { to: 3900, type: 'sine', vol: .035, at: i * .09 }); },
   kraken: () => { tone(82, 1.6, { to: 46, type: 'sawtooth', vol: .16 }); tone(61, 1.9, { to: 38, vol: .3, at: .25 }); hiss(1.6, { freq: 500, to: 120, q: .6, type: 'lowpass', vol: .4, at: .1 }); },
 };
-const GAP = { click: 30, step: 120, stepSand: 120, stepWood: 120 }; // 同一種聲音最短間隔（毫秒）
+const GAP = { click: 30, munch: 70, step: 120, stepSand: 120, stepWood: 120 }; // 同一種聲音最短間隔（毫秒）
 const ready = k => vol[k] > 0 && ctx && ctx.state === 'running' && !document.hidden;
 function play(name, loud = 1, on = 'sfx') {
   if (!ready(on) || !LIST[name]) return false;
