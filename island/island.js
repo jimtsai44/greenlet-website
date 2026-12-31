@@ -1,7 +1,7 @@
 (() => {
 'use strict';
 /* 剛更新的幾分鐘，瀏覽器可能拿到舊網頁配新程式，遊戲會停在一片藍色。版本不一樣就重新拿一次最新的。每次更新要和 index.html 的 ?v= 一起改 */
-const BUILD = '70';
+const BUILD = '71';
 if ((/[?&]v=(\d+)/.exec((document.currentScript || {}).src || '') || [])[1] !== BUILD || typeof L === 'undefined' || typeof ROOM === 'undefined') {
   let again = false; try { again = sessionStorage.getItem('island-fresh') !== BUILD; sessionStorage.setItem('island-fresh', BUILD); } catch (e) { again = false; }
   if (again) { location.replace(`${location.pathname}?fresh=${Date.now()}`); return; }
@@ -1452,8 +1452,8 @@ function keepLimits() { // 舊存檔可能有好幾組灑水器：留一組，�
 }
 
 /* ---------- 請離線的家人幫忙採集 ---------- */
-const HIRE = { wood: 15, stone: 15, sand: 15, metal: 6, egg: 10, milk: 6, wool: 8 }, SHIFTS = { 60: 100, 180: 300 }; let shift = 60; // HIRE：每 10 分鐘拿到幾個；SHIFTS：[幾分鐘]: 工錢；shift 現在選的時間
-const wages = (res, mins) => ({ n: HIRE[res], x: mins / 10 }); // 資料庫一次最多記 60 個，所以分成 n 個乘 x 次
+const HIRE = { wood: 45, stone: 45, sand: 45, metal: 20, egg: 12, milk: 7, wool: 10 }, SHIFTS = { 60: 300, 180: 900 }; let shift = 60; // HIRE：每 1 小時拿到幾個；SHIFTS：[幾分鐘]: 工錢；shift 現在選的時間
+const wages = (res, mins) => ({ n: HIRE[res], x: mins / 60 }); // 資料庫一次最多記 60 個，所以分成 n 個乘 x 次
 let settling = false;
 async function checkJobs() { // 自己委託的時間到了，就去收材料
   if (NET.state !== 'on' || settling) return; settling = true;
@@ -1943,7 +1943,7 @@ function openLight() {
   open(L('燈塔'), p(F.ready), button(L('點亮燈塔'), () => { S.light = true; S.potted = true; giveGift(LAMP_GIFT); save(); SFX.play('sparkle'); finale(0, openTower, LAMP_GIFT); }, { className: 'wide' }));
 }
 /* 燈塔商店：聽完第一部的人才能買。神話以上的種子常常有貨，還有配種盆栽和高級肥料 */
-const TOWER_SEEDS = { 4: { odds: .9, lo: 1, hi: 3 }, 5: { odds: .75, lo: 1, hi: 2 }, 6: { odds: .45, lo: 1, hi: 1 }, 7: { odds: .25, lo: 1, hi: 1 } };
+const TOWER_SEEDS = { 4: { odds: .9, lo: 1, hi: 3 }, 5: { odds: 1, lo: 1, hi: 2 }, 6: { odds: .9, lo: 1, hi: 1 }, 7: { odds: .5, lo: 1, hi: 1 } };
 function openTower() {
   if (!S.light) return openLight(); const item = (k, cost, r, sub, box, max) => { const left = stockOf('l_' + k, r); return { key: 'l_' + k, pic: k, name: nameOf(k), sub, cost, left: max ? Math.min(left, Math.max(0, max - owns(k))) : left, own: box === S.bag ? S.bag[k] : max ? owns(k) : S.goods[k], add: n => { box[k] = (box[k] || 0) + n; } }; };
   const buy = [item('twinpot', GOODS.twinpot.shop, { odds: 1, lo: 1, hi: 2 }, GOODS.twinpot.note, S.goods, GOODS.twinpot.max), ...Object.entries(BREW).filter(([, d]) => d.shop).map(([k, d]) => item(k, d.shop, { odds: .85, lo: 1, hi: 3 }, d.note, S.goods)),
