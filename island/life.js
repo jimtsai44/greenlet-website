@@ -64,13 +64,13 @@ const FISH = {
 // 售價：上面的 price 是原價，龍蝦（70）以上賣 5 倍，帝王蟹（260）以上賣 10 倍。base 留著原價，稀有魚的機率、每日收購和成就獎金都照原價算，不會跟著變
 Object.values(FISH).forEach(d => { d.base = d.price; d.price *= d.base >= 260 ? 10 : d.base >= 70 ? 5 : 1; });
 /* ---------- 魚缸：max 幾隻, big 大型魚最多幾隻, sea 和 fresh 是能養到原價多少的魚（不分淡水和海水）。圖在 room.js，材料在 craft.js ----------
-   缸裡的一隻是 { k 種類, w 重量, e [哪一天, 吃了幾公斤, { 作物的特性: 吃了幾公斤 }] } */
+   缸裡的一隻是 { k 種類, w 重量, e [哪一天, 吃了幾公斤, { 作物的特性: 吃了幾公斤 }] }，養出來的還有 z、n、x、r，寫在 fry.js */
 const TANKS = { tankS: { max: 6, big: 0, sea: 30, fresh: 24 }, tankM: { max: 12, big: 0, sea: 55, fresh: 80 }, tankL: { max: 20, big: 5, sea: 1e9, fresh: 1e9 } };
 const sort = k => FISH[k] ? k : k.split('_')[0], bigFish = k => FISH[sort(k)].kg >= 20; // 20 公斤以上算大型魚
 const canKeep = (t, k) => { const d = FISH[sort(k)]; return d.base <= (d.at.fresh ? TANKS[t].fresh : TANKS[t].sea); };
 const sizeOf = k => bigFish(k) ? 'big' : canKeep('tankS', k) ? 'small' : 'mid', weighAny = k => GRAND[k] ? weigh(k) : +(FISH[k].kg * (.75 + Math.random() * .5)).toPrecision(3); // 放進魚缸時，普通的魚也量一次重量
 const noRoom = (t, f, k) => f.length >= TANKS[t].max ? 'full' : bigFish(k) && f.filter(q => bigFish(q.k)).length >= TANKS[t].big ? 'big' : '';
-const cleanTank = (t, d) => (Array.isArray(d) ? d : []).reduce((f, q) => { if (q && typeof q === 'object' && typeof q.k === 'string' && Object.prototype.hasOwnProperty.call(CATCH, q.k) && canKeep(t, q.k) && !noRoom(t, f, q.k)) f.push({ k: q.k, ...(typeof q.w === 'number' && q.w > 0 && q.w < 1e4 ? { w: q.w } : {}), ...(Array.isArray(q.e) && Number.isInteger(q.e[0]) && typeof q.e[1] === 'number' && q.e[1] > 0 && q.e[1] <= 8 ? { e: [q.e[0], q.e[1], ...(q.e[2] && typeof q.e[2] === 'object' ? [Object.fromEntries(Object.entries(q.e[2]).filter(([t, n]) => Object.prototype.hasOwnProperty.call(GARDEN.TRAITS, t) && typeof n === 'number' && n > 0 && n <= 8).slice(0, 20))] : [])] } : {}) }); return f; }, []);
+const cleanTank = (t, d) => (Array.isArray(d) ? d : []).reduce((f, q) => { if (q && typeof q === 'object' && typeof q.k === 'string' && Object.prototype.hasOwnProperty.call(CATCH, q.k) && canKeep(t, q.k) && !noRoom(t, f, q.k)) f.push({ k: q.k, ...(typeof q.w === 'number' && q.w > 0 && q.w < 1e4 ? { w: q.w } : {}), ...(Array.isArray(q.e) && Number.isInteger(q.e[0]) && typeof q.e[1] === 'number' && q.e[1] > 0 && q.e[1] <= 8 ? { e: [q.e[0], q.e[1], ...(q.e[2] && typeof q.e[2] === 'object' ? [Object.fromEntries(Object.entries(q.e[2]).filter(([t, n]) => Object.prototype.hasOwnProperty.call(GARDEN.TRAITS, t) && typeof n === 'number' && n > 0 && n <= 8).slice(0, 40))] : [])] } : {}), ...FRY.clean(q) }); return f; }, []);
 const cleanFood = d => { const known = c => typeof c === 'string' && (c.startsWith('m:') ? !!GARDEN.parse(c.slice(2)) : Object.prototype.hasOwnProperty.call(GARDEN.CROPS, c) || Object.prototype.hasOwnProperty.call(GARDEN.TREES, c)), food = (Array.isArray(d) ? d : []).filter(o => o && known(o.c) && o.g > 0 && o.g < 100 && o.t > 0 && o.t < 1e15).slice(-40).map(o => ({ c: o.c, g: +(+o.g).toFixed(4), t: +o.t })); return food.length ? { food } : {}; }; // 魚缸裡沒吃完的作物
 const LURE = 2.5; // 吃了容易釣到稀有魚的食物時，原價 40 島幣以上的魚機率變幾倍
 const RARE = 75; // 原價幾島幣以上算稀有魚，超級釣竿會讓這些魚的機率變 3 倍
@@ -249,16 +249,16 @@ function dressed(k, g, same) { // same：巨大的也不放大
   for (let i = 0; i < d.data.length; i += 4) { const p = d.data, l = p[i] * .3 + p[i + 1] * .59 + p[i + 2] * .11; if (p[i + 3] && !(p[i] === 42 && p[i + 1] === 26 && p[i + 2] === 31)) (hue && !(alt && l < half) ? rgb[l < 80 ? 0 : l < 125 ? 1 : l < 190 ? 2 : 3] : tint(i)).forEach((v, j) => { p[i + j] = v; }); } // 異色又是黃金或聖光：暗的地方留異色
   c.putImageData(d, 0, 0); return cv;
 }
-const minis = {}, mini = (k, wide = Math.round((PICS[k].width - 2) / 1.5)) => { // 島上用的小圖：把魚縮小，再描一次邊。wide 是要多寬（不含描邊）
-  const id = k + wide; if (minis[id]) return minis[id]; const im = PICS[k], W = im.width - 2, H = im.height - 2, f = Math.max(1, W / wide), w = Math.max(3, Math.round(W / f)), h = Math.max(3, Math.round(H / f)), d = im.getContext('2d').getImageData(1, 1, W, H).data;
+const minis = {}, mini = (k, wide, im = PICS[k], edge = INK) => { // 島上用的小圖：把魚縮小，再描一次邊。wide 是要多寬（不含描邊），edge 是邊的顏色
+  wide = wide || Math.round((im.width - 2) / 1.5); const id = k + wide; if (minis[id]) return minis[id]; const W = im.width - 2, H = im.height - 2, f = Math.max(1, W / wide), w = Math.max(3, Math.round(W / f)), h = Math.max(3, Math.round(H / f)), d = im.getContext('2d').getImageData(1, 1, W, H).data;
   return minis[id] = sprite(w + 2, h + 2, () => { for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const sum = [0, 0, 0]; let n = 0, all = 0, ink = 0; for (let j = Math.floor(y * H / h); j < Math.max(Math.floor(y * H / h) + 1, (y + 1) * H / h); j++) for (let i = Math.floor(x * W / w); i < Math.max(Math.floor(x * W / w) + 1, (x + 1) * W / w); i++) { all++; const q = (j * W + i) * 4; if (!d[q + 3]) continue; if (d[q] === 42 && d[q + 1] === 26 && d[q + 2] === 31) { ink++; continue; } n++; for (const c of [0, 1, 2]) sum[c] += d[q + c]; }
     if (ink && n + ink === all && ink >= all * .45) R(x + 1, y + 1, 1, 1, INK); else if (n >= all * .4) R(x + 1, y + 1, 1, 1, 'rgb(' + sum.map(v => Math.round(v / n)) + ')'); }
-  }, INK);
+  }, edge);
 };
 const plainBig = {}, fine = k => FINE.large(GRAND[k] && /big/.test(GRAND[k].grade) ? plainBig[k] = plainBig[k] || dressed(GRAND[k].of, GRAND[k].grade, true) : PICS[k]); // 魚缸放大看用的。巨大的魚照重量放大，圖不用先放大
 const heavy = q => { const kg = FISH[sort(q.k)].kg; return Math.max(.7, Math.min(1.7, Math.sqrt((q.w || kg) / kg))); }; // 比同一種魚的一般重量大多少倍：越重的畫得越大
 const span = q => 37 * Math.pow(FISH[sort(q.k)].kg / .1, .118) * heavy(q); // 放大看時畫多寬。不同魚種也照重量分大小，但差距縮小，小蝦才看得見
 Object.keys(GRAND).forEach(k => { let im; Object.defineProperty(PICS, k, { get: () => im = im || dressed(GRAND[k].of, GRAND[k].grade) }); });
-return { fine, mini, heavy, span, sizeOf, weighAny, TANKS, sort, bigFish, canKeep, noRoom, cleanTank, cleanFood, weigh, word, words, RARE, GRADE, MIXES, grade, GRAND, CATCH, GONE, LAY, FARMED, FISH, ZONES, catchFish, BOOST, MEALS, SNACKS, DISHES, EATS, ALL, TRADE, WORK, JOBS, PICS, ACTS };
+return { altered: (d, k) => altered(d, WORDS[k][4]), fine, mini, heavy, span, sizeOf, weighAny, TANKS, sort, bigFish, canKeep, noRoom, cleanTank, cleanFood, weigh, word, words, RARE, GRADE, MIXES, grade, GRAND, CATCH, GONE, LAY, FARMED, FISH, ZONES, catchFish, BOOST, MEALS, SNACKS, DISHES, EATS, ALL, TRADE, WORK, JOBS, PICS, ACTS };
 })();

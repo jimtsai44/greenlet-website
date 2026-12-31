@@ -255,7 +255,8 @@ const COMBOS = {
   myth:    { name: L('創世'), need: ['ice', 'fire', 'holy', 'bolt'], x: 2, pal: ['#fff6c0', '#ff9ad8'] },
 };
 const combos = new Map(), ORDER = Object.keys(COMBOS).sort((a, b) => COMBOS[b].need.length - COMBOS[a].need.length || COMBOS[b].x - COMBOS[a].x);
-const combo = id => { if (!combos.has(id)) { const list = traits(id); combos.set(id, list.length > 1 && ORDER.find(q => COMBOS[q].need.every(t => list.includes(t))) || ''); } return combos.get(id); }; // 是哪一種組合，沒有就空白
+const comboOf = list => list.length > 1 && ORDER.find(q => COMBOS[q].need.every(t => list.includes(t))) || '';
+const combo = id => { if (!combos.has(id)) { const list = traits(id); combos.set(id, comboOf(list)); } return combos.get(id); }; // 是哪一種組合，沒有就空白
 const sample = q => { const has2 = t => COMBOS[q].need.includes(t), pick = o => Object.keys(o).find(has2) || ''; return join({ k: 'pumpkin', s: pick(SIZE), c: pick(COLOR), f: pick(SHAPE), m: pick(METAL), g: Object.keys(MAGIC).filter(has2) }); }; // 圖鑑用的樣子
 const name = id => { const q = combo(id), rest = q ? traits(id).filter(t => !COMBOS[q].need.includes(t)) : traits(id), all = [...(q ? [COMBOS[q].name] : []), ...rest.map(t => TRAITS[t].name), ALL[parse(id).k].name]; return EN ? all.map((s, i) => i ? s.toLowerCase() : s).join(' ') : all.join(''); };
 const times = id => 2 ** Math.max(0, traits(id).length - 1); // 突變越多越值錢：第 2 種開始，每多一種就翻一倍
@@ -331,5 +332,5 @@ const pic = id => keep('p' + id, () => { const { k, s, c, f, m, g } = parse(id);
 const icon = id => keep('i' + id, () => { const { k, c, f, m, g } = parse(id); return crown(magic(tint(shaped(k, f), c, m), g), id).toDataURL(); });
 const plant = (id, stage) => keep('c' + id + stage, () => { const { k, s, c, m, g } = parse(id); return magic(zoom(tint(ART.crop(k, Math.min(3, stage)), c, m), stage < 2 ? 1 : s === 'mini' ? .75 : s ? 1.25 : 1), stage < 4 ? g : []); });
 const fruit = id => keep('f' + id, () => { const im = pic(id), { s } = parse(id); return zoom(im, Math.min(1, ({ mini: 10, giant: 21, titan: 25 }[s] || 16) / Math.max(im.width, im.height))); }); // 掛在樹上或植株上的突變果實
-return { STD, fruit, LONG, extra, FEW, CROSS, HIVE, TWIN, mix, COMBOS, combo, sample, RARITY, RESTOCK, CROPS, TREES, block, stock, DROP, INHERIT, FACTORS, RATE, TONIC, ELDER, LUCKY, FAST, SWIFT, NEAR, SIZE, COLOR, SHAPE, METAL, MAGIC, TRAITS, TYPES, LIST, has, parse, fix, traits, types, typeOf, only, add, nature, roll, weigh, name, value, times, kilos, pic, icon, plant, PAL };
+return { STD, fruit, LONG, extra, FEW, CROSS, HIVE, TWIN, mix, COMBOS, combo, comboOf, sample, RARITY, RESTOCK, CROPS, TREES, block, stock, DROP, INHERIT, FACTORS, RATE, TONIC, ELDER, LUCKY, FAST, SWIFT, NEAR, SIZE, COLOR, SHAPE, METAL, MAGIC, TRAITS, TYPES, LIST, has, parse, fix, traits, types, typeOf, only, add, nature, roll, weigh, name, value, times, kilos, pic, icon, plant, PAL };
 })();
