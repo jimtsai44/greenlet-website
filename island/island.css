@@ -139,6 +139,7 @@ input[type=text], input[type=password], input[type=number] { width: 100%; min-he
 .chat p { margin: 2px 0; overflow-wrap: anywhere; }
 .say { display: flex; gap: 8px; margin-top: 10px; }
 .say input { flex: 1; min-width: 0; }
+.two { display: flex; gap: 10px; margin-bottom: 10px; } .two button { flex: 1; margin: 0; }
 .quick { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 @media (max-width: 480px) {
   .hud { gap: 6px; padding-left: 10px; padding-right: 10px; }

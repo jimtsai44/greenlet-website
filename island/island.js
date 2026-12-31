@@ -1,7 +1,7 @@
 (() => {
 'use strict';
 /* 剛更新的幾分鐘，瀏覽器可能拿到舊網頁配新程式，遊戲會停在一片藍色。版本不一樣就重新拿一次最新的。每次更新要和 index.html 的 ?v= 一起改 */
-const BUILD = '74';
+const BUILD = '75';
 if ((/[?&]v=(\d+)/.exec((document.currentScript || {}).src || '') || [])[1] !== BUILD || typeof L === 'undefined' || typeof ROOM === 'undefined') {
   let again = false; try { again = sessionStorage.getItem('island-fresh') !== BUILD; sessionStorage.setItem('island-fresh', BUILD); } catch (e) { again = false; }
   if (again) { location.replace(`${location.pathname}?fresh=${Date.now()}`); return; }
@@ -706,25 +706,25 @@ setInterval(() => tickNature(), 5000);
 const single = p => ({ plots: [p], wet: p.wet || 0, tree: p }); // 一棵果樹，當成只有一格的田來施肥
 function openPlant(p, f, x, y) { // 還在長的作物或果樹：看時間、環境，也可以加肥料。f 是那塊田，x、y 是作物的中間
   const q = textContent => el('p', { textContent }), odd = oddOnes(p), list = factors(p, x, y, f.wet, Date.now(), fires()).map(k => MUT.FACTORS[k]), mine = Object.keys(BREW).filter(k => S.goods[k]);
-  open(plantName(p), el('img', { src: odd.length ? MUT.icon(odd[0]) : icons[p.k], alt: '', className: 'big' }), q(L`還要 ${duration(timeLeft(p, f.wet))}。${wetText(f)}`), ...(multi(p) ? [q(L`這次會結 ${ITEMS[p.k].n} 顆${odd.length ? L`，其中有${odd.map(m => MUT.name(m)).join(L('、'))}` : ''}。每顆各自突變。${ITEMS[p.k].times ? L`還可以採收 ${picksLeft(p)} 次。` : ''}`)] : []),
+  open(plantName(p), ...bedMoves(f), el('img', { src: odd.length ? MUT.icon(odd[0]) : icons[p.k], alt: '', className: 'big' }), q(L`還要 ${duration(timeLeft(p, f.wet))}。${wetText(f)}`), ...(multi(p) ? [q(L`這次會結 ${ITEMS[p.k].n} 顆${odd.length ? L`，其中有${odd.map(m => MUT.name(m)).join(L('、'))}` : ''}。每顆各自突變。${ITEMS[p.k].times ? L`還可以採收 ${picksLeft(p)} 次。` : ''}`)] : []),
     el('h2', { textContent: L('現在的環境') }), q(L`${list.map(d => d.name).join(L('、')) || L('沒有特別的狀況')}${p.t ? L`，加了${BREW[p.t === 2 ? 'elder' : 'tonic'].name}` : ''}${boosted('mutate') ? L('，好運料理的效果中') : ''}。長大的過程中，環境會造成突變，而且可以疊加。`),
-    el('h2', { textContent: L('加肥料') }), ...(mine.length ? mine.map(k => row(k, `${nameOf(k)} × ${S.goods[k]}`, BREW[k].note, useBtn(nameOf(k), () => fertilize(k, f, () => openPlant(p, f, x, y))))) : [q(L('還沒有肥料。做一座營火，就能在旁邊調配肥料和生長劑。'))]), ...(f.tree ? [] : f.k === 'pot' ? potTools(f) : [...bedTools(f), el('h2', { textContent: L('換地方種') }), S.goods.pot ? button(L('挖進花盆，帶到別的地方'), () => digUp(p, f), { className: 'wide' }) : q(L('合成一個「培育花盆」，就能把這株挖起來，帶去沙漠、雪地或水邊。'))]), ...(f.tree ? [] : [el('h2', { textContent: L('不要這株了') }), button(L('清除這株作物'), e => clearPlant(p, f, e.currentTarget), { className: 'wide owned' })]));
+    el('h2', { textContent: L('加肥料') }), ...(mine.length ? mine.map(k => row(k, `${nameOf(k)} × ${S.goods[k]}`, BREW[k].note, useBtn(nameOf(k), () => fertilize(k, f, () => openPlant(p, f, x, y))))) : [q(L('還沒有肥料。做一座營火，就能在旁邊調配肥料和生長劑。'))]), ...(f.tree ? [] : f.k === 'pot' ? bedTools(f) : [...bedTools(f), el('h2', { textContent: L('換地方種') }), S.goods.pot ? button(L('挖進花盆，帶到別的地方'), () => digUp(p, f), { className: 'wide' }) : q(L('合成一個「培育花盆」，就能把這株挖起來，帶去沙漠、雪地或水邊。'))]), ...(f.tree ? [] : [el('h2', { textContent: L('不要這株了') }), button(L('清除這株作物'), e => clearPlant(p, f, e.currentTarget), { className: 'wide owned' })]));
 }
 function clearPlant(p, f, b) { // 只清掉這一株，旁邊的不動
   if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = L('種子不會還你，確定清除？'); return; }
   const i = f.plots.indexOf(p); if (i < 0 || !hasBed(f)) return close(); f.plots[i] = null; save(); close(); SFX.play('sow'); toast(L`${plantName(p)}清除了，這一格可以重新播種。`);
 }
-function potTools(f) { // 花盆的搬動和收起來
-  const p = f.plots[0], at = S.things.indexOf(f), land = MUT.FACTORS[landAt(f.x, f.y)];
-  return [el('h2', { textContent: L('這個花盆') }), el('p', { textContent: L`放在${land.name}，容易變成：${land.easy}。` }), button(L('搬到別的地方'), () => startBuild('item', at), { className: 'wide owned' }),
-    button(p ? L('帶在身上') : L('收起來'), () => { const i = S.things.indexOf(f); if (i < 0 || f.plots[0] !== p) return; tickNature(); S.things.splice(i, 1); if (p) carry(p, f.wet); else S.goods.pot = (S.goods.pot || 0) + 1; refreshLots(); save(); close(); toast(p ? L`${plantName(p)}帶在身上了。從背包點「擺放」，或點空的田地種下去。` : L('花盆收進背包了。')); }, { className: 'wide owned' })];
+function bedMoves(f) { // 花盆和配種盆栽：搬動和收起來，放在視窗最上面。種著作物的花盆是帶在身上，配種盆栽連作物一起收
+  if (!isPot(f)) return []; const p = f.k === 'pot' && f.plots[0], away = () => {
+    const i = S.things.indexOf(f); if (i < 0) return; if (f.k === 'twinpot') { if (stashThing(i)) close(); return; } if (f.plots[0] !== p) return;
+    tickNature(); S.things.splice(i, 1); if (p) carry(p, f.wet); else S.goods.pot = (S.goods.pot || 0) + 1; refreshLots(); save(); close(); toast(p ? L`${plantName(p)}帶在身上了。從背包點「擺放」，或點空的田地種下去。` : L('花盆收進背包了。'));
+  };
+  return [el('div', { className: 'two' }, button(L('搬到別的地方'), () => startBuild('item', S.things.indexOf(f)), { className: 'owned' }), button(p ? L('帶在身上') : L('收起來'), away, { className: 'owned' }))];
 }
-function twinTools(f) { // 配種盆栽：連同作物一起搬、一起收
-  const at = S.things.indexOf(f), land = MUT.FACTORS[landAt(f.x, f.y)];
-  return [el('h2', { textContent: L('這個配種盆栽') }), el('p', { textContent: L`放在${land.name}，容易變成：${land.easy}。種兩株一樣的突變作物，都成熟後採收其中一株，掉突變種子的機率是 3 倍。` }), button(L('搬到別的地方'), () => startBuild('item', at), { className: 'wide owned' }),
-    button(L('收起來'), () => { const i = S.things.indexOf(f); if (i >= 0 && stashThing(i)) close(); }, { className: 'wide owned' })];
+function bedTools(f) { // 盆栽放在哪裡、容易變成什麼
+  if (!isPot(f)) return []; const land = MUT.FACTORS[landAt(f.x, f.y)], twin = f.k === 'twinpot';
+  return [el('h2', { textContent: twin ? L('這個配種盆栽') : L('這個花盆') }), el('p', { textContent: twin ? L`放在${land.name}，容易變成：${land.easy}。種兩株一樣的突變作物，都成熟後採收其中一株，掉突變種子的機率是 3 倍。` : L`放在${land.name}，容易變成：${land.easy}。` })];
 }
-const bedTools = f => f.k === 'pot' ? potTools(f) : f.k === 'twinpot' ? twinTools(f) : []; // 花盆和配種盆栽可以搬、可以收
 function carry(p, wet) { settle(p, wet); delete p.e; S.carry.push({ p, wet: Math.min(wet || 0, Date.now() + WET) }); } // 帶在身上時會繼續長，但不會突變
 function digUp(p, f) { // 把田裡的作物挖進花盆
   const i = f.plots.indexOf(p); if (i < 0 || !S.goods.pot || f.k === 'pot' || !hasBed(f)) return; tickNature(); if (!--S.goods.pot) delete S.goods.pot; f.plots[i] = null; carry(p, f.wet); save(); close(); SFX.play('sow');
@@ -1619,7 +1619,7 @@ function openSeeds(f, i) {
   const have = Object.keys(CROPS).filter(k => S.seeds[k] > 0);
   const odd = Object.keys(S.mut).filter(id => has(CROPS, MUT.parse(id).k));
   const potted = f.k === 'pot' ? [] : S.carry;
-  if (!have.length && !odd.length && !potted.length) return open(L('要種什麼？'), el('p', { textContent: L('你沒有種子了。園藝店有賣種子，買回來就能種。') }), toShop(), ...bedTools(f));
+  if (!have.length && !odd.length && !potted.length) return open(L('要種什麼？'), ...bedMoves(f), el('p', { textContent: L('你沒有種子了。園藝店有賣種子，買回來就能種。') }), toShop(), ...bedTools(f));
   sifts.seeds = ['', '']; const list = [], sift = (node, k, t = []) => { list.push({ node, k, t }); return node; };
   const all = el('input', { type: 'checkbox', checked: true });
   const rows = have.map(k => {
@@ -1639,7 +1639,7 @@ function openSeeds(f, i) {
   const moved = potted.map(q => { const name = plantName(q.p), one = oddOnes(q.p), b = button(L('種下'), () => plantBack(q, f, i)); b.setAttribute('aria-label', L`種${name}`); return sift(row(one.length ? 'm:' + one[0] : q.p.k, name, ripe(q.p, q.wet) ? L('已經成熟了') : L`還要 ${duration(timeLeft(q.p, q.wet))}`, b), q.p.k, [...new Set(one.flatMap(MUT.types))]); });
   const h0 = el('h2', { textContent: L('帶在身上的花盆') }), h1 = el('h2', { textContent: L('突變種子') }), h2 = el('h2', { textContent: L('一般種子') }), nothing = el('p', { textContent: L('沒有符合的種子。'), hidden: true }), shown = rows2 => rows2.some(r => !r.hidden);
   const { bar, run } = siftBar('seeds', list, (on, n) => { h0.hidden = !shown(moved); h1.hidden = !shown(special); h2.hidden = !special.length && !moved.length || !shown(rows); nothing.hidden = n > 0; });
-  open(L('要種什麼？'), el('p', { textContent: isWet(f.wet) ? wetText(f) : L('土是乾的。澆水一次可以維持 6 小時；土乾的時候，成長時間會變兩倍。') }), ...(f.k === 'pot' || !have.length ? [] : [el('label', { className: 'check' }, all, L('種滿這塊田的空地'))]), ...(list.length > 1 ? [bar] : []), nothing, h0, ...moved, h1, ...special, h2, ...rows, toShop(), ...bedTools(f)); run();
+  open(L('要種什麼？'), ...bedMoves(f), el('p', { textContent: isWet(f.wet) ? wetText(f) : L('土是乾的。澆水一次可以維持 6 小時；土乾的時候，成長時間會變兩倍。') }), ...(f.k === 'pot' || !have.length ? [] : [el('label', { className: 'check' }, all, L('種滿這塊田的空地'))]), ...(list.length > 1 ? [bar] : []), nothing, h0, ...moved, h1, ...special, h2, ...rows, toShop(), ...bedTools(f)); run();
 }
 function plantTree(k, m) { if (S.trees.length >= MAX_TREES) return toast(L`最多種 ${MAX_TREES} 棵果樹，先收回幾棵吧。`); startBuild('tree', S.trees.length, k, m); }
 const owned = () => Object.keys(ITEMS).filter(k => S.bag[k] > 0);
