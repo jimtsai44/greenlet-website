@@ -1,7 +1,7 @@
 (() => {
 'use strict';
 /* 剛更新的幾分鐘，瀏覽器可能拿到舊網頁配新程式，遊戲會停在一片藍色。版本不一樣就重新拿一次最新的。每次更新要和 index.html 的 ?v= 一起改 */
-const BUILD = '80';
+const BUILD = '81';
 if ((/[?&]v=(\d+)/.exec((document.currentScript || {}).src || '') || [])[1] !== BUILD || typeof L === 'undefined' || typeof ROOM === 'undefined') {
   let again = false; try { again = sessionStorage.getItem('island-fresh') !== BUILD; sessionStorage.setItem('island-fresh', BUILD); } catch (e) { again = false; }
   if (again) { location.replace(`${location.pathname}?fresh=${Date.now()}`); return; }
@@ -3065,8 +3065,8 @@ function openTank(k, tank, moves, owner) { // moves：擺在島上的才有，�
     if (h.set) { const n = (tank.deco && tank.deco.d || []).length, { hand, sel } = h.set; return card.replaceChildren(el('b', { textContent: hand ? REEF.ITEMS[hand].name : sel >= 0 ? REEF.ITEMS[tank.deco.d[sel][0]].name : L`裝飾 ${n} / ${REEF.MAX[k]}` }), line(hand ? L('點缸底想放的位置。') : sel >= 0 ? L('拖到喜歡的位置，或點別的地方搬過去。') : n ? L('點裝飾可以搬動或收起來。') : L('放了裝飾以後，原本的水草會收掉。'))); }
     if (h.hand) return card.replaceChildren(el('b', { textContent: `${foodName(h.hand.c)} × ${handLeft(h.hand)}` }), line(L('點魚缸裡想丟的位置，就會從上面丟下去。')), ...(f.every(q => !roomIn(q)) ? [line(L('魚都吃飽了，沒吃完的最多留 12 小時。'))] : []));
     const q = h.sel; if (!q) return card.replaceChildren(line(L('魚缸裡還沒有魚。'))); const d = FISH[LIFE.sort(q.k)];
-    const young = !FRY.grown(q), days = young ? FRY.need(q) - (q.n || 0) : 0, mates = !young && f.some(o => o !== q && FRY.grown(o) && LIFE.sort(o.k) === LIFE.sort(q.k));
-    card.replaceChildren(el('b', { textContent: FRY.name(q) }), line(fishText(q)), ...(owner ? [] : [fullBar([q])]), ...(young ? [line(q.z ? L`再吃飽 ${days} 天就是成魚` : L`再吃飽 ${days} 天會長大`)] : mates && !owner ? [line(L`兩隻${d.name}同一天吃飽，生小魚的機率 ${Math.round(FRY.BIRTH[LIFE.sort(q.k)] * 100)}%`)] : S.found[q.k] || S.found[LIFE.sort(q.k)] ? [line(L`野外住在${homeOf(d)}${d.night ? L('，晚上才有') : ''}`)] : []));
+    const young = !FRY.grown(q), days = young ? FRY.need(q) - (q.n || 0) : 0;
+    card.replaceChildren(el('b', { textContent: FRY.name(q) }), line(fishText(q)), ...(owner ? [] : [fullBar([q])]), ...(young ? [line(q.z ? L`再吃飽 ${days} 天就是成魚` : L`再吃飽 ${days} 天會長大`)] : S.found[q.k] || S.found[LIFE.sort(q.k)] ? [line(L`野外住在${homeOf(d)}${d.night ? L('，晚上才有') : ''}`)] : []));
   };
   const shut = () => { h.set = null; menu2(); }, decorated = () => { const d = tank.deco; if (d) { if (!d.d || !d.d.length) delete d.d; if (!Object.keys(d).length) delete tank.deco; } refreshLots(); save(); };
   const menu2 = () => { h.show(); if (owner) return tools.replaceChildren(); if (h.set) return tools.replaceChildren(...(h.set.sel >= 0 ? [button(L('收起來'), () => { const [q] = tank.deco.d.splice(h.set.sel, 1); S.reef[q[0]] = (S.reef[q[0]] || 0) + 1; h.set.sel = -1; decorated(); SFX.play('pickup'); menu2(); }, { className: 'owned' })] : [button(L('選裝飾'), () => openDecor(k, tank, moves), { className: 'owned' })]), button(L('沙和背景'), () => openBacks(k, tank, moves), { className: 'owned' }), button(L('完成'), shut)); tools.replaceChildren(...(h.hand ? [button(L('換別的作物'), () => openFeed(k, tank, moves), { className: 'owned' }), button(L('不餵了'), () => { h.hand = null; menu2(); })] : [button(L('餵食'), () => openFeed(k, tank, moves), { disabled: !f.length }), button(L('放魚和撈魚'), () => openKeep(k, tank, moves), { className: 'owned' }), button(L('佈置'), () => { h.set = { hand: null, sel: -1 }; menu2(); }, { className: 'owned' })])); };

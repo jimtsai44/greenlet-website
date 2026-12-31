@@ -2591,7 +2591,6 @@ const WORDS = {
   "幼魚": "baby",
   "再吃飽 {0} 天就是成魚": "Fully grown after {0} {0|full day|full days} of food",
   "再吃飽 {0} 天會長大": "Grows after {0} {0|full day|full days} of food",
-  "兩隻{0}同一天吃飽，生小魚的機率 {1}%": "{1}% chance of a baby when two full-grown {0l} are full on the same day",
   "魚缸裡有 {0} 隻小魚出生了：{1}。": "{0} {0|baby fish was|baby fish were} born in your tank: {1}.",
   "養大的魚 {0} / {1}": "Raised fish {0} / {1}",
   "養大的魚": "Raised fish",
