@@ -136,18 +136,12 @@ const palace = sprite(232, 208, () => {
   R(2, 196, 228, 5, FRAME[2]); R(2, 200, 228, 1, '#c4d2dc'); R(2, 201, 228, 5, '#8fa4b6'); R(2, 203, 228, 1, '#7ad8f4'); R(84, 199, 64, 7, '#eef6fa'); R(84, 202, 64, 1, '#a9bccb'); // 平台，邊緣有一條燈
 }, '#173a66');
 const pearl = sprite(26, 28, () => { R(5, 21, 16, 5, '#b4bfcc'); R(5, 21, 16, 1, '#ffffff'); for (let i = -4; i <= 4; i++) { const a = -Math.PI / 2 + i * .3; line(13, 20, 13 + Math.cos(a) * 11, 20 + Math.sin(a) * 13, i % 2 ? '#e88aa8' : '#ffc8d8', 3); } R(4, 19, 18, 3, '#d8708e'); ball(13, 15, 4, 4, ['#c8a0c8', '#f0d4ec', '#fff4fb', '#ffffff']); }, INK); // 含珍珠的貝殼
-// 門口魚缸裡的小魚：[顏色][頭朝左或朝右][尾巴]
-const MINI = [['#ff9a3c', '#ffd08a'], ['#ffe04f', '#fff6b8'], ['#ff7a9a', '#ffc4d2'], ['#e8f6ff', '#ffffff'], ['#6ce0c0', '#c8fff0']].map(([a, b]) => [0, 1].map(right => [0, 1].map(f => sprite(11, 7, () => {
-  const p = (x, y, w, h, k) => R(right ? 11 - x - w : x, y, w, h, k); p(2, 1, 5, 5, a); p(1, 2, 7, 3, a); p(3, 1, 3, 1, b); p(3, 5, 3, 1, b); p(2, 2, 1, 1, INK); p(8, 2 + f, 1, 2, a); p(9, f ? 2 : 1, 1, f ? 4 : 5, a);
-}))));
-function front(c, x, y, t, calm) { // x, y 是博物館的底部中央在畫面上的位置
+function front(c, x, y, t, calm, fish) { // fish(第幾個魚缸, 左, 上, 寬, 高) 畫裡面的魚
+  // x, y 是博物館的底部中央在畫面上的位置
   const X = x - 116, Y = y - 208; if (calm) t = 9000;
   POOLS.forEach(([px, py, w, h], n) => {
     c.save(); c.beginPath(); c.rect(X + px, Y + py, w, h - 4); c.clip();
-    for (let i = 0; i < (n ? 3 : 5); i++) { // 來回游，每一條快慢不同，到了邊邊會轉身
-      const span = w - 13, d = (t * (.007 + hash(i, n, 71) * .007) + hash(i, n, 72) * span * 2) % (span * 2), right = d < span ? 1 : 0;
-      c.drawImage(MINI[(i + n * 2) % 5][right][Math.floor(t / 170 + i) % 2], Math.round(X + px + 1 + (right ? d : span * 2 - d)), Math.round(Y + py + 1 + (i + .5) * (h - 13) / (n ? 3 : 5) - 1 + Math.sin(t / 620 + i * 2) * 1.6));
-    }
+    fish(n, X + px, Y + py, w, h - 4);
     if (!calm) { c.fillStyle = 'rgba(230,250,255,.8)'; for (let i = 0; i < 3; i++) c.fillRect(Math.round(X + px + 6 + i * w / 3), Math.round(Y + py + h - 6 - (t * .008 + i * 9) % (h - 6)), 1, 1); }
     c.restore();
   });

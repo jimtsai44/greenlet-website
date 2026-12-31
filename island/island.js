@@ -1,7 +1,7 @@
 (() => {
 'use strict';
 /* 剛更新的幾分鐘，瀏覽器可能拿到舊網頁配新程式，遊戲會停在一片藍色。版本不一樣就重新拿一次最新的。每次更新要和 index.html 的 ?v= 一起改 */
-const BUILD = '82';
+const BUILD = '83';
 if ((/[?&]v=(\d+)/.exec((document.currentScript || {}).src || '') || [])[1] !== BUILD || typeof L === 'undefined' || typeof ROOM === 'undefined') {
   let again = false; try { again = sessionStorage.getItem('island-fresh') !== BUILD; sessionStorage.setItem('island-fresh', BUILD); } catch (e) { again = false; }
   if (again) { location.replace(`${location.pathname}?fresh=${Date.now()}`); return; }
@@ -329,10 +329,9 @@ function drawCrop(p, wet, x, y) { // 一株作物，x、y 是那一格的左上�
     stamp(MUT.plant(p.m, st), x + .5, y + 1); if (st === 4) { stamp(MUT.pic(p.m), x + .5, y + 1.05); } if (st > 0) aura(p.m, x + .5, y + .3, st === 4 ? 1 : .6);
 }
 const toScreen = (x, y) => [(x - cam.x) * scale + vw / 2, (y - cam.y) * scale + vh / 2];
-function board(q) { // 告示牌上的字：太長就分兩行
-  const s = [...q.t], gaps = s.map((v, i) => v === ' ' ? i + 1 : 0).filter(Boolean), mid = Math.ceil(s.length / 2), half = gaps.length ? gaps.reduce((a, b) => Math.abs(b - mid) < Math.abs(a - mid) ? b : a) : mid, lines = s.length > 10 ? [s.slice(0, half).join(''), s.slice(half).join('')] : [q.t], [sx, sy] = toScreen(q.x + .5, q.y - .75), h = lines.length * 20 + 10;
-  main.font = '700 16px "PingFang TC","Microsoft JhengHei",sans-serif'; main.textAlign = 'center'; main.textBaseline = 'middle'; const w = Math.max(...lines.map(v => main.measureText(v).width)) + 18;
-  main.fillStyle = '#4a2413'; main.fillRect(sx - w / 2 - 3, sy - h - 3, w + 6, h + 6); main.fillStyle = '#f0c987'; main.fillRect(sx - w / 2, sy - h, w, h); main.fillStyle = '#43200f'; lines.forEach((v, i) => main.fillText(v, sx, sy - h + 15 + i * 20));
+function board(q) { // 告示牌上的字：跟攤位的名字一樣直接寫，太長就分兩行。變成無主的，下面有「無主」，要往上讓一點
+  const s = [...q.t], gaps = s.map((v, i) => v === ' ' ? i + 1 : 0).filter(Boolean), mid = Math.ceil(s.length / 2), half = gaps.length ? gaps.reduce((a, b) => Math.abs(b - mid) < Math.abs(a - mid) ? b : a) : mid, lines = s.length > 10 ? [s.slice(0, half).join(''), s.slice(half).join('')] : [q.t];
+  lines.forEach((v, i) => label(v, q.x + .5, q.y - (q.out && isLost(q) ? 1.5 : 1) - (lines.length - 1 - i) * 15 / scale, 14, '#fff3d6', '#5a2f1a'));
 }
 function tagBox(text, x, y, fill) { // 作物上方的說明框，一行一項
   const tall = (text.length - 2) * 22; let [sx, sy] = toScreen(x, y);
@@ -442,7 +441,7 @@ function targets() {
   list.push({ x: 28, y: 8.5, fx: 27.5, fy: 9.5, hit: [25.7, 5, 30.3, 9], verb: L('進商店'), act: () => openMenu('garden') });
   list.push({ x: 22.5, y: 8.5, fx: 22.5, fy: 9.5, hit: [19.7, 3.6, 24.5, 9], verb: L('進研究所'), act: () => openMenu('trade') });
   for (const [[x, y], id] of [[WORLD.FOOD, 'food'], [WORLD.MATS, 'mats'], [WORLD.FISHERY, 'fish'], [WORLD.IGLOO, 'snowlab']]) list.push({ x, y: y - .5, fx: x, fy: y + .5, hit: [x - 2.5, y - 4.8, x + 2.5, y], verb: id === 'snowlab' ? L('進研究所') : L('進商店'), act: () => openMenu(id) });
-  for (const [id, x] of [['s', 119.7], ['c', 127.4]]) list.push({ x, y: 39.5, fx: x, fy: 40.5, hit: id === 's' ? [117.6, 37.2, 122, 39.8] : [126.1, 36.9, 128.9, 39.8], verb: L('看魚'), act: () => openPool(id) }); // 博物館外面的展示魚缸
+  for (const [id, x] of POOLAT) list.push({ x, y: 39.5, fx: x, fy: 40.5, hit: id === 's' ? [117.6, 37.2, 122, 39.8] : [126.1, 36.9, 128.9, 39.8], verb: L('看魚'), act: () => openPool(id) }); // 博物館外面的展示魚缸
   list.push({ x: WORLD.PALACE[0], y: WORLD.PALACE[1] - .5, fx: WORLD.PALACE[0], fy: WORLD.PALACE[1] + .5, hit: [117, 28, 131, 40], verb: L('進博物館'), act: enterSea });
   list.push({ x: WORLD.CASTLE[0], y: WORLD.CASTLE[1] - .5, fx: WORLD.CASTLE[0], fy: WORLD.CASTLE[1] + .5, hit: [WORLD.CASTLE[0] - 6.5, WORLD.CASTLE[1] - 10.5, WORLD.CASTLE[0] + 6.5, WORLD.CASTLE[1]], verb: L('進城堡'), act: () => enterRoom('castle') });
   WORLD.BENCHES.forEach(([x, y]) => [0, 1].forEach(i => list.push(seatAt(x + i + .5, y))));
@@ -1004,9 +1003,9 @@ async function takeLost(own, q) { // own 是主人的帳號，自己的東西就
   if (!own) { const i = S.things.indexOf(q); if (i < 0) return; tickNature(); S.things.splice(i, 1); giveBack(q.on); }
   keepThing(own && q.m && !q.b ? { ...q, b: (friends.get(own) || {}).name } : q); refreshLots(); save(); if (USER) NET.flush(true).catch(() => {}); if (yard && !build) drawShelf(); SFX.play('pickup'); toast(L`拿到${name}了，放在背包裡。`);
 }
-function drawLost(list) { // 走近 2 格內才顯示：主人的名字和剩餘時間，或無主。建造時只顯示點選的那一個。排在一起的只寫一次
+function drawLost(list) { // 走近 2 格內才顯示：主人的名字和剩餘時間，或無主。建造時只顯示點選的那一個。排在一起的只寫一次。告示牌不顯示倒數
   const far = q => Math.hypot(Math.max(q.x - me.x, 0, me.x - q.x - q.w), Math.max(q.y - me.y, 0, me.y - q.y - 1)), near = q => yard ? !!build && build.kind === 'item' && build.i !== null && build.was && build.was.x === q.x && build.was.y === q.y : far(q) <= 2, put = [], now = NET.serverNow();
-  list.filter(q => q.out && near(q)).sort((a, b) => far(a) - far(b)).forEach(q => {
+  list.filter(q => q.out && near(q) && (q.item !== 'sign' || isLost(q))).sort((a, b) => far(a) - far(b)).forEach(q => {
     const left = q.out + LOST - now, name = q.own ? friends.get(q.own).name : S.name, x = q.x + q.w / 2, y = q.y + 1 - Math.min(3.4, (GOODS[q.item].flat ? 1 : picOf(q.item, q.m).height / 16)) - (q.on ? .8 : 0) - .3;
     if (put.some(p => Math.abs(p[0] - x) < 2.6 && Math.abs(p[1] - y) < 1.3)) return; put.push([x, y]);
     if (left > 0) { label(name, x, y - .5, 13, '#fff3d6', '#5a2f1a'); label(L`剩 ${leftText(left)}`, x, y, 12, '#ffe9a8', '#5a2f1a'); } else if (!isTank(q)) label(L('無主'), x, y, 13, '#d9f6ff', '#1c3a66');
@@ -2736,9 +2735,11 @@ function firstPools() { // 第一次：從圖鑑補以前釣的，加上已經�
   if (S.pools || held) return; weighAll(); S.pools = { s: [], c: [] }; Object.keys(FISH).filter(poolOf).forEach(k => { const mix = MIXED(k); mix.forEach(g => joinPool({ k: `${k}_${g}`, w: S.heavy[`${k}_${g}`] || 0 })); if (S.found[k] > mix.reduce((a, g) => a + S.found[`${k}_${g}`], 0)) joinPool({ k, w: 0 }); });
   [...S.pets, ...ownTanks().flatMap(([, o]) => o.f)].forEach(q => { if (q.r && FRY.grown(q)) joinPool(q); });
 }
-const POOLS = { s: { name: L('最值錢的小魚'), none: L('還是空的。釣到或養大小型魚，就會住進來。') }, c: { rack: true, name: L('最值錢的蝦蟹'), none: L('還是空的。釣到或養大蝦子、梭子蟹、小龍蝦，就會住進來。') } };
+const POOLAT = [['s', 119.7, 37.5], ['c', 127.4, 37.1]]; // 展示魚缸在哪裡：[哪一個, x, 上緣]
+const POOLS = { s: { name: L('小魚排行'), none: L('還是空的。釣到或養大小型魚，就會住進來。') }, c: { rack: true, name: L('蝦蟹排行'), none: L('還是空的。釣到或養大蝦子、梭子蟹、小龍蝦，就會住進來。') } };
+const poolList = id => topPool([...(S.pools ? S.pools[id] : []).map(q => ({ ...q, by: S.name })), ...[...friends.values()].flatMap(f => (f.pools ? f.pools[id] : []).map(q => ({ ...q, by: f.name })))]);
 function openPool(id) { // 走到展示魚缸前面按動作，放大來看
-  const list = topPool([...(S.pools ? S.pools[id] : []).map(q => ({ ...q, by: S.name })), ...[...friends.values()].flatMap(f => (f.pools ? f.pools[id] : []).map(q => ({ ...q, by: f.name })))]);
+  const list = poolList(id);
   openTank('tankM', { f: list }, null, { show: POOLS[id] });
 }
 function firstPrize() { // 以前釣的沒有一條一條記，從圖鑑補：每一種算一條，特別的用釣過最重的
@@ -2906,6 +2907,14 @@ function drawSwim(k, { f, deco }, x, y, t) { // 魚缸裡游的魚。x 是中間
     c.save(); c.translate(px, py); if (toRight(q.k, s)) c.scale(-1, 1); c.drawImage(p, -Math.round(u / 2), -Math.round(v / 2), Math.round(u), Math.round(v)); c.restore();
   });
   c.restore(); if (f.some(q => /_(gold|holy)$/.test(q.k))) twinkle(x, y - .6, .5);
+}
+const pooled = { at: -1e9 }; // 排行隔一秒才重算一次
+function drawPool(id, left, top, w, h, t) { // 博物館外面的展示魚缸：縮小的樣子，裡面就是排行裡的魚
+  if (Math.abs(t - pooled.at) > 1000) Object.assign(pooled, { at: t, s: poolList('s'), c: poolList('c') }); const rack = POOLS[id].rack, n = pooled[id].length;
+  if (rack && n) REEF.RACK.slice(0, 3).forEach(([l, r, y], i) => { const a = Math.round(left + l * w), b = Math.round(left + r * w), at = Math.round(top + y * h); c.fillStyle = '#6a6878'; c.fillRect(a, at, b - a, i ? 3 : h - (at - top)); c.fillStyle = '#7c7a8a'; if (!i) for (let j = at + 3; j < top + h; j += 4) c.fillRect(a, j, b - a, 1); c.fillStyle = '#6fb58a'; c.fillRect(a, at, b - a, 1); }); // 跟放大後一樣的岩石平台
+  for (let i = n - 1; i >= 0; i--) { const q = pooled[id][i], u = Math.max(7, Math.round(Math.min(rack ? 11 : 17, (rack ? 9 : 12) * LIFE.heavy(q)))), p = FRY.mini(q, u - 2), v = u * p.height / p.width, s = calm ? i * 2.4 : t / ((rack ? 5200 : 3400) + i * 190) + i * 2.4, [l, r, y] = REEF.RACK[i];
+    const px = Math.round(rack ? left + (l + r) / 2 * w + Math.sin(s) * Math.max(0, ((r - l) * w - u) / 2) : left + w / 2 + Math.sin(s) * (w - u) / 2), py = Math.round(rack ? top + y * h - v / 2 + (y < 1 ? 1 : 2) : CRAWL.has(LIFE.sort(q.k)) ? top + h - v / 2 + 1 : top + v / 2 + ((i * 3) % 7) / 6 * Math.max(0, h - v) + (calm ? 0 : Math.sin(s * 2.3) * .8));
+    c.save(); c.translate(px, py); if (toRight(q.k, s)) c.scale(-1, 1); c.drawImage(p, -Math.round(u / 2), -Math.round(v / 2), u, Math.round(v)); c.restore(); }
 }
 function drawAqua(q, list, t) {
   const im = ROOM.pic(q), x = q.x + 1, y = q.y + 1; shadow(x, y - .12, 15, 2); stamp(im, x, y); const left = Math.round(x * 16) - ox - 15, top = Math.round(y * 16) - oy - 37;
@@ -3387,7 +3396,7 @@ function draw(t) {
   PORT.beds(c, ox, oy, Math.floor(x1) - 1, Math.floor(y1) - 1, Math.ceil(x2) + 1, Math.ceil(y2) + 1, t, calm);
   const seabed = WORLD.SEABED.filter(z => z.x > x1 - 5 && z.x < x2 + 5 && z.y > y1 - 5 && z.y < y2 + 6); seabed.forEach(z => PORT.bed(z, c, ox, oy, t, calm));
   const things = DECOR.filter(o => !WORLD.cleared(o) && o.x > x1 - 3 && o.x < x2 + 3 && o.y > y1 - 1 && o.y < y2 + 9).map(o => [o.img === PORT.palace ? o.y - 1 : o.y, () => { // 博物館的平台在門口前面，站在門口的人要畫在前面
-    if (o.img === TOWN.xmas) return drawXmas(o, t); if (o.img === PORT.palace) { stamp(o.img, o.x, o.y); return PORT.front(c, Math.round(o.x * 16) - ox, Math.round(o.y * 16) - oy, t, calm); }
+    if (o.img === TOWN.xmas) return drawXmas(o, t); if (o.img === PORT.palace) { stamp(o.img, o.x, o.y); return PORT.front(c, Math.round(o.x * 16) - ox, Math.round(o.y * 16) - oy, t, calm, (n, ...box) => drawPool(n ? 'c' : 's', ...box, t)); }
     if (me.work && me.work.o === o && !calm && t - me.work.hit < 160) { const s = Math.floor(t / 40) % 2 ? .07 : -.07; return stamp(o.img, o.x + s, o.y); }
     if (!o.res || !(S.nodes[o.tile] > Date.now())) { (o.tree ? stampTree : stamp)(o.img === PICS.fountain ? MANOR.FOUNT[calm ? 0 : Math.floor(t / 160) % 3] : o.img, o.x, o.y); if (o.img === ART.fire) flames(o.x, o.y, t); return; }
     if (o.tree) return stamp(P.stump, o.x, o.y); c.globalAlpha = .3; stamp(o.img, o.x, o.y); c.globalAlpha = 1; // 剛採過
@@ -3472,11 +3481,12 @@ function draw(t) {
     main.beginPath(); main.arc(sx, sy, r - 2, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * a); main.strokeStyle = '#3f9a2a'; main.lineWidth = 8; main.stroke();
     const im = w.done ? DROP : w.hand ? LIFE.PICS.hand : PICS[RES[w.o.res].with], up = t - w.hit < 160 && !calm ? 3 : 0; main.imageSmoothingEnabled = false; main.drawImage(im, sx - 11, sy - 11 + up, 22, 22);
   }
-  placed.forEach(q => { if (q.item === 'sign' && q.t && Math.hypot(q.x + .5 - me.x, q.y - me.y) < 9) board(q); });
+  placed.forEach(q => { if (q.item === 'sign' && q.t && Math.hypot(q.x + .5 - me.x, q.y + .5 - me.y) < 3) board(q); });
   if (me.fish && t > me.fish.bite) { const f = float2(me, me.fish, t); label(L('！'), f.x, f.y - .8, 34, '#ffe03a', '#7a1f14'); label(L('！'), me.x, me.y - 2.2, 26, '#ffe03a', '#7a1f14'); }
   if (S.name) label(S.name, me.x, me.y - (sitting(me) ? 2.4 : 1.75), 15, '#fff', '#3b2320');
   if (me.say && me.say.until > t) talkLater(me, me.say.text);
   talks.splice(0).forEach(a => talkBox(...a));
+  if (!sheet.open) for (const [id, x, y] of POOLAT) if (Math.hypot(me.x - x, me.y - 39.8) < 3) label(POOLS[id].name, x, y - .35, 14, '#fff3d6', '#5a2f1a'); // 走近展示魚缸
   if (aim && aim.show && !sheet.open && !me.fish && !me.work) { const q = aim.show, top = q.y + 1 - (ROOM.ITEMS[q.item || q.k].on + 2 + cropPic(q.on).height) / 16; tagBox(showText(q.on), q.x + .5, Math.min(top + .15, Math.abs(me.x - q.x - .5) < 2.5 && me.y - q.y < 2.2 && me.y > q.y ? me.y - 2.05 : 99), '#fff9e6'); }
   if (tag) { // 對到的作物或果樹：名稱和還要多久；剛採收時先讓「+3」飄完
     const [p, wet, x, y] = tag; if (p && !floats.some(q => t - q.t < 1100 && Math.hypot(q.x - x - .5, q.y - y) < 2.5)) { const done = ripe(p, wet), text = [plantName(p), done ? L('可以採收了') : L`還要 ${duration(timeLeft(p, wet))}`, ...(ITEMS[p.k].times ? [L`還可以採收 ${picksLeft(p)} 次`] : [])]; tagBox(text, x + .5, Math.min(y - .75, Math.abs(me.x - x - .5) < 2.5 && me.y - y < 2.2 && me.y > y - .6 ? me.y - 2.05 : 99), done ? '#d9f2a8' : '#fff9e6'); }

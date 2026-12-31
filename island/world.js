@@ -134,7 +134,7 @@ for (const [k, x, y] of [['crate', 87.5, 44], ['crate', 88.7, 46.6], ['crate', 7
 for (const [x, y] of [[81.5, 43], [92.5, 43.5], [76.5, 48], [87.5, 49]]) put(P.lamp, x, y, true); put(P.barrel, 86.4, 41, true); put(P.barrel, 92.5, 45.5, true); put(ART.coop, 23, -10); put(ART.tent, CAMP[0] + 1.5, CAMP[1] + 2); put(ART.fire, CAMP[0] + 4.5, CAMP[1] + 2, true);
 // 海上的水族博物館
 const PALACE = [124, 40]; put(PORT.palace, PALACE[0], PALACE[1] + .4); block(117, 35, 14, 5);
-for (const [x, y] of [[114.5, 41], [133.5, 41], [118.5, 45], [129.5, 45]]) put(P.lamp, x, y, true); for (const x of [120.2, 127.8]) put(PORT.pearl, x, 41, true); for (const [x, y] of [[114.5, 38], [133.5, 38], [133.5, 45]]) put(PORT.pearl, x, y, true);
+for (const [x, y] of [[114.5, 41], [133.5, 41], [118.5, 45], [129.5, 45]]) put(P.lamp, x, y, true); for (const x of [121, 127]) put(PORT.pearl, x, 46.7, true); for (const [x, y] of [[114.5, 38], [133.5, 38], [133.5, 45]]) put(PORT.pearl, x, y, true);
 for (const x of [99.2, 105.2, 111.2]) put(P.lamp, x, 42.1); // 橋上的燈靠著矮牆，不擋路
 const KINDS = ['oak', 'deep', 'oak', 'pine', 'lime', 'pink'];
 for (let i = 0; i < 34; i++) for (let r = 0; r < 2; r++) put(ART.tree(KINDS[Math.floor(hash(i, r, 1) * 5.6)], i % 3), 2.6 + i * 1.02 + r * .5, 1.6 + r * 1.2, true, true);
