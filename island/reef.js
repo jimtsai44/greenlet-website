@@ -71,17 +71,22 @@ const PLATES = new Map(), plate = (id, w, h, fn) => { // 不會動的部分只�
   const had = PLATES.get(id); if (had && had.width === w && had.height === h) return had; const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d')); PLATES.set(id, c); return c; };
 const FRAME = ['#8a5834', '#c08850', '#e6b87c'], BOOKS = ['#c8524a', '#4f8fae', '#e0b04a', '#5d9a5a', '#9a6ab0', '#e8dcc0'], DRAPE = ['#b8506a', '#d86a80', '#ec8c98', '#d86a80'];
 const glowAt = (g, x, y, r, c) => { const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, c); q.addColorStop(1, c.replace(/,[^,]*$/, ',0)')); g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2); };
+function heaven(g, W, A, hz, end, t, night, mx, my) { // 天空：白天有太陽和雲，晚上有月亮和星星
+  const box = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); }, H1 = ART.hash, light = (...a) => glowAt(g, ...a);
+  const sky = g.createLinearGradient(0, 0, 0, hz); (night ? ['#141a48', '#2c367e', '#6a62ac'] : ['#4aa8e8', '#8ccff2', '#e2f4ec']).forEach((c, i) => sky.addColorStop(i / 2, c)); g.fillStyle = sky; g.fillRect(0, 0, W, end);
+  if (night) for (let i = 0; i < Math.max(46, W / 9); i++) { const n = i % 7 ? 3 : 5; g.globalAlpha = .35 + .65 * Math.abs(Math.sin(t * 1.2 + i * 2)); box(H1(i, 1, 5) * W, H1(i, 2, 5) * hz, n, n, '#fffadc'); } g.globalAlpha = 1;
+  const ball = plate(night ? 'moon' : 'sun', 60, 60, q => {
+    for (let j = -10; j < 10; j++) for (let i = -10; i < 10; i++) { const d = Math.hypot(i + .5, j + .5); if (d > 9.6) continue; const spot = night && [[-3, -2, 2.4], [3, 3, 1.8], [2, -5, 1.4], [-4, 4, 1.2]].some(([a, b, r]) => Math.hypot(i - a, j - b) < r); q.fillStyle = night ? spot ? '#e4cf8e' : i + j > 8 ? '#ecd99a' : '#fff4c4' : d > 7.8 ? '#ffd75e' : i + j < -4 ? '#fffbe0' : '#ffeb94'; q.fillRect(30 + i * 3, 30 + j * 3, 3, 3); } });
+  light(mx, my, 130, night ? 'rgba(255,240,180,.5)' : 'rgba(255,255,225,.85)'); g.drawImage(ball, mx - 30, my - 30);
+  for (let i = 0; i < Math.max(3, Math.round(W / 260)); i++) { const x = (t * 5 + i * 170) % (W + 180) - 90, y = Math.max(24, A.y - 116) + i % 3 * 46; g.globalAlpha = night ? .28 : .92; for (const [a, b, w] of [[0, 0, 90], [15, -9, 54], [27, -15, 27]]) box(x + a, y + b, w, b ? b < -9 ? 6 : 9 : 9, '#fff'); } g.globalAlpha = 1;
+}
 function seaside(g, W, H, A, t, night) {
   const box = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); }, H1 = ART.hash, mid = (A.x + A.r) / 2, sill = Math.round(A.b + 6), hz = Math.round(A.y + (A.b - A.y) * .5), tall = A.b - A.y;
   const light = (...a) => glowAt(g, ...a);
   g.save(); g.imageSmoothingEnabled = false;
-  const sky = g.createLinearGradient(0, 0, 0, hz); (night ? ['#141a48', '#2c367e', '#6a62ac'] : ['#4aa8e8', '#8ccff2', '#e2f4ec']).forEach((c, i) => sky.addColorStop(i / 2, c)); g.fillStyle = sky; g.fillRect(0, 0, W, sill);
-  if (night) for (let i = 0; i < Math.max(46, W / 9); i++) { const n = i % 7 ? 3 : 5; g.globalAlpha = .35 + .65 * Math.abs(Math.sin(t * 1.2 + i * 2)); box(H1(i, 1, 5) * W, H1(i, 2, 5) * hz, n, n, '#fffadc'); } g.globalAlpha = 1;
   // 月亮或太陽：旁邊有空位就放旁邊，沒有就放魚缸上方
-  const n = Math.max(8, Math.min(22, Math.round(A.x / 5.5))), beside = W - n * 6 - A.r > 84, mx = Math.round(beside ? (A.r + 8 + W - n * 6) / 2 : mid + A.w * .26), my = Math.round(beside ? Math.max(70, H * .2) : Math.max(46, A.y - 84)), ball = plate(night ? 'moon' : 'sun', 60, 60, q => {
-    for (let j = -10; j < 10; j++) for (let i = -10; i < 10; i++) { const d = Math.hypot(i + .5, j + .5); if (d > 9.6) continue; const spot = night && [[-3, -2, 2.4], [3, 3, 1.8], [2, -5, 1.4], [-4, 4, 1.2]].some(([a, b, r]) => Math.hypot(i - a, j - b) < r); q.fillStyle = night ? spot ? '#e4cf8e' : i + j > 8 ? '#ecd99a' : '#fff4c4' : d > 7.8 ? '#ffd75e' : i + j < -4 ? '#fffbe0' : '#ffeb94'; q.fillRect(30 + i * 3, 30 + j * 3, 3, 3); } });
-  light(mx, my, 130, night ? 'rgba(255,240,180,.5)' : 'rgba(255,255,225,.85)'); g.drawImage(ball, mx - 30, my - 30);
-  for (let i = 0; i < Math.max(3, Math.round(W / 260)); i++) { const x = (t * 5 + i * 170) % (W + 180) - 90, y = Math.max(24, A.y - 116) + i % 3 * 46; g.globalAlpha = night ? .28 : .92; for (const [a, b, w] of [[0, 0, 90], [15, -9, 54], [27, -15, 27]]) box(x + a, y + b, w, b ? b < -9 ? 6 : 9 : 9, '#fff'); } g.globalAlpha = 1;
+  const n = Math.max(8, Math.min(22, Math.round(A.x / 5.5))), beside = W - n * 6 - A.r > 84, mx = Math.round(beside ? (A.r + 8 + W - n * 6) / 2 : mid + A.w * .26), my = Math.round(beside ? Math.max(70, H * .2) : Math.max(46, A.y - 84));
+  heaven(g, W, A, hz, sill, t, night, mx, my);
   box(0, hz, W, sill - hz, night ? '#26407e' : '#3f9ccc'); box(0, hz, W, 3, night ? '#5a78be' : '#a8e2f4');
   for (let i = 0; i < Math.max(40, W / 9); i++) box(H1(i, 4, 6) * W + Math.sin(t * .8 + i) * 9, hz + 6 + Math.floor(H1(i, 3, 6) * (sill - hz - 6) / 6) * 6, 18 + H1(i, 5, 6) * 24, 3, night ? '#4766ac' : '#8ad4ee');
   for (let i = 0; i < 14; i++) { const w = (18 + i * 3) * (.7 + .3 * Math.sin(t * 2 + i)); box(mx - w / 2, hz + 3 + i * 9, w, 3, night ? 'rgba(255,240,180,.75)' : 'rgba(255,252,225,.6)'); }
@@ -97,6 +102,39 @@ function seaside(g, W, H, A, t, night) {
   if (A.x > 44) { put('bonsai', A.x - 8 - room / 2 - (A.x > 120 ? 10 : 0)); const x = A.r + 8 + room / 2 + (A.x > 120 ? 10 : 0); put('lantern', x); if (night) light(x, sill - 28, 90, 'rgba(255,200,110,.6)'); }
   const y = top + 24, h = Math.min(96, A.base - y + 14); if (h > 44) { box(A.x - 3, y, A.w + 6, h + 3, INK); box(A.x, y + 3, A.w, h - 3, '#3a2418'); box(A.x - 9, y - 6, A.w + 18, 9, FRAME[2]); let q = A.x + 6; for (let i = 0; q < A.r - 15; i++) { if (i % 9 === 6) { q += 24; continue; } const z = h * (.55 + H1(i, 1, 9) * .3), w = H1(i, 2, 9) < .5 ? 9 : 12; box(q, y + h - z, w, z, BOOKS[i % 6]); box(q, y + h - z + 6, w, 3, 'rgba(255,255,255,.4)'); q += w + (i % 4 === 3 ? 6 : 0); } }
   light(mid, (A.y + A.b) / 2, A.w * .8, night ? 'rgba(150,225,255,.22)' : 'rgba(190,240,255,.16)'); g.restore();
+}
+/* ---------- 擺在室外的魚缸：後面是島上的草地、樹和遠方的海，魚缸放在石台上 ---------- */
+let yardOf = '';
+function yard(g, W, H, A, t, night) {
+  const box = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); }, H1 = ART.hash, mid = (A.x + A.r) / 2, lawn = Math.round((A.y + Math.min(130, (A.b - A.y) * .42)) / 3) * 3, hz = lawn - 54, foot = Math.round(A.base + 8), side = W - A.r;
+  const mx = Math.round(side > 170 ? A.r + side * .42 : mid + A.w * .2), my = Math.round(side > 170 ? Math.max(48, Math.min(H * .17, hz - 72)) : Math.max(46, A.y - 92)), lamps = side > 60 ? [A.r + Math.min(side - 24, 58)] : [], post = foot + 6;
+  g.save(); g.imageSmoothingEnabled = false; heaven(g, W, A, hz, lawn, t, night, mx, my);
+  box(0, hz, W, lawn - hz, night ? '#26407e' : '#3f9ccc'); box(0, hz, W, 3, night ? '#5a78be' : '#a8e2f4');
+  for (let i = 0; i < Math.max(24, W / 14); i++) box(H1(i, 4, 6) * W + Math.sin(t * .8 + i) * 9, hz + 6 + Math.floor(H1(i, 3, 6) * 7) * 6, 15 + H1(i, 5, 6) * 18, 3, night ? '#4766ac' : '#8ad4ee');
+  for (let i = 0; i < 5; i++) { const w = (20 + i * 5) * (.7 + .3 * Math.sin(t * 2 + i)); box(mx - w / 2, hz + 3 + i * 9, w, 3, night ? 'rgba(255,240,180,.75)' : 'rgba(255,252,225,.6)'); }
+  const id = 'yard' + night, now = [W, H, lawn, foot, A.x, A.r, night].map(v => Math.round(v)).join(); if (yardOf !== now) { PLATES.delete('yardtrue'); PLATES.delete('yardfalse'); yardOf = now; }
+  g.drawImage(plate(id, W, H, q => {
+    q.imageSmoothingEnabled = false; const dot = (x, y, w, h, c) => { q.fillStyle = c; q.fillRect(Math.round(x / 3) * 3, Math.round(y / 3) * 3, w, h); }, put = (im, x, y, n = 3) => { q.fillStyle = 'rgba(20,50,30,.28)'; q.beginPath(); q.ellipse(x, y - 4, im.width * n * .36, 8, 0, 0, 7); q.fill(); q.drawImage(im, Math.round(x - im.width * n / 2), Math.round(y - im.height * n), im.width * n, im.height * n); };
+    for (let x = 0; x < W; x += 3) { const y = lawn - 6 + Math.round(Math.sin(x * .021) * 2 + Math.sin(x * .008 + 2) * 2) * 3; dot(x, y - 6, 3, 9, '#f0dca0'); dot(x, y, 3, H - y + 3, '#62b844'); dot(x, y, 3, 3, '#9bdc58'); } // 沙灘和草地的邊
+    for (let y = lawn + 12; y < H; y += 24) for (let x = 0; x < W; x += 24) { const n = ART.noise(x / 130, y / 90, 41); if (n > .56) dot(x, y, 24, 24, '#59ac40'); }
+    for (let i = 0; i < W * (H - lawn) / 900; i++) { const x = H1(i, 1, 42) * W, y = lawn + 12 + H1(i, 2, 42) * (H - lawn - 12), c = H1(i, 3, 42) > .45 ? '#4a9a38' : '#86cf50'; dot(x, y, 3, 6, c); dot(x + 6, y, 3, 6, c); dot(x + 3, y + 3, 3, 6, c); }
+    const kinds = ['oak', 'pink', 'deep', 'pine', 'lime', 'oak'], many = Math.ceil(W / 92); // 後面一排樹，高低錯開，太陽和月亮的位置讓開
+    for (let i = 0; i <= many; i++) { const x = i * W / many + (H1(i, 5, 42) - .5) * 40; if (Math.abs(x - mx) < 84) continue; put(ART.tree(kinds[(i * 5 + 1) % 6], i % 3), x, lawn + 24 + H1(i, 6, 42) * 24); }
+    for (let i = 0; i * 48 < W + 48; i++) q.drawImage(ART.props.fenceH, i * 48, lawn + 24, 48, 60);
+    for (let i = 0; i < W / 60; i++) { const x = H1(i, 7, 42) * W; put(ART.props.bush, x, lawn + 108 + H1(i, 8, 42) * 12, 2); }
+    const flowers = ['flowerP', 'flowerY', 'flowerW', 'flowerB'], bed = Math.max(60, H - lawn - 130); for (let i = 0; i < W * bed / 9000; i++) put(ART.props[flowers[i % 4]], H1(i, 9, 42) * W, lawn + 140 + H1(i, 10, 42) * bed, 2);
+    // 石板地和石台
+    const c1 = Math.round(A.x - 15), cw = Math.round(A.w + 30), top = Math.round(A.b + 6), tall = foot - top; for (let j = 0; j < 4; j++) for (let x = c1 - 36 + j % 2 * 24, n = 0; x < c1 + cw + 24; n++) { const w = 42 + Math.floor(H1(n, j, 43) * 8) * 3; dot(x, foot - 18 + j * 21, w - 3, 18, '#7d7a72'); dot(x, foot - 18 + j * 21, w - 3, 15, ['#c4bda8', '#b3ac98', '#d2ccb8'][Math.floor(H1(n, j, 44) * 3)]); x += w; }
+    q.fillStyle = INK; q.fillRect(c1 - 3, top - 3, cw + 6, tall + 6); q.fillStyle = '#8b8794'; q.fillRect(c1, top, cw, tall);
+    for (let y = top + 12, j = 0; y < foot; y += 21, j++) for (let x = c1 - j % 2 * 24, n = 0; x < c1 + cw; x += 48, n++) { const a = Math.max(c1, x), b = Math.min(c1 + cw, x + 45), z = Math.min(18, foot - y); if (b <= a) continue; q.fillStyle = ['#aaa5b0', '#9c97a4', '#b9b4be'][Math.floor(H1(n, j, 45) * 3)]; q.fillRect(a, y, b - a, z); q.fillStyle = '#cbc7ce'; q.fillRect(a, y, b - a, 3); }
+    q.fillStyle = '#dedae0'; q.fillRect(c1 - 9, top - 3, cw + 18, 12); q.fillStyle = '#6d6979'; q.fillRect(c1 - 9, top + 9, cw + 18, 3);
+    lamps.forEach(x => put(ART.props.lamp, x, post)); if (A.x > 60) put(ART.props.bush, A.x - Math.min(A.x - 30, 62), post, 3);
+    if (night) { q.globalCompositeOperation = 'source-atop'; q.fillStyle = 'rgba(16,22,84,.56)'; q.fillRect(0, 0, W, H); }
+  }), 0, 0);
+  if (night) { lamps.forEach(x => { box(x - 9, post - 90, 18, 24, '#ffe28a'); box(x - 6, post - 87, 6, 15, '#fffbd6'); glowAt(g, x, post - 78, 130, 'rgba(255,210,120,.55)'); glowAt(g, x, post, 80, 'rgba(255,200,110,.28)'); });
+    for (let i = 0; i < Math.max(12, W / 50); i++) { const x = H1(i, 1, 46) * W + Math.sin(t * .5 + i * 2) * 26, y = lawn - 60 + H1(i, 2, 46) * (H - lawn + 40) + Math.sin(t * .8 + i) * 14, n = .25 + .75 * Math.abs(Math.sin(t * .9 + i * 1.7)); g.globalAlpha = n; glowAt(g, x, y, 15, 'rgba(225,255,130,.6)'); box(x - 1, y - 1, 3, 3, '#f6ffb0'); } g.globalAlpha = 1; } // 螢火蟲
+  else for (let i = 0; i < Math.max(4, W / 190); i++) { const x = (H1(i, 3, 46) * W + t * (9 + i % 3 * 4)) % (W + 40) - 20, y = lawn - 30 + H1(i, 4, 46) * (H - lawn - 20) + Math.sin(t * 1.4 + i * 2) * 18, n = Math.sin(t * 9 + i) > 0 ? 6 : 3, c = ['#ffffff', '#ffd75e', '#ff9ac0', '#9ad0ff'][i % 4]; box(x - n, y - 3, n, 6, c); box(x + 3, y - 3, n, 6, c); box(x, y - 3, 3, 9, INK); } // 蝴蝶
+  glowAt(g, mid, (A.y + A.b) / 2, A.w * .8, night ? 'rgba(150,225,255,.26)' : 'rgba(190,240,255,.12)'); g.restore();
 }
 /* ---------- 水族博物館外面兩個展示魚缸的背景：後面牆上有一整排大水槽，魚缸放在石座上，sign 是牌子上的字 ---------- */
 function gallery(g, W, H, A, t, sign) {
@@ -127,5 +165,5 @@ function ledges(g, x, w, sea, bed) {
     for (let j = Math.floor(top); j < end; j++) for (let i = Math.floor(a); i < b; i++) { const u = (i - a) / (b - a), d = j - top, wall = n === 1 ? u : n === 2 ? 1 - u : 0, rough = ART.hash(Math.floor(i / 3), n, 31) * 2, cut = n ? d > 11 * (1 - wall * wall) + rough - 1 : Math.abs(u - .5) > .5 - Math.min(.1, d * .012) - ART.hash(n, Math.floor(j / 3), 33) * .025 + (d > (end - top) * .7 ? (d / (end - top) - .7) * .3 : 0); if (cut || d < 1 && rough > 1.3) continue;
       const m = ART.hash(Math.floor((i + Math.floor(j / 4) % 2 * 4) / 8), Math.floor(j / 4), 35 + n); q.fillStyle = d < 2 ? (i + j) % 5 ? '#6fb58a' : '#a4dcae' : d < 3 ? '#3f7a62' : j % 4 === 0 ? ROCK[0] : m > .72 ? ROCK[2] : m > .3 ? ROCK[1] : '#6a6878'; q.fillRect(i * 3, j * 3, 3, 3); } })), Math.round(x), Math.round(sea));
 }
-return { MAX, SANDS, BACKS, ITEMS, RACK, ledges, pic, clean, sandOf, backOf, scene, put, seaside, gallery };
+return { MAX, SANDS, BACKS, ITEMS, RACK, ledges, pic, clean, sandOf, backOf, scene, put, seaside, yard, gallery };
 })();

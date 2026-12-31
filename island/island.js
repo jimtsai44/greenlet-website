@@ -1,7 +1,7 @@
 (() => {
 'use strict';
 /* 剛更新的幾分鐘，瀏覽器可能拿到舊網頁配新程式，遊戲會停在一片藍色。版本不一樣就重新拿一次最新的。每次更新要和 index.html 的 ?v= 一起改 */
-const BUILD = '83';
+const BUILD = '84';
 if ((/[?&]v=(\d+)/.exec((document.currentScript || {}).src || '') || [])[1] !== BUILD || typeof L === 'undefined' || typeof ROOM === 'undefined') {
   let again = false; try { again = sessionStorage.getItem('island-fresh') !== BUILD; sessionStorage.setItem('island-fresh', BUILD); } catch (e) { again = false; }
   if (again) { location.replace(`${location.pathname}?fresh=${Date.now()}`); return; }
@@ -3100,7 +3100,7 @@ function openTank(k, tank, moves, owner) { // moves：擺在島上的才有，�
   const fit = () => {
     W = cv.clientWidth; H = cv.clientHeight; const r = Math.min(2, devicePixelRatio || 1); cv.width = Math.round(W * r); cv.height = Math.round(H * r); g.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0); g.imageSmoothingEnabled = false;
     const p = panel.getBoundingClientRect(), wide = H < 500, top = document.querySelector('.sheet-head').getBoundingClientRect().bottom + 10, x1 = wide ? p.left - 12 : W - 12, y1 = wide ? H - 46 : p.top - 52, aw = x1 - 12, ah = y1 - top;
-    let w2 = aw, z2 = ah; if (k === 'tankS') { z2 = Math.min(ah - 10, 380, Math.max(170, ah * .54)); w2 = Math.min(aw, z2 * 1.08, Math.max(190, aw * .72)); z2 = Math.min(z2, w2 * 1.08); } if (k === 'tankM') { w2 = Math.min(aw * .97, 780); z2 = Math.min(ah - 10, w2 * .8); w2 = Math.min(w2, z2 * 1.9); } // 小型和中型的魚缸比較小，放在窗邊；大型的是整面玻璃
+    let w2 = aw, z2 = ah; if (k === 'tankS') { z2 = Math.min(ah - 10, 380, Math.max(170, ah * .54)); w2 = Math.min(aw, z2 * 1.08, Math.max(190, aw * .72)); z2 = Math.min(z2, w2 * 1.08); } if (k === 'tankM') { w2 = Math.min(aw * .97, 780); z2 = Math.min(ah - 10, w2 * .8); w2 = Math.min(w2, z2 * 1.9); } if (k === 'tankL' && !inside) { w2 = aw * .95; z2 = ah * .84; } // 小型和中型的魚缸比較小，放在窗邊；大型的在室內是整面玻璃，在室外留一點邊看得到風景
     const x0 = 12 + (aw - w2) / 2, yb = top + (ah - z2) * .5 + z2, y0 = yb - z2, lid = k === 'tankL' ? 34 : 24; A = { x: x0, y: y0, r: x0 + w2, b: yb, sea: y0 + lid, floor: yb - 12, bed: yb - Math.min(32, z2 * .12), w: w2, base: y1, go: Math.max(.55, Math.min(1, w2 / 340)), n: Math.max(1.5, Math.min(3, Math.sqrt(w2 * z2) / 190)) };
     const s = Math.max(.72, Math.min(1.5, Math.sqrt(A.w * z2 / (Math.max(4, f.length) * 11000))));
     f.forEach(q => { const im = FRY.fine(q), low = CRAWL.has(LIFE.sort(q.k)); let w = Math.max(16, LIFE.span(q) * FRY.scale(q) * s) * FRY.wide(q), z = w * im.height / im.width; const most = Math.min(low ? 90 : 130, (A.b - A.sea) * .5), wide2 = A.w * .5; if (z > most) { w *= most / z; z = most; } if (w > wide2) { z *= wide2 / w; w = wide2; }
@@ -3140,7 +3140,7 @@ function openTank(k, tank, moves, owner) { // moves：擺在島上的才有，�
   const paint = t => {
     const { x, y, r, b, w, sea, floor, bed } = A, deco = tank.deco, [dark, lit] = REEF.backOf(deco).glow, sand = REEF.sandOf(deco), items = deco && deco.d || [], z = b - y, sway = calm ? 0 : t; g.fillStyle = '#0a1322'; g.fillRect(0, 0, W, H);
     const base = A.base, raised = base - b > 4, glow = g.createLinearGradient(0, base, 0, H); glow.addColorStop(0, '#1f4a6e'); glow.addColorStop(.45, '#132c47'); glow.addColorStop(1, '#0a1628');
-    if (raised && show) REEF.gallery(g, W, H, A, sway, show.name); else if (raised) REEF.seaside(g, W, H, A, sway, CLOCK.night()); else { // 小型和中型放在窗邊，大型是整面玻璃
+    if (raised && show) REEF.gallery(g, W, H, A, sway, show.name); else if (raised) (inside ? REEF.seaside : REEF.yard)(g, W, H, A, sway, CLOCK.night()); else { // 室內：小型和中型放在窗邊，大型是整面玻璃。室外：都在草地上
     g.fillStyle = glow; g.fillRect(0, base, W, H - base); // 展廳的地板映著水光
     for (let i = 0; i < 9; i++) { g.fillStyle = `rgba(130,205,240,${.05 + .05 * Math.abs(Math.sin(sway * .7 + i))})`; const q = 60 + ART.hash(i, 6, 95) * 120; g.fillRect(ART.hash(i, 7, 95) * W - q / 2 + Math.sin(sway * .5 + i) * 10, base + 14 + i * 13, q, 4); }
     }
