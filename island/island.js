@@ -1,7 +1,7 @@
 (() => {
 'use strict';
 /* 剛更新的幾分鐘，瀏覽器可能拿到舊網頁配新程式，遊戲會停在一片藍色。版本不一樣就重新拿一次最新的。每次更新要和 index.html 的 ?v= 一起改 */
-const BUILD = '86';
+const BUILD = '87';
 if ((/[?&]v=(\d+)/.exec((document.currentScript || {}).src || '') || [])[1] !== BUILD || typeof L === 'undefined' || typeof ROOM === 'undefined') {
   let again = false; try { again = sessionStorage.getItem('island-fresh') !== BUILD; sessionStorage.setItem('island-fresh', BUILD); } catch (e) { again = false; }
   if (again) { location.replace(`${location.pathname}?fresh=${Date.now()}`); return; }
@@ -111,9 +111,9 @@ function oldJobs(d) { // 以前拜託村民、還沒收下的東西
 function oldTanks(d) { // 以前室內的小魚缸拿掉了：魚回背包，島幣和材料全部退還
   const old = (d.inner && Array.isArray(d.inner.items) ? d.inner.items : []).filter(q => q && q.k === 'tank'), n = old.length + (d.furn && Number.isInteger(d.furn.tank) && d.furn.tank > 0 ? Math.min(d.furn.tank, 999) : 0); if (!n) return;
   old.forEach(q => (Array.isArray(q.f) ? q.f : []).slice(0, 3).forEach(k => { if (typeof k === 'string' && has(LIFE.CATCH, k)) S.bag[k] = (S.bag[k] || 0) + 1; }));
-  S.coins += 350 * n; Object.entries({ glass: 4, plank: 2, sand: 4 }).forEach(([k, a]) => { S.mats[k] = (S.mats[k] || 0) + a * n; }); setTimeout(() => news(L`以前的魚缸收回了：退還 ${350 * n}$ 和材料，裡面的魚都回到背包。水族博物館有新的魚缸。`), 4500);
+  S.coins += 350 * n; Object.entries({ glass: 4, plank: 2, sand: 4 }).forEach(([k, a]) => { S.mats[k] = (S.mats[k] || 0) + a * n; }); setTimeout(() => news(L`以前的魚缸收回了：退還 ${350 * n}$ 和材料，裡面的魚都回到背包。水族研究所有新的魚缸。`), 4500);
 }
-/* 博物館外面的兩個展示魚缸：左邊 s 是小型魚，右邊 c 是蝦子、梭子蟹和小龍蝦，各放全家最值錢的 7 隻。釣到或在魚缸裡養大的都算，賣掉了紀錄還在 */
+/* 水族研究所外面的兩個展示魚缸：左邊 s 是小型魚，右邊 c 是蝦子、梭子蟹和小龍蝦，各放全家最值錢的 7 隻。釣到或在魚缸裡養大的都算，賣掉了紀錄還在 */
 const CRUST = new Set(['shrimp', 'crab', 'crayfish']), poolOf = k => CRUST.has(LIFE.sort(k)) ? 'c' : LIFE.sizeOf(k) === 'small' ? 's' : '';
 const topPool = list => list.sort((a, b) => FRY.price(b) - FRY.price(a) || b.w - a.w || (a.k + a.by < b.k + b.by ? -1 : 1)).slice(0, TOPS), poolFish = q => { const { z, n, ...o } = FRY.clean(q); return { k: q.k, w: num(q.w, 0, 1e4, 0), ...o }; };
 const cleanPools = d => Object.fromEntries(['s', 'c'].map(id => [id, topPool((d && Array.isArray(d[id]) ? d[id] : []).slice(0, TOPS).filter(q => q && has(LIFE.CATCH, q.k) && poolOf(q.k) === id).map(poolFish))]));
@@ -447,8 +447,8 @@ function targets() {
   list.push({ x: 28, y: 8.5, fx: 27.5, fy: 9.5, hit: [25.7, 5, 30.3, 9], verb: L('進商店'), act: () => openMenu('garden') });
   list.push({ x: 22.5, y: 8.5, fx: 22.5, fy: 9.5, hit: [19.7, 3.6, 24.5, 9], verb: L('進研究所'), act: () => openMenu('trade') });
   for (const [[x, y], id] of [[WORLD.FOOD, 'food'], [WORLD.MATS, 'mats'], [WORLD.FISHERY, 'fish'], [WORLD.IGLOO, 'snowlab']]) list.push({ x, y: y - .5, fx: x, fy: y + .5, hit: [x - 2.5, y - 4.8, x + 2.5, y], verb: id === 'snowlab' ? L('進研究所') : L('進商店'), act: () => openMenu(id) });
-  for (const [id, x] of POOLAT) list.push({ x, y: 39.5, fx: x, fy: 40.5, hit: id === 's' ? [117.6, 37.2, 122, 39.8] : [126.1, 36.9, 128.9, 39.8], verb: L('看魚'), act: () => openPool(id) }); // 博物館外面的展示魚缸
-  list.push({ x: WORLD.PALACE[0], y: WORLD.PALACE[1] - .5, fx: WORLD.PALACE[0], fy: WORLD.PALACE[1] + .5, hit: [117, 28, 131, 40], verb: L('進博物館'), act: enterSea });
+  for (const [id, x] of POOLAT) list.push({ x, y: 39.5, fx: x, fy: 40.5, hit: id === 's' ? [117.6, 37.2, 122, 39.8] : [126.1, 36.9, 128.9, 39.8], verb: L('看魚'), act: () => openPool(id) }); // 水族研究所外面的展示魚缸
+  list.push({ x: WORLD.PALACE[0], y: WORLD.PALACE[1] - .5, fx: WORLD.PALACE[0], fy: WORLD.PALACE[1] + .5, hit: [117, 28, 131, 40], verb: L('進研究所'), act: enterSea });
   list.push({ x: WORLD.CASTLE[0], y: WORLD.CASTLE[1] - .5, fx: WORLD.CASTLE[0], fy: WORLD.CASTLE[1] + .5, hit: [WORLD.CASTLE[0] - 6.5, WORLD.CASTLE[1] - 10.5, WORLD.CASTLE[0] + 6.5, WORLD.CASTLE[1]], verb: L('進城堡'), act: () => enterRoom('castle') });
   WORLD.BENCHES.forEach(([x, y]) => [0, 1].forEach(i => list.push(seatAt(x + i + .5, y))));
   const house = (h, style, act, verb = L('看看')) => { const d = HOUSE.dims(style), x = h.x + d.w / 2, y = h.y + d.rows; list.push({ x, y: y - .5, fx: x, fy: y + .5, hit: [h.x + .8, h.y - 1.2, h.x + d.w - .8, y], verb, act }); };
@@ -1071,7 +1071,7 @@ const canMake = k => { const d = GOODS[k]; return !d.shop && !d.old && !(d.max &
 function makeOne(k) { const d = GOODS[k]; pay(d.cost); if (d.coins) setCoins(S.coins - d.coins); S.goods[k] = (S.goods[k] || 0) + (d.n || 1); bump('craft'); }
 function placeNew(k) { // 背包裡有就直接擺；沒有的話，材料夠就先選位置，按「放在這裡」才會用掉材料
   if (S.things.length >= MAX_THINGS) return toast(L`最多擺 ${MAX_THINGS} 個，先收一些起來吧。`); const d = GOODS[k];
-  if (!(S.goods[k] > 0)) { if (!canMake(k)) return toast(d.max && owns(k) >= d.max ? L`${d.name}最多 ${d.max} 個，都已經擺出來了。` : d.at === 'sea' ? L`${d.name}在水族博物館買得到。` : d.at === 'stone' ? L`${d.name}在獅身人面像小店買得到。` : d.shop ? L`${d.name}在燈塔商店買得到。` : L`沒有${d.name}了。`); if (lacking(L`做${d.name}`, d.cost, d.coins)) return; }
+  if (!(S.goods[k] > 0)) { if (!canMake(k)) return toast(d.max && owns(k) >= d.max ? L`${d.name}最多 ${d.max} 個，都已經擺出來了。` : d.at === 'sea' ? L`${d.name}在水族研究所買得到。` : d.at === 'stone' ? L`${d.name}在獅身人面像小店買得到。` : d.shop ? L`${d.name}在燈塔商店買得到。` : L`沒有${d.name}了。`); if (lacking(L`做${d.name}`, d.cost, d.coins)) return; }
   startBuild('item', null, k);
 }
 const shelfTabs = () => [['home', L('房子和田')], ...Object.entries(CRAFT.SHELVES).filter(([id, q]) => id !== 'old' || q[1].some(k => S.goods[k] > 0 || S.things.some(o => o.k === k))).map(([id, [name]]) => [id, name])];
@@ -1719,7 +1719,7 @@ function openStore(title, tab, words, again, buy, sell, sellAll) {
   sheet.dataset.tab = tab; open(title, tabs, el('p', { textContent: L`你有 ${S.coins}$（島幣）` }), ...(tab === 'buy' ? [el('p', { id: 'restock', textContent: restockText() })] : []), ...rows, ...all); sheet.scrollTop = top;
 }
 const boxItem = (k, price) => { const box = CRAFT.isMat(k) ? S.mats : S.bag; return { pic: k, name: nameOf(k), price: dearer(price), sub: heftText(heftOf(k)), n: box[k] || 0, key: lockKey(k), lock: locked(k), take: n => { if (!(box[k] -= n)) delete box[k]; } }; };
-const oddFish = q => FRY.traits(q).length > 0, ONLY_SEA = () => el('p', { textContent: L('特別大、顏色不同或有其他特性的魚，只有水族博物館的海豹館長收。') }); // 有詞條的魚（釣到的和養大的）只能賣給館長
+const oddFish = q => FRY.traits(q).length > 0, ONLY_SEA = () => el('p', { textContent: L('特別大、顏色不同或有其他特性的魚，只有水族研究所的海豹館長收。') }); // 有詞條的魚（釣到的和養大的）只能賣給館長
 const petLots = (pay2, odd2 = false) => S.pets.filter(q => oddFish(q) === odd2).map(q => ({ pic: FRY.icon(q), name: FRY.name(q), price: Math.max(1, dearer(pay2(q))), sub: fishText(q), n: 1, pet: q, lock: !!q.l, take: () => { const i = S.pets.indexOf(q); if (i >= 0) S.pets.splice(i, 1); } })); // 養大的魚，一隻一隻賣，「全部賣掉」不會賣到
 const storeOf = id => KEEPERS.find(k => k.id === id).store;
 function seedLot(k, d, free, key = k, r = RARITY[d.rare]) { // 架上的一種種子。key 是存貨的名字，兩間店分開算
@@ -1757,7 +1757,7 @@ function openFishery(tab = 'sell') {
   if (tab === 'sell') body.querySelector('.tabs').after(el('p', { textContent: L`今天${FISH[catchOfDay()].name}收兩倍的價錢，其他漁獲比食物店多兩成。` }), ...(anySpecial() ? [ONLY_SEA()] : []));
 }
 const petPay = q => FRY.price(q) * (LIFE.sort(q.k) === catchOfDay() ? 2 : 1.2), anySpecial = () => S.pets.some(oddFish) || catches().some(k => oddFish({ k }));
-function openSeaSell() { // 水族博物館收有詞條的魚，價錢跟漁市場的算法一樣
+function openSeaSell() { // 水族研究所收有詞條的魚，價錢跟漁市場的算法一樣
   openStore(L('賣魚給館長'), 'sell', null, openSeaSell, [], catches().reverse().filter(k => oddFish({ k })).map(k => boxItem(k, fishPay(k))).concat(petLots(petPay, true)), true);
   body.querySelector('.tabs').after(el('p', { textContent: L`館長只收特別大、顏色不同或有其他特性的魚。今天${FISH[catchOfDay()].name}收兩倍的價錢。` })); body.append(button(L('返回'), openCurator, { className: 'wide owned' }));
 }
@@ -1774,7 +1774,7 @@ function talk(v, text) { // 沒有給 text 就是剛走過來打招呼
     const st = S.tale[v.key], day = today$(), post = TELLERS.find(o => { const q = opened(o); return q && q.letter === v.key && !S.tale[o.key].went; }), from = !day.greet[v.key] && TELLERS.find(o => S.asked[o.key] !== today() && task(o).to === v.key); day.greet[v.key] = 1; if (st.met !== today()) { st.met = today(); st.bond++; } save();
     if (from) toast(task(from).mail ? L`你把${from.name}的信交給${v.name}了。回去跟${from.name}說一聲。` : L`你把${from.name}的包裹交給${v.name}了。回去跟${from.name}說一聲。`);
     if (post) { S.tale[post.key].went = true; save(); SFX.play('done'); toast(L`信送到了。回去找${post.name}聽故事吧。`); } // 故事裡要送的信，收信的人會回一句話
-    text = post ? fill(chapter(post).reply) : fill(one(v.hello)) + (v.plan ? (EN ? ' ' : '') + greeting(v) : '');
+    text = post ? fill(chapter(post).reply) : fill(v.id === 'fish' && anySpecial() ? v.hello[2] : one(v.hello)) + (v.plan ? (EN ? ' ' : '') + greeting(v) : '');
   }
   v.said = text; SFX.voice(v.key, text);
   const pick = (name, sub, act, more) => { const b = button('', act, more); b.append(el('b', { textContent: name }), ...(sub ? [el('small', { textContent: sub })] : [])); return b; };
@@ -2596,7 +2596,7 @@ function openMap() {
   const home = el('button', { type: 'button', className: 'wide', textContent: L('回到小屋') });
   home.onclick = () => { leaveRoom(true); Object.assign(me, homeSpot(), { dir: 'down', path: [], then: null }); cam.x = me.x; cam.y = me.y; close(); };
   const next = S.guide !== 5 ? '' : !soldCrop() ? L('園藝店') : hotRadish() && !st$('lab') ? L('蔬果研究所') : !st$('seed') ? L('園藝店') : ''; // 新手教學的下一站
-  open(L('地圖'), ...(next ? [el('p', { textContent: L`黃色的方塊是你。按下面的「${next}」，就會自己走過去。` })] : []), cv, home, el('h2', { textContent: L('想去哪裡') }), el('div', { className: 'quick' }, ...[[L('園藝店'), [27.5, 9.5]], [L('蔬果研究所'), [22.5, 9.5]], [L('食物店'), [WORLD.FOOD[0], WORLD.FOOD[1] + .5]], [L('材料店'), [WORLD.MATS[0], WORLD.MATS[1] + .5]], [L('乳牛牧場'), [8.5, 26.5]], [L('雞舍'), [22.5, -6.5]], [L('綿羊牧場'), [39.5, 22.5]], [L('城堡'), [WORLD.CASTLE[0], WORLD.CASTLE[1] + .5]], [L('寒帶作物研究所'), [WORLD.IGLOO[0], WORLD.IGLOO[1] + .5]], [L('聖誕樹廣場'), [16.5, 12.5]], [L('沙漠綠洲'), [88.5, -37]], [L('海底遺跡'), [108.5, -71.5]], [L('金字塔'), [WORLD.PYRAMID[0], WORLD.PYRAMID[1] + .5]], ...(shopOpen() ? [[L('獅身人面像小店'), shopDoor()]] : []), [L('雪地高原'), [-16.5, -70]], [L('雪山頂'), [-16.5, -116.5]], [L('北方森林'), [56.5, -88]], [L('涼亭'), [84.5, 8.5]], [L('漁港'), [WORLD.FISHERY[0], WORLD.FISHERY[1] + .5]], [L('水族博物館'), [WORLD.PALACE[0], WORLD.PALACE[1] + .5]]].map(([n, [x, y]]) => button(n, () => { leaveRoom(); close(); me.then = null; me.path = pathTo(me, x, y); toast(L`走去${n}。`); }, { className: n === next ? 'hint' : 'owned' }))),
+  open(L('地圖'), ...(next ? [el('p', { textContent: L`黃色的方塊是你。按下面的「${next}」，就會自己走過去。` })] : []), cv, home, el('h2', { textContent: L('想去哪裡') }), el('div', { className: 'quick' }, ...[[L('園藝店'), [27.5, 9.5]], [L('蔬果研究所'), [22.5, 9.5]], [L('食物店'), [WORLD.FOOD[0], WORLD.FOOD[1] + .5]], [L('材料店'), [WORLD.MATS[0], WORLD.MATS[1] + .5]], [L('乳牛牧場'), [8.5, 26.5]], [L('雞舍'), [22.5, -6.5]], [L('綿羊牧場'), [39.5, 22.5]], [L('城堡'), [WORLD.CASTLE[0], WORLD.CASTLE[1] + .5]], [L('寒帶作物研究所'), [WORLD.IGLOO[0], WORLD.IGLOO[1] + .5]], [L('聖誕樹廣場'), [16.5, 12.5]], [L('沙漠綠洲'), [88.5, -37]], [L('海底遺跡'), [108.5, -71.5]], [L('金字塔'), [WORLD.PYRAMID[0], WORLD.PYRAMID[1] + .5]], ...(shopOpen() ? [[L('獅身人面像小店'), shopDoor()]] : []), [L('雪地高原'), [-16.5, -70]], [L('雪山頂'), [-16.5, -116.5]], [L('北方森林'), [56.5, -88]], [L('涼亭'), [84.5, 8.5]], [L('漁港'), [WORLD.FISHERY[0], WORLD.FISHERY[1] + .5]], [L('水族研究所'), [WORLD.PALACE[0], WORLD.PALACE[1] + .5]]].map(([n, [x, y]]) => button(n, () => { leaveRoom(); close(); me.then = null; me.path = pathTo(me, x, y); toast(L`走去${n}。`); }, { className: n === next ? 'hint' : 'owned' }))),
     el('h2', { textContent: L('旅行商人') }), trader.away ? plain(trader.name, L('天黑後回去休息了，天亮後會再來')) : plain(trader.name, L`在${trader.stop || L('路上')}，賣突變種子`, button(L('去找'), () => { close(); go({ x: trader.x, y: trader.y, fx: trader.x + (trader.x > me.x ? -1 : 1), fy: trader.y, villager: trader, act: () => { if (Math.hypot(trader.x - me.x, trader.y - me.y) < 3) openTrader(); else toast(L`${trader.name}已經走開了。`); } }); })),
     el('h2', { textContent: L('村民在哪裡') }),
     ...PEOPLE.map(v => plain(v.name, `${placeName(v)}${taleReady(v) ? L('，有故事想說') : S.asked[v.key] !== today() ? L('，有任務') : ''}`, seekBtn(v))));
@@ -2641,10 +2641,10 @@ const HELP = [ // 玩法：[分類, [[小標題, 說明], …]]。只寫怎麼�
     [L('怎麼釣'), L('點水面拋竿。魚會先拉著浮標跑，等浮標沉下去、出現「！」，再點一下畫面。')],
     [L('在哪裡釣'), L('每種魚住的地方不一樣，有些晚上才有。「成就」的「魚類」會寫在哪裡。')],
     [L('特別的魚'), L('偶爾會釣到特別大、顏色不同、金色或發白光的魚，比較值錢。')],
-    [L('賣魚'), L('漁港的漁市場價錢最好，每天還有一種魚特別貴。特別大、顏色不同或有其他特性的魚，要賣給水族博物館的海豹館長。')],
-    [L('水族博物館'), L('在漁港東邊，走過石橋就到。小水族箱放你釣過的魚，大水槽放全家最值錢的 7 條。門口左邊的魚缸是最值錢的 7 隻小型魚，右邊是最值錢的 7 隻蝦子、梭子蟹和小龍蝦，走過去就能看。')],
-    [L('魚缸'), L('跟水族博物館的海豹館長買，要交材料和島幣。可以擺在島上或家裡，點魚缸就會放大，可以放魚進去，淡水魚和海水魚可以一起養。按「餵食」選作物，再點想丟的位置，魚會游過來搶著吃。沒吃完的最多留 12 小時。按「佈置」可以放裝飾、換底沙和背景，小型魚缸放 3 個、中型 6 個、大型 12 個。')],
-    [L('養小魚'), L('兩隻同一種的成魚在同一天都吃飽，隔天天亮就有機會生小魚。島上的一天是 12 小時，天亮是 1 點和 13 點。小魚每天吃飽就會長大：幼魚 2 天、半大 3 天，大型魚要兩倍的天數。沒吃飽只是不長大，不會死掉。小魚可能有爸媽的特性，也可能有爸媽前一天吃的作物的特性，吃越多有機會越高。養大的魚放在背包另外一區，可以賣給漁市場和食物店，有特性的只有水族博物館收。價錢是釣到的一半，原本不到 100$ 的魚不打折。')],
+    [L('賣魚'), L('漁港的漁市場價錢最好，每天還有一種魚特別貴。特別大、顏色不同或有其他特性的魚，要賣給水族研究所的海豹館長。')],
+    [L('水族研究所'), L('在漁港東邊，走過石橋就到。小水族箱放你釣過的魚，大水槽放全家最值錢的 7 條。門口左邊的魚缸是最值錢的 7 隻小型魚，右邊是最值錢的 7 隻蝦子、梭子蟹和小龍蝦，走過去就能看。')],
+    [L('魚缸'), L('跟水族研究所的海豹館長買，要交材料和島幣。可以擺在島上或家裡，點魚缸就會放大，可以放魚進去，淡水魚和海水魚可以一起養。按「餵食」選作物，再點想丟的位置，魚會游過來搶著吃。沒吃完的最多留 12 小時。按「佈置」可以放裝飾、換底沙和背景，小型魚缸放 3 個、中型 6 個、大型 12 個。')],
+    [L('養小魚'), L('兩隻同一種的成魚在同一天都吃飽，隔天天亮就有機會生小魚。島上的一天是 12 小時，天亮是 1 點和 13 點。小魚每天吃飽就會長大：幼魚 2 天、半大 3 天，大型魚要兩倍的天數。沒吃飽只是不長大，不會死掉。小魚可能有爸媽的特性，也可能有爸媽前一天吃的作物的特性，吃越多有機會越高。偶爾會有爸媽沒有的特性。養大的魚放在背包另外一區，可以賣給漁市場和食物店，有特性的只有水族研究所收。價錢是釣到的一半，原本不到 100$ 的魚不打折。')],
   ]],
   [L('採集和合成'), [
     [L('採集'), L('點樹、石頭、沙堆和礦石，等圓圈跑滿就能拿到材料。採過的地方過一陣子會長回來。')],
@@ -2897,7 +2897,7 @@ function resize() {
 }
 addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 350)); resize();
 /* ---------- 夜間生物：天黑才出現，畫法和機率在 night.js ---------- */
-const PALACE_GLOW = [[124, 37.5, 5, '120,215,255', .42], [120, 38, 2.6, '120,215,255', .4], [128, 38, 2.6, '120,215,255', .4], [127.2, 32, 4, '170,235,255', .34]]; // 水族博物館晚上的光
+const PALACE_GLOW = [[124, 37.5, 5, '120,215,255', .42], [120, 38, 2.6, '120,215,255', .4], [128, 38, 2.6, '120,215,255', .4], [127.2, 32, 4, '170,235,255', .34]]; // 水族研究所晚上的光
 const felled = o => WORLD.cleared(o) || S.nodes[o.tile] > Date.now(); // 樹不在了，貓頭鷹也不在
 NIGHT.start({ trees: DECOR.filter(o => o.tree && o.res === 'wood') });
 let flapped = false;
@@ -2915,7 +2915,7 @@ let museum = null; // 展示室算好的內容，有新的突變作物時清掉�
 const bestLab = () => { const out = new Map(); labBook().forEach(q => { if (!out.has(q.m)) out.set(q.m, q); }); return [...out.values()]; }; // 每一種突變只留最高價的那一顆
 const labRoom = () => museum = museum || ROOM.museum(bestLab(), Object.keys(ITEMS), q => MUT.parse(q.m).k); // 冰屋的展示長廊
 const inView = q => !inside.lab || Math.abs(q.y - cam.y) < low.height / 32 + 6; // 長廊很長，只算畫面附近的
-// 水族博物館：釣過的魚會出現在自己的水族箱裡，還沒釣過的是空的
+// 水族研究所：釣過的魚會出現在自己的水族箱裡，還沒釣過的是空的
 const MIXED = k => LIFE.MIXES.filter(g => S.found[`${k}_${g}`]); // 這種魚釣過哪些特別的
 const HOMES = [[L('河流和湖泊'), d => d.at.fresh], [L('近海'), d => !d.at.fresh && d.base < LIFE.RARE], [L('深海和稀有'), d => !d.at.fresh && d.base >= LIFE.RARE]];
 const seaList = () => HOMES.map(([name, is]) => { const all = Object.keys(FISH).filter(k => is(FISH[k])).map(s => ({ s, f: S.found[s] ? [s, ...(FISH[s].base < 30 ? [s] : []), ...MIXED(s).slice(-2).map(g => `${s}_${g}`)] : [] })); return { name, n: all.filter(q => q.f.length).length, all }; });
@@ -2954,7 +2954,7 @@ let aquarium = null; const seaRoom = () => aquarium = aquarium || ROOM.aquarium(
 const aquaText = q => q.f.length ? [FISH[q.s].name, L`釣過 ${S.found[q.s]} 條`, ...(MIXED(q.s).length ? [MIXED(q.s).length > 3 ? L`特別的 ${MIXED(q.s).length} 種` : MIXED(q.s).map(g => gradeName(q.s, g)).join(L('、'))] : [])] : [L('？？？'), L('還沒釣到過')];
 const gradeName = (k, g) => LIFE.words(k, g).join(EN ? ' ' : '');
 const homeOf = d => Object.keys(LIFE.ZONES).every(z => z === 'fresh' || d.at[z]) ? L('所有海域') : Object.keys(d.at).map(z => LIFE.ZONES[z]).join(L('、')); // 這種魚住在哪裡
-function openAqua(q) { // 一種魚的圖鑑：普通的和特別的樣子，只有水族博物館看得到
+function openAqua(q) { // 一種魚的圖鑑：普通的和特別的樣子，只有水族研究所看得到
   const k = q.s, d = FISH[k], G = LIFE.GRADE; if (!q.f.length) return toast(L('這個水族箱還是空的。釣到還沒釣過的魚，就會住進來。'));
   const cell = (key, name, n) => n ? el('div', { className: /_big/.test(key) ? 'giant' : 'usual' }, el('img', { src: icons[key], alt: '' }), el('b', { textContent: name }), el('small', { textContent: L`釣過 ${n} 條` }), ...(fancy(key) ? [el('small', { textContent: S.heavy[key] ? L`最重 ${kg(S.heavy[key])}` : L('沒有重量紀錄') })] : [])) : el('div', {}, mystery(), el('b', { textContent: L('？？？') }), el('small', { textContent: L('還沒釣到過') }));
   const kinds = [['big', L('比一般的大，重量是 2 到 3 倍')], ['alt', L('顏色跟平常不一樣')], ['gold', L('全身金色')], ['holy', L('全身發著白光')]], seen = g => MIXED(k).some(m => m.split('_').includes(g));
@@ -2962,12 +2962,15 @@ function openAqua(q) { // 一種魚的圖鑑：普通的和特別的樣子，只
     el('div', { className: 'dex' }, cell(k, L('普通'), S.found[k]), ...LIFE.MIXES.map(g => cell(`${k}_${g}`, gradeName(k, g), S.found[`${k}_${g}`]))),
     el('h2', { textContent: L('特別的樣子') }), el('p', { textContent: L('特別的魚可以同時有好幾種樣子。問號是還沒釣到過的，釣到才看得到。') }), ...kinds.map(([g, text]) => plain(seen(g) ? LIFE.word(k, g) : L('？？？'), L`${text}。機率 ${+(G[g].odds * 100).toFixed(1)}%`)), button(L('繼續參觀'), close, { className: 'wide' }));
 }
-const SEAL = { name: L('海豹館長'), key: 'curator' };
+const SEAL = { name: L('海豹館長'), key: 'curator', calls: [L('我這裡有賣魚缸喔！'), L('買個魚缸，把魚養在家裡吧。')] };
+function sealCall(dt) { // 走進來一下子，館長就會說他有賣魚缸，之後每隔一陣子再說一次
+  const now = performance.now(); if (now - inside.at < 1500) { SEAL.wait = 0; return; } if ((SEAL.wait -= dt) > 0) return; SEAL.wait = 14000 + Math.random() * 6000; speak(SEAL, one(SEAL.calls));
+}
 function openCurator() {
-  const list = seaList(), n = list.reduce((a, q) => a + q.n, 0), all = Object.keys(FISH).length, line = !n ? L('歡迎。水族箱都擦乾淨了，就等第一條魚。你去釣，我在這裡等。') : n < all ? L`歡迎。你釣過 ${n} 種，都住在這裡了。空的水族箱我每天也擦。` : L('每個水族箱都有魚了。我擦了很多年，沒想過會有這一天。'); SFX.voice(SEAL.name, line);
+  const list = seaList(), n = list.reduce((a, q) => a + q.n, 0), all = Object.keys(FISH).length; let line = !n ? L('歡迎。水族箱都擦乾淨了，就等第一條魚。你去釣，我在這裡等。') : n < all ? L`歡迎。你釣過 ${n} 種，都住在這裡了。空的水族箱我每天也擦。` : L('每個水族箱都有魚了。我擦了很多年，沒想過會有這一天。'); line += (EN ? ' ' : '') + L('我這裡也有賣魚缸，可以帶回家養魚。'); SFX.voice(SEAL.name, line);
   open(SEAL.name, saying({ name: SEAL.name, kind: 'seal' }, line), button(L('買魚缸'), openTankShop, { className: 'wide' }), button(L('賣魚'), openSeaSell, { className: 'wide' }), ...list.flatMap(q => [el('h2', { textContent: `${q.name} ${q.n} / ${q.all.length}` }), meter(q.n, q.all.length)]), button(L('繼續參觀'), close, { className: 'wide' }));
 }
-const soldAt = d => d.at === 'sea' ? L('水族館有賣') : d.at === 'stone' ? L('獅身人面像小店有賣') : L('燈塔有賣');
+const soldAt = d => d.at === 'sea' ? L('水族研究所有賣') : d.at === 'stone' ? L('獅身人面像小店有賣') : L('燈塔有賣');
 function openTankShop(list = ['tankS'], back = openCurator) { // 魚缸：交材料和島幣。館長賣小型的，石爺爺賣中型和大型的
   const need = d => { const at = matchOdd(d.odd), all = [...new Set(d.odd)].map(o => [oddPic(o), oddName(o), d.odd.filter(q => q === o).length, d.odd.filter((q, i) => q === o && at[i] >= 0).length]); return { at, all }; };
   const rows = list.map(k => {
@@ -2979,7 +2982,7 @@ function openTankShop(list = ['tankS'], back = openCurator) { // 魚缸：交材
   open(L('買魚缸'), el('p', { textContent: list.includes('tankS') ? L('魚缸可以擺在島上或家裡，小型的也能放在展示台上。') : L('魚缸可以擺在島上或家裡。') }), ...rows, button(L('返回'), () => back(), { className: 'wide owned' })); showStock();
 }
 function enterSea() {
-  if (sheet.open) close(); aquarium = null; inside = { key: '#sea', id: '', hall: false, sea: true, at: performance.now() }; inside.room = seaRoom(); stepIn(L('水族博物館'));
+  if (sheet.open) close(); aquarium = null; inside = { key: '#sea', id: '', hall: false, sea: true, at: performance.now() }; inside.room = seaRoom(); stepIn(L('水族研究所'));
 }
 const inner = () => inside.tower ? inside.room : inside.sea ? seaRoom() : inside.lab ? labRoom() : inside.hall ? ROOM.HALL : inside.id ? friends.get(inside.id).inner : S.inner;
 const myRoom = () => !!inside && !inside.hall && !inside.lab && !inside.sea && !inside.tower && !inside.id;
@@ -2989,7 +2992,7 @@ const CREW = [ // 城堡裡的人
   { name: L('裁縫彩線'), look: { skin: 4, cut: 4, hair: 7, outfit: 3, shirt: 4, face: 1 }, x: 18.5, y: 3.6, act: () => openTailor() },
 ];
 const TALES = [L('《海的另一邊》：「船長說，只要記得回家的路，走多遠都不算遠。」'), L('《月亮麵包店》：「半夜開門的麵包店，只賣圓圓的麵包。」'), L('《怎麼種出大南瓜》：「秘訣第一條：每天跟它說早安。」'), L('《貓頭鷹偵探》：「犯人把腳印留在了雪地上。」'), L('《望月島的故事》：「很久以前，月亮掉進海裡，浮起來就變成了一座島。」'), L('《一百種湯》：「第七十三種：什麼都沒有的時候，先煮一鍋熱水。」')];
-const crew = () => inside.hall ? CREW : inside.sea ? [{ name: SEAL.name, kind: 'seal', x: inside.room.keeper[0], y: inside.room.keeper[1], act: openCurator }] : inside.lab ? [{ name: L('冰博士'), kind: 'polar', x: inside.room.keeper[0], y: inside.room.keeper[1], act: () => openMenu('snowlab') }] : [];
+const crew = () => inside.hall ? CREW : inside.sea ? [{ name: SEAL.name, kind: 'seal', say: SEAL.say, x: inside.room.keeper[0], y: inside.room.keeper[1], act: openCurator }] : inside.lab ? [{ name: L('冰博士'), kind: 'polar', x: inside.room.keeper[0], y: inside.room.keeper[1], act: () => openMenu('snowlab') }] : [];
 function enterLab() {
   if (sheet.open) close(); museum = null; inside = { key: '#long', id: '', hall: false, lab: true, at: performance.now() }; inside.room = labRoom(); stepIn(L('寒帶作物研究所'));
 }
@@ -3102,7 +3105,7 @@ function drawSwim(k, { f, deco }, x, y, t) { // 魚缸裡游的魚。x 是中間
   c.restore(); if (f.some(q => /_(gold|holy)$/.test(q.k))) twinkle(x, y - .6, .5);
 }
 const pooled = { at: -1e9 }; // 排行隔一秒才重算一次
-function drawPool(id, left, top, w, h, t) { // 博物館外面的展示魚缸：縮小的樣子，裡面就是排行裡的魚
+function drawPool(id, left, top, w, h, t) { // 水族研究所外面的展示魚缸：縮小的樣子，裡面就是排行裡的魚
   if (Math.abs(t - pooled.at) > 1000) Object.assign(pooled, { at: t, s: poolList('s'), c: poolList('c') }); const rack = POOLS[id].rack, n = pooled[id].length;
   if (rack && n) REEF.RACK.slice(0, 3).forEach(([l, r, y], i) => { const a = Math.round(left + l * w), b = Math.round(left + r * w), at = Math.round(top + y * h); c.fillStyle = '#6a6878'; c.fillRect(a, at, b - a, i ? 3 : h - (at - top)); c.fillStyle = '#7c7a8a'; if (!i) for (let j = at + 3; j < top + h; j += 4) c.fillRect(a, j, b - a, 1); c.fillStyle = '#6fb58a'; c.fillRect(a, at, b - a, 1); }); // 跟放大後一樣的岩石平台
   for (let i = n - 1; i >= 0; i--) { const q = pooled[id][i], u = Math.max(7, Math.round(Math.min(rack ? 11 : 17, (rack ? 9 : 12) * LIFE.heavy(q)))), p = FRY.mini(q, u - 2), v = u * p.height / p.width, s = calm ? i * 2.4 : t / ((rack ? 5200 : 3400) + i * 190) + i * 2.4, [l, r, y] = REEF.RACK[i];
@@ -3121,7 +3124,7 @@ function drawMate(look, p, q, t) { // q 是坐著的椅子
   const d = ROOM.def(q), way = facing(q); if (way === 'down') return stamp(ART.sitting(look), p.x, q.y + d.d + .1); stampPart(ART.person(look, way, 0), p.x, q.y + d.d - (d.seat - 2) / 16, .8);
 }
 function drawRoom(t) {
-  const { room } = inside, data = inner(), list = data.items.filter(inView), left = cam.x * 16 - vw * 8 / scale, top = cam.y * 16 - vh * 8 / scale, night = isNight(), things = [], people = [{ look: S, p: ro, name: S.name, say: me.say, heart: me.heart, me: true }, ...mates().map(({ f, p }) => ({ look: f, p, name: f.name, say: f.say, heart: f.heart })), ...crew().map(v => ({ look: v.look, kind: v.kind, p: { x: v.x, y: v.y, dir: 'down', phase: 0 }, name: v.name, crew: true }))];
+  const { room } = inside, data = inner(), list = data.items.filter(inView), left = cam.x * 16 - vw * 8 / scale, top = cam.y * 16 - vh * 8 / scale, night = isNight(), things = [], people = [{ look: S, p: ro, name: S.name, say: me.say, heart: me.heart, me: true }, ...mates().map(({ f, p }) => ({ look: f, p, name: f.name, say: f.say, heart: f.heart })), ...crew().map(v => ({ look: v.look, kind: v.kind, p: { x: v.x, y: v.y, dir: 'down', phase: 0 }, name: v.name, say: v.say, crew: true }))];
   ox = Math.floor(left); oy = Math.floor(top); c.fillStyle = '#1b1420'; c.fillRect(0, 0, low.width, low.height); c.drawImage(ROOM.back(room, data.floor, data.paper), -8 - ox, -room.tall * 16 - 8 - oy);
   people.forEach(m => { m.q = seatOf(m.p); }); const asleep = q => people.filter(m => m.q === q);
   const zones = (data.zones || []).filter(z => Math.abs(z.y + z.h / 2 - cam.y) < low.height / 32 + z.h / 2 + 2); // 長廊裡一種作物一區，地上鋪淺色，上面有名牌
@@ -3279,7 +3282,7 @@ function takeCrop(h) { // 從背包拿一顆，回傳重量
 }
 function openTank(k, tank, moves, owner) { // moves：擺在島上的才有，搬動和收起來的按鈕；owner：家人的魚缸，只能看
   const enter = !hall || hall.tank !== tank; if (!owner) { const q = newDay(k, tank, !enter); if (q.changed) { refreshLots(); save(); if (q.born.length) news(L`魚缸裡有 ${q.born.length} 隻小魚出生了：${swim(q.born)}。`); } } if (enter) { if (hall && !hall.owner) leftFood(hall.tank, true); hall = { tank, k, owner, hand: null, bits: [], falls: [], fx: [], pose: new Map(), sel: tank.f[0] }; if (!owner) leftFood(tank); }
-  const h = hall, f = tank.f, show = owner && owner.show, nameIn = q => (show ? `${f.indexOf(q) + 1}. ` : '') + FRY.name(q); h.moves = moves; h.falls.forEach(d => h.bits.push(...newBits(d.o, d.x, d.y))); h.falls = []; if (!f.includes(h.sel)) h.sel = f[0]; if (h.hand && !handLeft(h.hand)) h.hand = null; // show：博物館外面的展示魚缸，名字前面有名次
+  const h = hall, f = tank.f, show = owner && owner.show, nameIn = q => (show ? `${f.indexOf(q) + 1}. ` : '') + FRY.name(q); h.moves = moves; h.falls.forEach(d => h.bits.push(...newBits(d.o, d.x, d.y))); h.falls = []; if (!f.includes(h.sel)) h.sel = f[0]; if (h.hand && !handLeft(h.hand)) h.hand = null; // show：水族研究所外面的展示魚缸，名字前面有名次
   const cv = el('canvas', { className: 'tankview' }), card = el('div', { className: 'fishcard' }), tools = el('div', { className: 'two' }), panel = el('div', { className: 'tankpanel' }, card, tools), g = cv.getContext('2d');
   cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', f.length ? swim(f) : show ? show.none : L('魚缸裡還沒有魚。')); card.setAttribute('aria-live', 'polite');
   const line = text => el('small', { textContent: text });
@@ -3673,7 +3676,7 @@ function draw(t) {
   WORLD.PATCHES.forEach(z => { if (Math.hypot(z.x - me.x, z.y - me.y) < 7) label(LIFE.ZONES[z.k], z.x, z.y - .6, 14, '#e4fbff', '#1c3a66'); });
   seabed.forEach(z => { if (Math.hypot(z.x - me.x, z.y - me.y) < 8) label(LIFE.ZONES[z.k], z.x, z.y - (z.k === 'ruin' ? -.1 : z.k === 'wreck' ? 4.4 : 2.4), 14, '#e4fbff', '#1c3a66'); });
   drawLost(placed); placed.forEach(q => { if (q.item === 'stall' && Math.hypot(q.x + 1.5 - me.x, q.y - me.y) < 9) label(L`${q.own ? friends.get(q.own).name : S.name}的攤位`, q.x + 1.5, q.y - 2.2, 14, '#fff3d6', '#5a2f1a'); });
-  label(L('水族博物館'), WORLD.PALACE[0], 33.1, 16, '#eafcff', '#1c3a66'); label(L('寒帶作物研究所'), WORLD.IGLOO[0], -76.05, 15, '#fff3d6', '#5a2f1a'); label(L('漁市場'), WORLD.FISHERY[0], 37.85, 15, '#fff3d6', '#5a2f1a'); label(L('園藝店'), 28, 7.95, 15, '#fff3d6', '#5a2f1a'); label(L('蔬果研究所'), 22.4, 6.1, 15, '#fff3d6', '#5a2f1a'); label(L('乳牛牧場'), 5.4, 22.7, 14, '#fff3d6', '#5a2f1a'); label(L('雞舍'), 23, -9.6, 14, '#fff3d6', '#5a2f1a'); label(L('食物店'), WORLD.FOOD[0], 5.85, 15, '#fff3d6', '#5a2f1a'); label(L('材料店'), WORLD.MATS[0], 5.85, 15, '#fff3d6', '#5a2f1a'); label(L('綿羊牧場'), 40, 19.4, 14, '#fff3d6', '#5a2f1a'); label(L('城堡'), WORLD.CASTLE[0], WORLD.CASTLE[1] + .5, 15, '#fff3d6', '#5a2f1a');
+  label(L('水族研究所'), WORLD.PALACE[0], 33.1, 16, '#eafcff', '#1c3a66'); label(L('寒帶作物研究所'), WORLD.IGLOO[0], -76.05, 15, '#fff3d6', '#5a2f1a'); label(L('漁市場'), WORLD.FISHERY[0], 37.85, 15, '#fff3d6', '#5a2f1a'); label(L('園藝店'), 28, 7.95, 15, '#fff3d6', '#5a2f1a'); label(L('蔬果研究所'), 22.4, 6.1, 15, '#fff3d6', '#5a2f1a'); label(L('乳牛牧場'), 5.4, 22.7, 14, '#fff3d6', '#5a2f1a'); label(L('雞舍'), 23, -9.6, 14, '#fff3d6', '#5a2f1a'); label(L('食物店'), WORLD.FOOD[0], 5.85, 15, '#fff3d6', '#5a2f1a'); label(L('材料店'), WORLD.MATS[0], 5.85, 15, '#fff3d6', '#5a2f1a'); label(L('綿羊牧場'), 40, 19.4, 14, '#fff3d6', '#5a2f1a'); label(L('城堡'), WORLD.CASTLE[0], WORLD.CASTLE[1] + .5, 15, '#fff3d6', '#5a2f1a');
   friends.forEach(f => { if (f.inn) return; label(f.on ? f.name : f.name + (f.roam && f.roam.job ? L('（幫忙中）') : L('（離線）')), f.x, f.y - (f.sit ? 2.4 : 1.75), 15, f.on ? '#ffe9a8' : '#e2dfe8', '#3b2320'); if (f.roam && f.roam.k === 'rest' && !f.phase) label('Z', f.x + .7, f.y - .9 - (calm ? 0 : (t / 1800) % 1 * .5), 16, '#fff', '#3b2320'); if (f.say && f.say.until > t) talkLater(f, f.say.text); });
   if (!trader.away && Math.hypot(trader.x - me.x, trader.y - me.y) < 8) label(L`旅行商人 ${trader.name}`, trader.x, trader.y + .75, 14, '#ffe9a8', '#3b2320'); if (trader.say && trader.say.until > t) talkLater(trader, trader.say.text);
   if (shopOpen()) { const [x, y] = shopDoor(); label(L('獅身人面像小店'), x, y - 6.35, 15, '#fff3d6', '#5a2f1a'); }
@@ -3711,7 +3714,7 @@ function tick(t) {
   update(dt);
   const k = calm ? 1 : Math.min(1, dt * .005), hw = vw / scale / 2, hh = vh / scale / 2;
   const keep = (v, half, from, size) => half * 2 > size ? from + size / 2 : Math.max(from + half, Math.min(from + size - half, v)); // 鏡頭不超出地圖
-  if (inside) { roomCam(k, hw, hh, keep); updateFriends(dt, t); return draw(t); }
+  if (inside) { roomCam(k, hw, hh, keep); updateFriends(dt, t); if (inside.sea && !sheet.open) sealCall(dt); return draw(t); }
   // 靠近海邊時，鏡頭往海的方向移一些，才看得到海裡的動物
   if (yard) { edgeRoll(dt); const f = yard.drag ? 1 : Math.min(1, k * 2), low2 = yardLow() / scale; yard.cam = { x: keep(yard.cam.x, hw, X0, W), y: keep(yard.cam.y, hh, Y0, H + low2) }; cam.x += (yard.cam.x - cam.x) * f; cam.y += (yard.cam.y - cam.y) * f; updateFriends(dt, t); return draw(t); }
   const at = me; // 釣魚時鏡頭不動

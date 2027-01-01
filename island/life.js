@@ -84,7 +84,7 @@ function catchFish(zone, hour, lure, times = 1) {
 }
 
 /* ---------- 特別的魚：釣起來的時候決定。x 是價格幾倍，odds 是機率。背包裡的代號是「魚_種類」，例如 tuna_gold、tuna_big_gold ---------- */
-const GRADE = { big: { x: 2, odds: .05 }, gold: { x: 8, odds: .005 }, holy: { x: 16, odds: .001 }, alt: { x: 4, odds: .02 } }; // 體型大、金色、發白光、換了顏色。新的要加在最後面，舊存檔的代號才不會變
+const GRADE = { big: { x: 2, odds: .1 }, gold: { x: 8, odds: .01 }, holy: { x: 16, odds: .002 }, alt: { x: 4, odds: .04 } }; // 體型大、金色、發白光、換了顏色。新的要加在最後面，舊存檔的代號才不會變
 // 每種魚有自己的稱呼：[大的, 換顏色的, 金色的, 發白光的, 換成什麼色相]
 const WORDS = {
   sardine: [L('壯碩'), L('櫻花'), L('秋穗'), L('鱗光'), 340],

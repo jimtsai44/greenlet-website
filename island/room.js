@@ -173,7 +173,7 @@ const ITEMS = {
   honor: { hall: true, name: L('榮譽牆'), w: 4, h: 2, layer: 'wall', use: L('看榮譽牆'), img: () => box(64, 34, () => { R(1, 1, 62, 32, '#8a5210'); R(1, 1, 62, 2, '#edb932'); R(4, 5, 56, 25, '#5a2f1a'); for (let i = 0; i < 6; i++) { const x = 8 + (i % 3) * 18, y = 8 + (i > 2 ? 12 : 0); R(x, y, 14, 8, '#edb932'); R(x, y, 14, 1, '#fff08a'); R(x + 3, y + 3, 8, 1, '#8a5210'); R(x + 3, y + 5, 6, 1, '#8a5210'); } }) },
   banner: { hall: true, name: L('旗幟'), w: 1, h: 3, layer: 'wall', img: () => box(16, 42, () => { R(1, 1, 14, 2, '#c08420'); R(2, 3, 12, 30, '#33509a'); R(2, 3, 2, 30, '#4a70c4'); for (let i = 0; i < 6; i++) R(2 + i, 33 + i, 12 - i * 2, 1, '#33509a'); ball(7.5, 15, 4, 4, ['#c08420', '#edb932', '#ffe04f', '#fff6c0']); R(9, 12, 3, 5, '#33509a'); }) },
   glass: { hall: true, name: L('彩繪窗'), w: 2, h: 3, layer: 'wall', img: () => box(28, 44, () => { for (let y = 1; y < 43; y++) { const w = y < 13 ? Math.sqrt(169 - (13 - y) ** 2) : 13; for (let x = Math.ceil(13.5 - w); x < 13.5 + w; x++) { const a = x - 13, b = y - 15, r = Math.hypot(a, b), edge = y > 40 || Math.abs(a) > w - 2; R(x, y, 1, 1, edge ? '#6d6880' : mod(y, 9) === 0 || a === 0 || a === -6 || a === 6 ? '#3a3448' : r < 5 ? '#ffe04f' : ['#e8544a', '#4fa3e0', '#67b957', '#b48cff', '#f0a04a'][Math.floor(hash(Math.floor(a / 6), Math.floor(y / 9), 55) * 5)]); } } }) },
-  /* 水族博物館才有的 */
+  /* 水族研究所才有的 */
   ocean: { hall: true, name: L('大水槽'), w: 26, h: 5, layer: 'wall', use: L('看大水槽'), ocean: true, img: () => box(PORT.TW, PORT.TH, () => { R(0, 0, PORT.TW, PORT.TH, '#2a78b8'); }) },
   aqua: { hall: true, name: L('水族箱'), w: 2, d: 1, light: 1.7, cold: true, img: () => box(34, 42, () => {
     R(1, 1, 32, 3, '#a87418'); R(1, 1, 32, 1, '#ffe48a'); R(1, 4, 32, 24, '#2f86bc'); R(1, 4, 32, 5, '#63bce2'); R(1, 9, 32, 7, '#4aa3d2'); R(1, 25, 32, 3, '#e2c684'); R(2, 5, 2, 18, '#a8e4f6'); R(5, 5, 1, 12, '#8ad4ee');
@@ -252,7 +252,7 @@ function museum(list, order, kind) {
   put('labdesk', 19, h - 2); put('plant', 0, h - 1); put('plant', 23, h - 1); for (const x of [2, 4]) put('stool', x, h - 2);
   return { ...size(24, h, 4), floor: 'ice', paper: 'snow', items, zones, keeper: [18.3, h - 1.2] };
 }
-/* 水族博物館裡面：後面整面牆是大水槽，前面分三區，一種魚一個水族箱。
+/* 水族研究所裡面：後面整面牆是大水槽，前面分三區，一種魚一個水族箱。
    list 是 [{ name 區名, n 釣過幾種, all: [{ s 種類, f 水族箱裡的魚 }] }]，依序是河湖、近海、深海 */
 const HALLS = [[0, 7, [1, 4]], [8, 10, [9, 12, 15]], [19, 7, [20, 23]]];
 function aquarium(list) {

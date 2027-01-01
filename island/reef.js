@@ -136,7 +136,7 @@ function yard(g, W, H, A, t, night) {
   else for (let i = 0; i < Math.max(4, W / 190); i++) { const x = (H1(i, 3, 46) * W + t * (9 + i % 3 * 4)) % (W + 40) - 20, y = lawn - 30 + H1(i, 4, 46) * (H - lawn - 20) + Math.sin(t * 1.4 + i * 2) * 18, n = Math.sin(t * 9 + i) > 0 ? 6 : 3, c = ['#ffffff', '#ffd75e', '#ff9ac0', '#9ad0ff'][i % 4]; box(x - n, y - 3, n, 6, c); box(x + 3, y - 3, n, 6, c); box(x, y - 3, 3, 9, INK); } // 蝴蝶
   glowAt(g, mid, (A.y + A.b) / 2, A.w * .8, night ? 'rgba(150,225,255,.26)' : 'rgba(190,240,255,.12)'); g.restore();
 }
-/* ---------- 水族博物館外面兩個展示魚缸的背景：後面牆上有一整排大水槽，魚缸放在石座上，sign 是牌子上的字 ---------- */
+/* ---------- 水族研究所外面兩個展示魚缸的背景：後面牆上有一整排大水槽，魚缸放在石座上，sign 是牌子上的字 ---------- */
 function gallery(g, W, H, A, t, sign) {
   const box = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); }, mid = (A.x + A.r) / 2, floor = Math.round(A.base - 18), H1 = ART.hash; g.save(); g.imageSmoothingEnabled = false;
   g.drawImage(plate('gallery' + floor, W, H, q => {

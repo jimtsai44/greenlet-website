@@ -4,9 +4,12 @@
 const FRY = (() => {
 'use strict';
 const T = GARDEN.TRAITS, FISH = LIFE.FISH, has = (o, k) => Object.prototype.hasOwnProperty.call(o, k), INK = '#2a1a1f';
-// 兩隻都吃飽時，隔天生小魚的機率
-const BIRTH = { sardine: .8, crucian: .8, mackerel: .75, carp: .75, shrimp: .7, crayfish: .7, bream: .65, catfish: .65, trout: .65, squid: .6, ayu: .6, clown: .55, eel: .55, crab: .5, seahorse: .5, puffer: .5, parrot: .45, octopus: .45, lionfish: .4, grouper: .4, tuna: .35, lobster: .35, eleceel: .3, gold: .3, sunfish: .25, nautilus: .25, angler: .25, marlin: .2, kingcrab: .2, oarfish: .2, sturgeon: .15, bluefin: .15, coelacanth: .15, giantsquid: .15, ancient: .1 };
-// 詞條：[小魚得到的機率, 價格幾倍]。爸媽有這個詞條，或前一天吃的全是有這個特性的作物，就是這個機率；只吃一部分就照比例算
+// 兩隻都吃飽時，隔天生小魚的機率：小型魚、中型魚、大型魚
+const BIRTH = { small: 1, mid: .7, big: .4 };
+// 爸媽有的詞條，小魚得到的機率，越值錢越低：[價格幾倍以內, 機率]
+const HEIR = [[3, .5], [6, .3], [10, .2], [16, .1], [Infinity, .05]], heir = t => HEIR.find(([x]) => ODDS[t][1] <= x)[1];
+// 詞條：[吃作物得到的機率, 價格幾倍]。前一天吃的全是有這個特性的作物，就是這個機率；只吃一部分就照比例算。爸媽有的看上面的 HEIR；
+// 釣魚會有的四種（大隻、異色、金色、發白光），爸媽沒有也可能出現，機率跟釣魚一樣（life.js 的 GRADE）
 const all = (list, v) => Object.fromEntries(list.split(' ').map(t => [t, v]));
 const KINDS = {
   size: { big: [.3, 2], mini: [.25, 1.5], titan: [.12, 3] },
@@ -20,7 +23,7 @@ const WEIGH = { mini: [.35, .6], big: [2, 3], titan: [3.2, 4.2] }, SMALL = [.2, 
 const sort = LIFE.sort, traits = q => [...(LIFE.GRAND[q.k] ? LIFE.GRAND[q.k].grade.split('_') : []), ...(q.x || [])], grown = q => q.z === undefined, mass = q => (q.w || FISH[sort(q.k)].kg) * (grown(q) ? 1 : SMALL[q.z]), need = q => (q.z ? 3 : 2) * (LIFE.bigFish(q.k) ? 2 : 1); // need：吃飽幾天會長到下一個階段
 const make = (s, list) => { const g = GRADES.filter(t => list.includes(t)).join('_'), x = list.filter(t => !GRADES.includes(t)); return { k: s + (g ? '_' + g : ''), ...(x.length ? { x } : {}) }; };
 const shareOf = (q, t) => { const e = q.e; return !e || !e[2] ? 0 : Math.min(1, Object.entries(e[2]).reduce((a, [c, n]) => a + (fromCrop(c) === t ? n : 0), 0) / e[1]); }; // 這一天吃的裡面，有這個特性的佔多少
-const chance = (a, b, t) => ODDS[t][0] * (traits(a).includes(t) || traits(b).includes(t) ? 1 : (shareOf(a, t) + shareOf(b, t)) / 2);
+const chance = (a, b, t) => traits(a).includes(t) || traits(b).includes(t) ? heir(t) : 1 - (1 - ODDS[t][0] * (shareOf(a, t) + shareOf(b, t)) / 2) * (1 - (GRADES.includes(t) ? LIFE.GRADE[t].odds : 0));
 function baby(a, b) { // 生一隻。大小、顏色、形狀、金屬各留最值錢的一個，魔法可以都有
   const got = Object.keys(ODDS).filter(t => Math.random() < chance(a, b, t)), keep = got.filter(t => kindOf(t) === 'magic' || !got.some(o => o !== t && kindOf(o) === kindOf(t) && (ODDS[o][1] > ODDS[t][1] || ODDS[o][1] === ODDS[t][1] && pick(o) > pick(t)))), s = sort(a.k), size = keep.find(t => WEIGH[t]), [lo, hi] = size ? WEIGH[size] : [1, 1];
   order = null; return { ...make(s, keep), w: +(FISH[s].kg * (.75 + Math.random() * .5) * (lo + Math.random() * (hi - lo))).toPrecision(3), z: 0, r: 1 };
@@ -42,7 +45,7 @@ const price = q => { const s = sort(q.k), full = traits(q).reduce((a, t) => a * 
 /* ---------- 過了一天：吃飽的長大，兩隻同種的成魚都吃飽就有機會生小魚 ---------- */
 function day(t, f, full) { // f 是同一天有吃東西的魚都還在裡面的整缸魚；full(q) 那一天有沒有吃飽。回傳出生的小魚
   const born = [], fed = f.filter(full), adult = {}; fed.forEach(q => { if (grown(q)) return (adult[sort(q.k)] = adult[sort(q.k)] || []).push(q); q.n = (q.n || 0) + 1; if (q.n >= need(q)) { delete q.n; if (q.z) delete q.z; else q.z = 1; } });
-  Object.entries(adult).forEach(([s, l]) => { for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } for (let i = 0; i + 1 < l.length; i += 2) if (Math.random() < BIRTH[s] && !LIFE.noRoom(t, f, s)) { const q = baby(l[i], l[i + 1]); f.push(q); born.push(q); } });
+  Object.entries(adult).forEach(([s, l]) => { for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } for (let i = 0; i + 1 < l.length; i += 2) if (Math.random() < BIRTH[LIFE.sizeOf(s)] && !LIFE.noRoom(t, f, s)) { const q = baby(l[i], l[i + 1]); f.push(q); born.push(q); } });
   return born;
 }
 
