@@ -1,7 +1,7 @@
 (() => {
 'use strict';
 /* 剛更新的幾分鐘，瀏覽器可能拿到舊網頁配新程式，遊戲會停在一片藍色。版本不一樣就重新拿一次最新的。每次更新要和 index.html 的 ?v= 一起改 */
-const BUILD = '90';
+const BUILD = '91';
 if ((/[?&]v=(\d+)/.exec((document.currentScript || {}).src || '') || [])[1] !== BUILD || typeof L === 'undefined' || typeof ROOM === 'undefined') {
   let again = false; try { again = sessionStorage.getItem('island-fresh') !== BUILD; sessionStorage.setItem('island-fresh', BUILD); } catch (e) { again = false; }
   if (again) { location.replace(`${location.pathname}?fresh=${Date.now()}`); return; }
@@ -280,16 +280,19 @@ function drawRod(p, fish, t) { // 釣竿、釣線和浮標
   if (!calm) { c.fillStyle = '#c4ecf6'; const r = 3 + Math.floor(t / (at.pulled ? 120 : 400)) % 3; c.fillRect(f[0] - r, f[1] + 2, r * 2 + 1, 1); }
   c.fillStyle = '#fff'; c.fillRect(f[0] - 1, f[1], 3, 2); c.fillStyle = '#e2433b'; c.fillRect(f[0] - 1, f[1] - 2, 3, 2);
 }
+// 魚影的顏色和深淺，一條一種。體型大的有一條兩倍大，換顏色的三條顏色都不同，金色的偶爾閃一下，發白光的偏白
+const SHADES = { big: [['14,40,88', .2, 2], ['14,40,88', .2]], alt: [['150,24,120', .24], ['16,116,62', .26], ['176,84,20', .26]], gold: [['14,40,88', .2], ['14,40,88', .2], ['14,40,88', .2]], holy: [['226,246,255', .26], ['226,246,255', .26], ['226,246,255', .26]] };
 function drawShades() { // 好釣的地點：水裡有幾條很淡的魚影慢慢游。出現和消失都要一分半鐘，不會突然冒出來
   const now = Date.now();
   for (const q of WORLD.luckSpots(now)) {
     if (Math.abs(q.x * 16 - ox - low.width / 2) > low.width / 2 + 60 || Math.abs(q.y * 16 - oy - low.height / 2) > low.height / 2 + 60) continue;
-    c.fillStyle = `rgba(14,40,88,${(.2 * Math.min(1, (now - q.from) / 9e4, (q.to - now) / 9e4)).toFixed(3)})`;
-    for (let i = 0; i < 3; i++) {
+    const fade = Math.min(1, (now - q.from) / 9e4, (q.to - now) / 9e4);
+    SHADES[q.k].forEach(([rgb, deep, z = 1], i) => {
       const s = now % 864e5 / (calm ? 9000 : 4200 + i * 900) * (i % 2 ? -1 : 1) + q.seed + i * 2.1, at = a => [q.x + Math.cos(a) * (1.4 + i * .5), q.y + Math.sin(a * 1.3 + i) * (.8 + i * .35)], [x, y] = at(s), [x2, y2] = at(s + (i % 2 ? -.05 : .05)), d = Math.hypot(x2 - x, y2 - y) || 1, ux = (x2 - x) / d, uy = (y2 - y) / d;
-      if (![-.5, 0, .5].every(k => isWater(x + ux * k, y + uy * k) && isWater(x + ux * k, y + uy * k + .25))) continue; // 游到岸邊或橋下就看不到
-      c.beginPath(); [[4, 1], [3, 2], [2, 3], [1, 3], [0, 3], [-1, 3], [-2, 2], [-3, 1], [-4, 2], [-5, 3]].forEach(([k, w]) => c.rect(Math.round(x * 16 + ux * k) - ox - (w >> 1), Math.round(y * 16 + uy * k) - oy - (w >> 1), w, w)); c.fill();
-    }
+      if (![-.5, 0, .5].every(k => isWater(x + ux * k, y + uy * k) && isWater(x + ux * k, y + uy * k + .25))) return; // 游到岸邊或橋下就看不到
+      c.fillStyle = `rgba(${rgb},${(deep * fade).toFixed(3)})`; c.beginPath(); [[4, 1], [3, 2], [2, 3], [1, 3], [0, 3], [-1, 3], [-2, 2], [-3, 1], [-4, 2], [-5, 3]].forEach(([k, w]) => { for (let e = 0; e < z; e++) c.rect(Math.round(x * 16 + ux * (k * z + e)) - ox - (w * z >> 1), Math.round(y * 16 + uy * (k * z + e)) - oy - (w * z >> 1), w * z, w * z); }); c.fill();
+      if (q.k === 'gold' && (now / 1000 + i * 1.3) % 4 < .5) { c.fillStyle = `rgba(255,222,110,${(.75 * fade).toFixed(3)})`; c.fillRect(Math.round(x * 16) - ox, Math.round(y * 16) - oy - 1, 2, 1); c.fillRect(Math.round(x * 16 + ux * 3) - ox, Math.round(y * 16 + uy * 3) - oy, 1, 1); }
+    });
   }
 }
 function drawSplash(q, t) { // 拉竿的時機剛好時，濺起來的水花
@@ -609,26 +612,27 @@ function put(k, n) { // 放進對的地方：材料或背包
 function pick(q) { const n = 1 + extra('animal', .2); SFX.play('pickup'); S.drops.splice(S.drops.indexOf(q), 1); put(q.k, n); S.found[q.k] = (S.found[q.k] || 0) + n; float(q.x, q.y - .8, `${nameOf(q.k)} +${n}`); save(); }
 
 /* ---------- 釣魚 ---------- */
-/* 魚的脾氣：拉浮標的動作不一樣，最好的拉竿時機也不一樣（都是浮標沉到最深的時候）。在那時候拉，比較容易釣到特別的魚。遊戲裡不說明，讓大家自己發現
-   tug 拉浮標多久, hold「！」停多久, best 最好的時機（「！」出現以後，從幾毫秒到幾毫秒）, sink 浮標沉多深 [毫秒, 深度 0 到 1] */
+/* 魚的脾氣：四種拉浮標的動作，各有自己的「！」深淺變化。浮標沉得越深，「！」越不透明，這時候拉，釣到特別的魚的機率越高。遊戲裡不說明，讓大家自己發現
+   tug 拉浮標多久, hold「！」停多久, sink 浮標沉多深 [「！」出現後幾毫秒, 深度 0 到 1]，最深的那一段就是最好的時機 */
 const MOODS = {
-  hasty: { tug: [1000, 2200], hold: [1000, 1700], best: [0, 650], sink: [[0, .3], [90, 1], [650, 1], [950, .4]] }, // 急性子：左右急甩，一下子就沉到底
-  slow: { tug: [3200, 5400], hold: [2200, 3000], best: [850, 1550], sink: [[0, .1], [850, 1], [1550, 1], [1950, .4]] }, // 慢郎中：慢慢繞圈，慢慢沉下去
-  sly: { tug: [2300, 4200], hold: [2000, 2800], best: [750, 1400], sink: [[0, 0], [200, .6], [480, .1], [750, 1], [1400, 1], [1750, .4]] }, // 愛試探：動一下停一下，沉兩次
+  hasty: { tug: [1000, 2200], hold: [1000, 1700], sink: [[0, .3], [90, 1], [650, 1], [950, .3]] }, // 急性子：左右急甩。一出現就最深，很快變淡
+  slow: { tug: [3200, 5400], hold: [2200, 3000], sink: [[0, .05], [850, 1], [1550, 1], [1950, .3]] }, // 慢郎中：慢慢繞圈。從淡慢慢變深
+  sly: { tug: [2300, 4200], hold: [2000, 2800], sink: [[0, 0], [200, .6], [480, .05], [750, 1], [1400, 1], [1750, .3]] }, // 愛試探：動一下停一下。深一下、變淡，第二次才最深
+  stubborn: { tug: [2600, 4600], hold: [2500, 3300], sink: [[0, .4], [1150, .4], [1300, 1], [1950, 1], [2250, .3]] }, // 倔脾氣：一直往外拉。停在半深不動，忽然變最深
 };
-const BEST = 1.3, SPOT = 2; // 時機剛好、剛好在好釣的區域，特別的魚機率變幾倍
+const BEST = 1, SPOT = 2; // 特別的魚的機率：最淡 1 倍，沉到最深時拉 2 倍；在好釣的地點再乘 2 倍
 const between = ([a, b]) => a + Math.random() * (b - a);
 function sunk(f, u) { const q = f.mood && MOODS[f.mood].sink; if (!q) return 1; for (let i = 1; i < q.length; i++) if (u < q[i][0]) return q[i - 1][1] + (q[i][1] - q[i - 1][1]) * (u - q[i - 1][0]) / (q[i][0] - q[i - 1][0]); return q[q.length - 1][1]; }
-const onTime = (f, u) => { if (!f.mood) return false; const [a, b] = MOODS[f.mood].best; return u >= a && u <= b; };
 const isWater = (x, y) => WORLD.at(WORLD.EDGE, Math.floor(x), Math.floor(y), -9) < -.2 && !WORLD.onBridge(Math.floor(x), Math.floor(y));
 // 魚先拉著浮標移動一陣子（tug），然後浮標沉下去、出現「！」（bite）。room 是浮標能移動多遠，不會被拉到岸上
-function nibble(f) { f.mood = f.practice ? '' : Object.keys(MOODS)[Math.floor(Math.random() * 3)]; f.tug = f.practice ? 3000 : between(MOODS[f.mood].tug); f.bite = performance.now() + (f.practice ? 2500 : (3000 + Math.random() * 6000) * (boosted('fish') ? .5 : 1) * (1 - .2 * power('bite'))) + f.tug; f.seed = Math.random() * 6; f.last = f.practice ? 5000 : between(MOODS[f.mood].hold) + 500 * power('hold'); f.rang = f.felt = false; return f; }
+function nibble(f) { f.mood = f.practice ? '' : one(Object.keys(MOODS)); f.tug = f.practice ? 3000 : between(MOODS[f.mood].tug); f.bite = performance.now() + (f.practice ? 2500 : (3000 + Math.random() * 6000) * (boosted('fish') ? .5 : 1) * (1 - .2 * power('bite'))) + f.tug; f.seed = Math.random() * 6; f.last = f.practice ? 5000 : between(MOODS[f.mood].hold) + 500 * power('hold'); f.rang = f.felt = false; return f; }
 function floatAt(f, dx, dy, t) { // 浮標現在在哪裡；dx, dy 是拋竿的方向
   const u = Math.min(t, f.bite) - f.bite + f.tug; if (!f.tug || !(u > 0)) return { x: f.x, y: f.y, pulled: false };
   const r = Math.min(1, u / (f.mood === 'hasty' ? 200 : 450)) * (f.room === undefined ? .3 : f.room), slow = calm ? 2 : 1, go = (s, o) => ({ x: f.x - dy * s * r + dx * o * r, y: f.y + dx * s * r + dy * o * r, pulled: true });
   if (f.mood === 'hasty') return go(Math.sin(u / 85 / slow / slow + f.seed) * .6 + Math.sin(u / 330 + f.seed) * .45, .3 + .2 * Math.sin(u / 240));
   if (f.mood === 'slow') return go(Math.sin(u / 760 / slow + f.seed) * 1.1, .3 + .3 * Math.cos(u / 760 / slow + f.seed));
   if (f.mood === 'sly') { const n = Math.floor(u / 720), q = Math.min(1, u % 720 / 220), e = q * q * (3 - 2 * q), at = (i, k) => i < 0 ? (k ? .3 : 0) : k ? ART.hash(i, Math.floor(f.seed * 999), 912) * .6 : (i % 2 ? 1 : -1) * (.45 + ART.hash(i, Math.floor(f.seed * 999), 911) * .6), m = k => at(n - 1, k) + (at(n, k) - at(n - 1, k)) * e; return go(m(0), m(1)); }
+  if (f.mood === 'stubborn') return go(Math.sin(u / 1300 / slow + f.seed) * .25 + (calm ? 0 : Math.sin(u / 45) * .04), .05 + .55 * Math.min(1, u / 2400)); // 直直往外拉，線一直抖
   const side = Math.sin(u / 430 / slow + f.seed) + (calm ? 0 : Math.sin(u / 170) * .16), out = .3 + .3 * Math.sin(u / 610 / slow + f.seed * 2);
   return { x: f.x - dy * side * r + dx * out * r, y: f.y + dx * side * r + dy * out * r, pulled: true };
 }
@@ -652,11 +656,11 @@ function cast(x, y) {
 }
 let lost3 = 0; // 魚連續跑掉幾次，越來越難過
 function tickFish() { const f = me.fish, t = performance.now(); if (f && !f.felt && t > f.bite - f.tug) { f.felt = true; SFX.play('tug'); } if (f && t > f.bite && !f.rang) { f.rang = true; SFX.play('bite'); } if (f && t > f.bite + f.last) { nibble(f); SFX.play('fail'); feel(['sad', 'down', 'cry'][lost3++ % 3], true); toast(L('魚跑掉了。浮標沉下去、出現「！」的時候，要馬上點一下畫面。')); } }
-const lucks = (f, ok) => { const up = {}, spot = WORLD.luckOf(f.x, f.y); Object.keys(LIFE.GRADE).forEach(g => { up[g] = (ok ? BEST : 1) * (spot.includes(g) ? SPOT : 1); }); return up; };
+const lucks = (f, deep) => { const up = {}, spot = WORLD.luckOf(f.x, f.y); Object.keys(LIFE.GRADE).forEach(g => { up[g] = (1 + BEST * deep ** 2) * (spot.includes(g) ? SPOT : 1); }); return up; };
 function reel() {
   const f = me.fish, t = performance.now(); me.fish = null;
   if (t < f.bite) { SFX.play('fail'); feel('sulk', true); return toast(f.practice ? L('太早拉了！等「！」出現再點。找阿海可以再練習一次。') : L('太早拉了。魚會先拉著浮標跑，等浮標沉下去、出現「！」再點一下畫面。')); }
-  const base = !f.practice && seekOld(WORLD.zoneAt(f.x, f.y)) ? 'ancient' : LIFE.catchFish(WORLD.zoneAt(f.x, f.y), CLOCK.hour(), boosted('lure'), (GOODS[f.rod] || {}).rare), ok = onTime(f, t - f.bite), g = f.practice ? '' : LIFE.grade(lucks(f, ok)), k = g ? `${base}_${g}` : base, first = !S.found[base], more = g || f.practice || base === 'ancient' ? 1 : 1 + extra('fish', .1); let w = 0; if (base === 'ancient' && S.tale.tower.ch > 0 && S.tower.old < 2) S.tower.old++; if (g) { weighAll(); w = LIFE.weigh(k); addHeft(S, k, [w]); S.heavy[k] = Math.max(S.heavy[k] || 0, w); S.found[k] = (S.found[k] || 0) + 1; setTimeout(() => SFX.play('sparkle'), 450); }
+  const base = !f.practice && seekOld(WORLD.zoneAt(f.x, f.y)) ? 'ancient' : LIFE.catchFish(WORLD.zoneAt(f.x, f.y), CLOCK.hour(), boosted('lure'), (GOODS[f.rod] || {}).rare), deep = f.mood ? sunk(f, t - f.bite) : 0, ok = deep > .95, g = f.practice ? '' : LIFE.grade(lucks(f, deep)), k = g ? `${base}_${g}` : base, first = !S.found[base], more = g || f.practice || base === 'ancient' ? 1 : 1 + extra('fish', .1); let w = 0; if (base === 'ancient' && S.tale.tower.ch > 0 && S.tower.old < 2) S.tower.old++; if (g) { weighAll(); w = LIFE.weigh(k); addHeft(S, k, [w]); S.heavy[k] = Math.max(S.heavy[k] || 0, w); S.found[k] = (S.found[k] || 0) + 1; setTimeout(() => SFX.play('sparkle'), 450); }
   S.prize = topFish([...(S.prize || []), { k, w }]); joinPool({ k, w }); topsNew = true; put(k, more); if (!f.practice) wearOut(f.rod); S.found[base] = (S.found[base] || 0) + more; lost3 = 0; if (ok) { const q = float2(me, f, t); me.splash = { x: q.x, y: q.y, t }; SFX.play('splash'); } feel(first ? 'surprise' : g || FISH[base].base >= LIFE.RARE ? 'proud' : 'happy', true); const d = today$(); d.fish = (d.fish || 0) + 1; d.catch = d.catch || {}; d.catch[base] = (d.catch[base] || 0) + 1; TELLERS.forEach(v => { const o = opened(v); if (o && (o.fish || (o.night && CLOCK.night()))) S.tale[v.key].n++; }); SFX.play('reel'); float(me.x, me.y - 1.9, `${nameOf(k)} +${more}`);
   if (f.practice && !S.lesson) { S.lesson = true; put('rope', 1); toast(L`釣到${nameOf(k)}了！阿海送你 1 條繩子，可以拿來做釣竿。`); } else toast(`${L`${first ? L('第一次釣到') : L('釣到')}${nameOf(k)}了！`}${w ? L`重 ${kg(w)}。` : ''}`);
   save();
@@ -998,6 +1002,7 @@ const one = list => list[Math.floor(Math.random() * list.length)];
 function ambient(dt) {
   if (reply && (reply.t -= dt) < 0) { speak(reply.v, reply.text); reply = null; }
   if ((chatter -= dt) > 0) return; chatter = 9000 + Math.random() * 7000;
+  const teller = PEOPLE.concat(KEEPERS).find(v => has(RUMORS, v.key) && Math.hypot(v.x - me.x, v.y - me.y) < 6 && !(v.slot && v.slot.act === 'nap' && !v.path.length)), heard2 = teller && Math.random() < .3 && rumor(teller, true); if (heard2) return speak(teller, heard2);
   const keeper = KEEPERS.find(k => Math.hypot(k.x - me.x, k.y - me.y) < 5.5); if (keeper && Math.random() < .5) return speak(keeper, one(keeper.calls));
   const near = PEOPLE.filter(v => Math.hypot(v.x - me.x, (v.y - me.y) * .8) < 6 && !v.path.length && v.slot && v.slot.act !== 'nap'); if (!near.length) return;
   const a = one(near), b = near.find(o => o !== a && Math.hypot(o.x - a.x, o.y - a.y) < 4.5);
@@ -1848,7 +1853,23 @@ function islandNews(v) { // 現在島上的事，會看當下的狀況
   const [, d] = Object.entries(ITEMS).filter(([k, d]) => inShop(k) && stockOf(k, RARITY[d.rare])).sort((a, b) => b[1].rare - a[1].rare)[0] || []; if (d) out.push(L`園藝店現在最稀有的種子是${d.name}。`);
   return one(out);
 }
-const newsOf = v => { if (Math.random() < .3) return islandNews(v); const list = v.tips.filter(q => q !== v.tip); return v.tip = one(list); };
+// 魚群的消息：阿速、阿海和漁港的人會說現在哪裡有魚群（好釣的地點），只說看到的樣子，不說會釣到什麼。SHORES 是岸邊的地名，用最近的那一個
+const SHORES = [[L('西邊的長堤'), -18, 11], [L('燈塔附近的海邊'), WORLD.LIGHT[0], -2], [L('東邊的長堤'), 104, 13], [L('南邊的碼頭'), 4, 50], [L('北邊的碼頭'), 19, -106], [L('漁港'), 84, 54], [L('漁港的碼頭東邊'), 97, 50], [L('水族研究所旁邊'), 124, 42], [L('小河邊'), 10, 16], [L('小河邊'), 21, 30],
+  [L('玫瑰平原的湖'), 176, 4], [L('北方森林的湖'), 46, -92], [L('小鎮東邊的湖'), 66, -2], [L('雞舍北邊的湖'), 28, -30], [L('漁港北邊的湖'), 74, 27], [L('沙漠的綠洲'), 88, -44], [L('沙漠西邊的湖'), 44, -54], [L('沙漠西邊的湖'), 36, -64],
+  [L('玫瑰平原南邊的海邊'), 142, 8], [L('玫瑰平原南邊的海邊'), 162, 23], [L('玫瑰平原南邊的海邊'), 188, 14], [L('玫瑰平原東邊的海邊'), 205, -12], [L('玫瑰平原東邊的海邊'), 193, -4], [L('漁港北邊的海邊'), 88, 27], [L('玫瑰平原東邊的海邊'), 207, -42], [L('玫瑰平原北邊的海邊'), 148, -64], [L('玫瑰平原北邊的海邊'), 168, -71], [L('玫瑰平原北邊的海邊'), 192, -61], [L('玫瑰平原西邊的海邊'), 134, -36],
+  [L('沙漠北邊的海邊'), 84, -74], [L('沙漠北邊的海邊'), 108, -74], [L('沙漠東邊的海邊'), 126, -58], [L('沙漠南邊的海邊'), 122, -24], [L('沙漠南邊的海邊'), 106, -15], [L('雪地高原西邊的海邊'), -48, -64], [L('雪地高原西邊的海邊'), -46, -82], [L('雪地高原南邊的海邊'), -32, -47],
+  [L('北方森林的海邊'), 32, -108], [L('北方森林的海邊'), 54, -119], [L('北方森林的海邊'), 74, -104], [L('西北邊的海邊'), -14, -32], [L('西北邊的海邊'), -12, -16], [L('西南邊的海邊'), -12, 30], [L('南邊的沙灘'), 30, 56], [L('南邊的沙灘'), 50, 52], [L('南邊的沙灘'), 66, 46]];
+const shoreName = (x, y) => SHORES.reduce((a, b) => Math.hypot(b[1] - x, b[2] - y) < Math.hypot(a[1] - x, a[2] - y) ? b : a)[0];
+const RUMORS = {
+  阿速: p => L`呼、呼……我剛才跑過${p}。水裡有魚群！`, 阿海: p => L`小聲點。現在${p}有魚群。`, 老錨: p => L`嗬，${p}有魚群。水的顏色不一樣。`, 蛤蜊婆婆: p => L`聽說${p}來了一群魚。`, 阿鮮: p => L`送貨的船說，${p}有魚群。`,
+};
+const SIGNS = { big: L('有一條影子特別大。'), alt: L('影子有顏色，每條都不一樣。'), gold: L('水裡好像有東西閃了一下。'), holy: L('影子白白的，晚上看得更清楚。') };
+const schools = () => { const now = Date.now(); return WORLD.luckSpots(now).filter(q => now - q.from > 2 * MIN && q.to - now > 5 * MIN); }; // 剛出現和快消失的不說，免得走過去已經沒有了
+function rumor(v, short) { // short：頭上的對話框，說短一點。現在沒有魚群就回傳 ''
+  const q = one(schools()); if (!q || !has(RUMORS, v.key)) return ''; const p = shoreName(q.x, q.y); if (short) return L`${p}有魚群！`;
+  return [RUMORS[v.key](p), SIGNS[q.k], ...(q.to - Date.now() < 25 * MIN ? [L('快散了，要去就趕快。')] : [])].join(EN ? ' ' : '');
+}
+const newsOf = v => { if (Math.random() < .5) { const r = rumor(v); if (r) return r; } if (Math.random() < .3) return islandNews(v); const list = v.tips.filter(q => q !== v.tip); return v.tip = one(list); };
 function openAsk(v) { // 今天的任務
   if (S.asked[v.key] === today()) return open(v.name, saying(v, L('今天的事做完了。謝謝你。明天再來。')), goBack(v));
   const t = task(v), ok = t.have >= t.need, many = t.odd && oddsFor('any').length > 1, info = many ? L`你有 ${oddsFor('any').length} 顆可以選，謝禮看你交哪一顆` : L`進度 ${Math.min(t.have, t.need)} / ${t.need}，謝禮 ${t.pay} 島幣`;
@@ -3757,7 +3778,7 @@ function draw(t) {
     const im = w.done ? DROP : w.hand ? LIFE.PICS.hand : PICS[RES[w.o.res].with], up = t - w.hit < 160 && !calm ? 3 : 0; main.imageSmoothingEnabled = false; main.drawImage(im, sx - 11, sy - 11 + up, 22, 22);
   }
   placed.forEach(q => { if (q.item === 'sign' && q.t && Math.hypot(q.x + .5 - me.x, q.y + .5 - me.y) < 3) board(q); });
-  if (me.fish && t > me.fish.bite) { const f = me.fish; main.globalAlpha = f.mood ? .76 + .24 * sunk(f, t - f.bite) ** 2 : 1; label(L('！'), me.x, me.y - 2.2, 32, '#ffe03a', '#7a1f14'); main.globalAlpha = 1; } // 只在頭上，沉得越深越不透明
+  if (me.fish && t > me.fish.bite) { const f = me.fish; main.globalAlpha = f.mood ? .7 + .3 * sunk(f, t - f.bite) : 1; label(L('！'), me.x, me.y - 2.2, 32, '#ffe03a', '#7a1f14'); main.globalAlpha = 1; } // 只在頭上，沉得越深越不透明
   drawPets(t); if (S.tower.c >= 0) { drawOrb(t); if (!me.path.length && !me.phase && feeling.until < t) label(petName(), orbAt.x, orbAt.y - .5, 13, '#fff', '#3b2320'); }
   if (S.name) label(S.name, me.x, me.y - (sitting(me) ? 2.4 : 1.75), 15, '#fff', '#3b2320');
   if (me.say && me.say.until > t) talkLater(me, me.say.text);
