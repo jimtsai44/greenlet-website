@@ -223,7 +223,7 @@ const FACTORS = {
   spike: { name: L('火刺肥料'), odds: { fire: .7, color: .1 } },
   volt:  { name: L('雷電肥料'), odds: { silver: .5, gold: .18, holy: .03 } },
   deep:  { name: L('深海燈油'), odds: { holy: .12, ice: .2 } },
-  // 高級肥料：只有燈塔有賣
+  // 高級肥料：在肥料熔煉爐裡做
   swift: { name: L('高級快長肥料'), odds: { shape: .5, color: .3 }, size: 'giant' },
   golden: { name: L('高級黃金肥料'), odds: { gold: .5, silver: .5 } },
   prismatic: { name: L('高級彩虹肥料'), odds: { rainbow: .3, color: .8 } },

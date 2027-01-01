@@ -6,7 +6,7 @@ const ROCK = ['#4f4b5e', '#77717f', '#a29ca3', '#cfcac8'], SAND = ['#b98b4a', '#
 
 /* ---------- 可以採的資源：secs 要花幾秒, hand 空手採到幾個, tool 有工具時採到幾個, back 多久長回來 ---------- */
 const RES = {
-  wood:  { name: L('木頭'), from: L('樹木、樹樁和漂流木'), hand: 2, tool: 5, with: 'axe', secs: 3, back: 60 * MIN },
+  wood:  { name: L('木頭'), from: L('樹木、仙人掌、樹樁、漂流木和草叢'), hand: 2, tool: 5, with: 'axe', secs: 3, back: 60 * MIN },
   stone: { name: L('石頭'), from: L('灰色的石頭'), hand: 2, tool: 5, with: 'pick', secs: 5, back: 60 * MIN },
   sand:  { name: L('沙'), from: L('海灘上的沙堆'), hand: 2, tool: 5, with: 'shovel', secs: .5, back: 20 * MIN },
   metal: { name: L('金屬'), from: L('有亮點的礦石，要先做十字鎬'), hand: 0, tool: 3, with: 'pick', secs: 5, back: 90 * MIN },
@@ -30,6 +30,7 @@ const RECIPES = {
   charm: { label: L('花盆和突變道具'), items: { // 突變道具只影響周圍 1 格，效果在 garden.js 的 FACTORS。coins 是製作時另外要付的島幣
     pot:       { name: L('培育花盆'), cost: { sand: 12, stone: 8, wood: 6 }, max: 20, note: L('可以種 1 株作物，草地、沙灘、沙漠和雪地都能放。也能把田裡的作物挖進來，帶到別的地形') },
     twinpot:   { name: L('配種盆栽'), cost: {}, w: 2, max: 5, shop: 30000, note: L('可以種 2 株。兩株是一樣的突變作物時，突變種子機率 3 倍') },
+    smelter:   { name: L('肥料熔煉爐'), cost: { ingot: 5, sapphire: 2, sunflower: 1 }, odd: Array(5).fill('fire'), w: 2, max: 1, shop: 30000, light: 1.8, safe: true, note: L('可以用中型魚做高級肥料。只有自己能用，每人限 1 座') },
     sprinkler: { name: L('灑水器'), cost: { ingot: 2, glass: 1 }, water: 2, note: L('周圍 2 格碰到的農田和盆栽，會自動澆水，整塊田的土都一直是濕的。每人限 1 個'), max: 1 },
     prism:     { name: L('彩虹稜鏡'), coins: 20000, cost: { glass: 12, ingot: 6, nautilus: 2, oarfish: 1, glowshroom: 1, icecrystal: 6, sapphire: 3 }, charm: true, note: L('周圍 1 格的作物容易變成彩虹，也容易變色') },
     icebox:    { name: L('冰晶座'), coins: 4000, cost: { stone: 40, glass: 8, squid: 3, kingcrab: 1, watermelon: 1, icecrystal: 10 }, charm: true, note: L('周圍 1 格的作物容易變成寒冰') },
@@ -144,11 +145,11 @@ const BREW = {
   volt:  { name: L('雷電肥料'), cost: { eleceel: 1, metal: 2, sand: 2 }, note: L('電鰻的電力像打雷，容易變成銀、金，偶爾變成聖光') },
   deep:  { name: L('深海燈油'), cost: { angler: 1, glass: 1, icecrystal: 1 }, note: L('安康魚的燈光，可能變成聖光或寒冰') },
   elder: { name: L('遠古生長劑'), cost: { coelacanth: 1, egg: 2, glass: 1, sapphire: 1 }, note: L('腔棘魚活了四億年的力量，所有突變的機率變成 6 倍，可以和肥料一起用'), tonic: 2 },
-  // 高級肥料：shop 是燈塔的賣價，不能自己調配
-  swift: { name: L('高級快長肥料'), cost: {}, shop: 4000, note: L('剩下的生長時間減少 60%，也很容易變大、變色') },
-  golden: { name: L('高級黃金肥料'), cost: {}, shop: 9000, note: L('很容易變成金或銀') },
-  prismatic: { name: L('高級彩虹肥料'), cost: {}, shop: 15000, note: L('容易變成彩虹，也很容易變色') },
-  sacred: { name: L('高級聖光肥料'), cost: {}, shop: 18000, note: L('容易變成聖光，偶爾變成彩虹') },
+  // 高級肥料：只能在自己的肥料熔煉爐裡做。midfish 是中型魚，要用哪幾條由玩家選
+  swift: { name: L('高級快長肥料'), cost: { midfish: 2, grow: 2, egg: 2, milk: 1, sand: 6 }, forge: true, note: L('剩下的生長時間減少 60%，也很容易變大、變色') },
+  golden: { name: L('高級黃金肥料'), cost: { midfish: 3, shine: 2, egg: 3, corn: 3, ingot: 2 }, forge: true, note: L('很容易變成金或銀') },
+  prismatic: { name: L('高級彩虹肥料'), cost: { midfish: 4, dye: 2, milk: 3, strawberry: 3, blueberry: 3, glass: 3, sapphire: 1 }, forge: true, note: L('容易變成彩虹，也很容易變色') },
+  sacred: { name: L('高級聖光肥料'), cost: { midfish: 5, tonic: 1, egg: 3, milk: 3, wool: 4, sunflower: 1, icecrystal: 3, sapphire: 1 }, forge: true, note: L('容易變成聖光，偶爾變成彩虹') },
 };
 const EXTRA = { wool: { name: L('羊毛'), from: L('綿羊牧場') } }; // 不是用採的材料
 const ALL = { ...RES, ...EXTRA }; Object.assign(ALL, BREW); Object.values(RECIPES).forEach(g => Object.assign(ALL, g.items));
@@ -205,6 +206,11 @@ const PICS = {
   statue: sprite(24, 38, () => { R(3, 29, 18, 7, ROCK[1]); R(3, 29, 18, 1, ROCK[3]); ball(12, 21, 7, 8, ROCK); ball(12, 10, 6, 6, ROCK); R(6, 1, 3, 6, ROCK[2]); R(15, 1, 3, 6, ROCK[2]); R(9, 9, 2, 2, INK); R(14, 9, 2, 2, INK); R(11, 12, 3, 1, INK); }, INK),
 };
 Object.assign(PICS, {
+  smelter: sprite(32, 36, () => { // 石磚砌的爐子，中間有火，上面有煙囪和一鍋肥料
+    R(22, 1, 6, 12, ROCK[1]); R(22, 1, 2, 12, ROCK[2]); R(21, 1, 8, 2, ROCK[3]); for (let y = 11; y < 34; y++) { const n = y < 15 ? 15 - y : 0; for (let x = 2 + n; x < 30 - n; x++) { const row = Math.floor(y / 4), edge = y % 4 === 0 || (x + (row % 2) * 4) % 8 === 0; R(x, y, 1, 1, edge ? '#7a3d2a' : x < 7 ? '#d98a5c' : x > 24 ? '#96492f' : '#b9633f'); } }
+    R(1, 32, 30, 3, ROCK[1]); R(1, 32, 30, 1, ROCK[3]); blob(16, 25, 7, 7, '#3a1c1a'); R(9, 25, 14, 7, '#3a1c1a'); blob(16, 28, 5, 4, '#e8602c'); R(12, 23, 2, 4, '#e8602c'); R(18, 22, 2, 5, '#e8602c'); blob(16, 29, 3.4, 2.8, '#ffa83a'); blob(16, 30, 1.8, 1.6, '#fff0a0');
+    R(5, 7, 14, 5, STEEL[1]); R(5, 7, 3, 5, STEEL[2]); R(4, 6, 16, 2, STEEL[3]); R(6, 6, 12, 1, '#7ee07a'); R(8, 4, 2, 2, '#b6f5a0'); R(13, 3, 3, 3, '#7ee07a'); R(13, 3, 1, 1, '#eaffdc');
+  }, INK),
   twinpot: sprite(32, 14, () => { R(1, 1, 30, 4, '#8a6cc0'); R(1, 1, 30, 1, '#c8a8f0'); R(3, 2, 12, 2, '#5a3420'); R(17, 2, 12, 2, '#5a3420'); for (let y = 5; y < 13; y++) { const n = Math.floor((y - 5) / 3); R(2 + n, y, 28 - n * 2, 1, '#6a4aa0'); R(2 + n, y, 2, 1, '#a884dc'); R(28 - n, y, 2, 1, '#452c70'); } R(4, 9, 24, 1, '#ffd35c'); R(14, 7, 2, 2, '#ff8ab4'); R(17, 7, 2, 2, '#ff8ab4'); R(14, 8, 5, 2, '#ff8ab4'); R(15, 10, 3, 1, '#ff8ab4'); R(16, 11, 1, 1, '#ff8ab4'); }, INK),
   pot: sprite(16, 14, () => { R(1, 1, 14, 4, '#d9794a'); R(1, 1, 14, 1, '#f3a676'); R(3, 2, 10, 2, '#5a3420'); for (let y = 5; y < 13; y++) { const n = Math.floor((y - 5) / 3); R(2 + n, y, 12 - n * 2, 1, '#c4623a'); R(2 + n, y, 2, 1, '#e8935f'); R(12 - n, y, 2, 1, '#8f4226'); } R(5, 8, 6, 1, '#f3c08a'); }, INK),
   prism: sprite(20, 26, () => { R(4, 21, 12, 4, STEEL[1]); R(4, 21, 12, 1, STEEL[3]); for (let y = 2; y < 20; y++) { const w = (y - 1) * .45; R(10 - w, y, w * 2, 1, '#bfeaf6'); R(10 - w, y, w * .7, 1, '#f4fdff'); } ['#ef4f4f', '#f8a33a', '#f6e04a', '#5cc45a', '#4a90e0', '#9a5ad0'].forEach((col, i) => R(9, 11 + i, 2 + i * .8, 1, col)); }, INK),

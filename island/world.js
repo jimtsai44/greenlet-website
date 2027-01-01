@@ -125,8 +125,10 @@ const FOOD = [39.5, 10], MATS = [46.5, 10], CASTLE = [166.5, -48], OLD = [84.5, 
 function put(img, x, y, solid, tree) { DECOR.push({ img, x, y, tree, tile: index(Math.floor(x), Math.ceil(y) - 1) }); if (solid) block(Math.floor(x), Math.ceil(y) - 1); }
 // 野生的樹、石頭和花：蓋房子或開墾時會自動清掉
 // res 是可以採到的資源
-const RES = new Map([[P.rock, 'stone'], [P.ore, 'metal'], [P.sandpile, 'sand'], [P.stump, 'wood'], [P.log, 'wood'], [P.driftwood, 'wood'], ...TOWN.crystal.map(im => [im, 'icecrystal']), [TOWN.sapphire, 'sapphire']]);
-function grow(img, x, y, solid, tree) { DECOR.push({ img, x, y, tree, wild: true, res: tree ? 'wood' : RES.get(img), tile: index(Math.floor(x), Math.ceil(y) - 1) }); if (solid) { const i = index(Math.floor(x), Math.ceil(y) - 1); if (!blocked[i]) wild[i] = 1; } }
+const RES = new Map([[P.rock, 'stone'], [P.ore, 'metal'], [P.sandpile, 'sand'], [P.stump, 'wood'], [P.log, 'wood'], [P.driftwood, 'wood'], [P.bush, 'wood'], [TOWN.dry, 'wood'], [TOWN.barrel, 'wood'], ...TOWN.saguaro.map(im => [im, 'wood']), ...TOWN.crystal.map(im => [im, 'icecrystal']), [TOWN.sapphire, 'sapphire']]);
+// by：weed 是草叢和枯草，只能用手拔；cactus 是仙人掌，和樹一樣用斧頭砍
+const BY = new Map([[P.bush, 'weed'], [TOWN.dry, 'weed'], [TOWN.barrel, 'cactus'], ...TOWN.saguaro.map(im => [im, 'cactus'])]);
+function grow(img, x, y, solid, tree) { DECOR.push({ img, x, y, tree, by: BY.get(img), wild: true, res: tree ? 'wood' : RES.get(img), tile: index(Math.floor(x), Math.ceil(y) - 1) }); if (solid) { const i = index(Math.floor(x), Math.ceil(y) - 1); if (!blocked[i]) wild[i] = 1; } }
 put(ART.greenhouse, 22, 9); put(ART.stall, 28, 9); put(ART.silo, 31.6, 9); put(ART.silo, 33.3, 9); put(ART.barn, 5.4, 23); put(ART.foodShop, ...FOOD); put(ART.matShop, ...MATS); put(ART.shed, 40, 19); put(ART.fishShop, ...FISHERY);
 VILLAGE.forEach(([x, y, i]) => { put(PORT.house[i], x, y); block(Math.round(x - 1.5), Math.ceil(y) - 2, 3, 2); });
 for (const [img, x, y] of [[PORT.rack, 78, 43], [PORT.net, 84.3, 49], [PORT.anchor, 86, 49]]) { put(img, x, y); block(Math.floor(x - 1), Math.ceil(y) - 1, 2, 1); }
@@ -207,12 +209,13 @@ const nearLight = (x, y) => KEEP.some(r => within(x, y, r)); // 這些地方不�
 // 樹冠有三格高，會蓋住後面的路、橋和路燈：這種位置不長樹
 const LIT = DECOR.filter(o => o.img === P.lamp || o.img === CRAFT.PICS.twinlamp), byLamp = (x, y) => LIT.some(o => Math.abs(o.x - x) < 1.6 && Math.abs(o.y - y) < 1.6);
 const hides = (x, y) => [[0, 0], [0, -1], [0, -2], [0, -3], [-1, -1.5], [1, -1.5], [-1, -2.5], [1, -2.5]].some(([a, b]) => roadDist(x + a, y + b) < 1.1 || onBridge(Math.floor(x + a), Math.floor(y + b)) || tileType(Math.floor(x + a), Math.floor(y + b)) === 'S');
+const half = {}, every2 = k => (half[k] = (half[k] || 0) + 1) % 2; // 沙漠的仙人掌和枯草，每兩棵只長一棵
 // 農場外的野地：森林密度由雜訊決定，不同區域有不同樹種
 for (let gy = Y0; gy < Y0 + H - 2; gy += 2) for (let gx = X0; gx < X0 + W - 2; gx += 2) {
   const x = gx + .5 + hash(gx, gy, 80), y = gy + 1 + hash(gx, gy, 81), tx = Math.floor(x), ty = Math.ceil(y) - 1, i = index(tx, ty), q = hash(gx, gy, 82);
   if (TYPE[i] === 'E' && EDGE[i] > 1.2 && !blocked[i] && !wild[i] && roadDist(x, y) > 1.7 && !nearLight(tx, ty) && !byLamp(x, y)) { // 沙漠：仙人掌、紅岩、枯草和礦石
     const many = noise(x / 9, y / 9, 87), v = Math.floor(q * 97) % 3;
-    if (q < (many > .5 ? .2 : .08)) grow(TOWN.saguaro[v], x, y, true); else if (q < .27) grow(TOWN.barrel, x, y, true); else if (q < .34) grow(TOWN.dry, x, y, true); else if (q < .385) grow(TOWN.mesa[v % 2], x, y, true); else if (q < .4) grow(TOWN.skull, x, y, true);
+    if (q < (many > .5 ? .2 : .08)) { if (every2('tall')) grow(TOWN.saguaro[v], x, y, true); } else if (q < .27) { if (every2('ball')) grow(TOWN.barrel, x, y, true); } else if (q < .34) { if (every2('dry')) grow(TOWN.dry, x, y, true); } else if (q < .385) grow(TOWN.mesa[v % 2], x, y, true); else if (q < .4) grow(TOWN.skull, x, y, true);
     else if (q > .965) grow(hash(gx, gy, 88) < .3 ? TOWN.sapphire : P.ore, x, y, true); else if (q > .94) grow(P.rock, x, y, true); else if (q > .9) grow(P.sandpile, x, y);
     continue;
   }
