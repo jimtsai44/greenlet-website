@@ -1,7 +1,7 @@
 (() => {
 'use strict';
 /* 剛更新的幾分鐘，瀏覽器可能拿到舊網頁配新程式，遊戲會停在一片藍色。版本不一樣就重新拿一次最新的。每次更新要和 index.html 的 ?v= 一起改 */
-const BUILD = '87';
+const BUILD = '88';
 if ((/[?&]v=(\d+)/.exec((document.currentScript || {}).src || '') || [])[1] !== BUILD || typeof L === 'undefined' || typeof ROOM === 'undefined') {
   let again = false; try { again = sessionStorage.getItem('island-fresh') !== BUILD; sessionStorage.setItem('island-fresh', BUILD); } catch (e) { again = false; }
   if (again) { location.replace(`${location.pathname}?fresh=${Date.now()}`); return; }
@@ -2644,7 +2644,7 @@ const HELP = [ // 玩法：[分類, [[小標題, 說明], …]]。只寫怎麼�
     [L('賣魚'), L('漁港的漁市場價錢最好，每天還有一種魚特別貴。特別大、顏色不同或有其他特性的魚，要賣給水族研究所的海豹館長。')],
     [L('水族研究所'), L('在漁港東邊，走過石橋就到。小水族箱放你釣過的魚，大水槽放全家最值錢的 7 條。門口左邊的魚缸是最值錢的 7 隻小型魚，右邊是最值錢的 7 隻蝦子、梭子蟹和小龍蝦，走過去就能看。')],
     [L('魚缸'), L('跟水族研究所的海豹館長買，要交材料和島幣。可以擺在島上或家裡，點魚缸就會放大，可以放魚進去，淡水魚和海水魚可以一起養。按「餵食」選作物，再點想丟的位置，魚會游過來搶著吃。沒吃完的最多留 12 小時。按「佈置」可以放裝飾、換底沙和背景，小型魚缸放 3 個、中型 6 個、大型 12 個。')],
-    [L('養小魚'), L('兩隻同一種的成魚在同一天都吃飽，隔天天亮就有機會生小魚。島上的一天是 12 小時，天亮是 1 點和 13 點。小魚每天吃飽就會長大：幼魚 2 天、半大 3 天，大型魚要兩倍的天數。沒吃飽只是不長大，不會死掉。小魚可能有爸媽的特性，也可能有爸媽前一天吃的作物的特性，吃越多有機會越高。偶爾會有爸媽沒有的特性。養大的魚放在背包另外一區，可以賣給漁市場和食物店，有特性的只有水族研究所收。價錢是釣到的一半，原本不到 100$ 的魚不打折。')],
+    [L('養小魚'), L('兩隻同一種的成魚在同一天都吃飽，隔天天亮就有機會生小魚。島上的一天是 12 小時，天亮是 1 點和 13 點，天黑是 8 點和 20 點。小型魚吃飽以後，每次天黑和天亮都會長大一次，最快一天就是成魚。中型魚要吃飽 3 天，大型魚要 8 天。沒吃飽只是不長大，不會死掉。小魚可能有爸媽的特性，也可能有爸媽前一天吃的作物的特性，吃越多有機會越高。偶爾會有爸媽沒有的特性。養大的魚放在背包另外一區，可以賣給漁市場和食物店，有特性的只有水族研究所收。價錢是釣到的一半，原本不到 100$ 的魚不打折。')],
   ]],
   [L('採集和合成'), [
     [L('採集'), L('點樹、石頭、沙堆和礦石，等圓圈跑滿就能拿到材料。採過的地方過一陣子會長回來。')],
@@ -3236,21 +3236,24 @@ function openFurnish(tab) {
 const FOODS = 12, STALE = 12 * 60 * MIN, CRUMB = .0002; // 缸底最多幾種作物、作物留多久、少於幾公斤就當作沒有
 const fullAt = q => Math.min(8, FRY.mass(q) * .3); // 一天吃自己體重的三成會飽，最多 8 公斤
 const HALF = 720, dayOf = t => Math.round(CLOCK.dawn(t) / MIN), ate = (q, day = dayOf(Date.now())) => q.e && q.e[0] === day ? q.e[1] : 0, roomIn = (q, day) => { const n = fullAt(q) - ate(q, day); return n < CRUMB ? 0 : n; }; // HALF：島上的一天是幾分鐘
-function bite(q, g, c2, day = dayOf(Date.now())) { // 吃一口。作物的特性也照重量記下來，生小魚時照比例算機率
-  if (q.e && q.e[0] < day) return 0; // 昨天的還沒算完（newDay），先不吃
-  const a = Math.min(g, roomIn(q, day)), n = ate(q, day) + a, got = ate(q, day) ? { ...q.e[2] } : {}; if (!a) return 0; if (c2.startsWith('m:')) MUT.traits(c2.slice(2)).forEach(t => { got[t] = +((got[t] || 0) + a).toFixed(5); });
+function bite(q, g, c2, past) { // 吃一口。作物的特性也照重量記下來，生小魚時照比例算機率
+  const day = past || dayOf(Date.now()); if (q.e && q.e[0] < day) return 0; // 昨天的還沒算完（newDay），先不吃
+  const a = Math.min(g, roomIn(q, day));
+  if (a && !past && FRY.quick(q) && CLOCK.night()) q.u = day; // 天黑以後才吃的，等天亮才算
+  const n = ate(q, day) + a, got = ate(q, day) ? { ...q.e[2] } : {}; if (!a) return 0; if (c2.startsWith('m:')) MUT.traits(c2.slice(2)).forEach(t => { got[t] = +((got[t] || 0) + a).toFixed(5); });
   q.e = [day, +n.toFixed(5), ...(Object.keys(got).length ? [got] : [])]; return a;
 }
 function newDay(k, tank, seen2) { // 過了天亮：把前一天算完，吃飽的長大、生小魚；剩的作物隔天繼續吃。很久沒來也會一天一天補算。seen2：正在看這個魚缸，今天的讓牠們自己游過去吃
-  const today = dayOf(Date.now()), born = []; let changed = false, grew = 0;
+  const today = dayOf(Date.now()), born = []; let changed = false;
+  const dusk = d => { if (Date.now() < CLOCK.dusk(d * MIN)) return; tank.f.forEach(q => { if (!FRY.quick(q) || !q.e || q.e[0] !== d || q.u === d || roomIn(q, d)) return; q.u = d; FRY.grow(q); changed = true; if (FRY.grown(q)) { delete q.u; joinPool(q); } }); }; // 天黑：天黑以前吃飽的小型魚長大
   const share = (from, to) => { (tank.food || []).forEach(o => { if (dayOf(o.t) === from) for (const q of tank.f) { if (o.g < CRUMB) break; o.g -= bite(q, o.g, o.c, to); } }); if (tank.food) { tank.food = tank.food.filter(o => o.g >= CRUMB); if (!tank.food.length) delete tank.food; } };
   for (let i = 0; i < 40; i++) {
-    const d = Math.min(...tank.f.filter(q => q.e).map(q => q.e[0]), ...(tank.food || []).map(o => dayOf(o.t)), today); if (d >= today) break; changed = true; share(d, d);
-    const young = tank.f.filter(q => !FRY.grown(q)).map(q => [q, q.z]), was = q => !!q.e && q.e[0] === d, full = tank.f.filter(q => was(q) && !roomIn(q, d)); born.push(...FRY.day(k, tank.f, q => full.includes(q))); grew += young.filter(([q, z]) => q.z !== z).length; young.forEach(([q]) => { if (FRY.grown(q)) joinPool(q); });
+    const d = Math.min(...tank.f.filter(q => q.e).map(q => q.e[0]), ...(tank.food || []).map(o => dayOf(o.t)), today); dusk(d); if (d >= today) break; changed = true; share(d, d);
+    const young = tank.f.filter(q => !FRY.grown(q)), was = q => !!q.e && q.e[0] === d, full = tank.f.filter(q => was(q) && !roomIn(q, d)); born.push(...FRY.day(k, tank.f, q => full.includes(q))); young.forEach(q => { if (FRY.grown(q)) { delete q.u; joinPool(q); } });
     tank.f.forEach(q => { if (was(q)) delete q.e; }); if (d + HALF < today || d + HALF === today && !seen2) share(d, d + HALF); if (tank.food) { tank.food = tank.food.filter(o => dayOf(o.t) !== d || d + HALF >= today && Date.now() - o.t < STALE); if (!tank.food.length) delete tank.food; }
-    if (d + HALF >= today) break;
+    if (d + HALF >= today) { dusk(today); break; }
   }
-  return { changed, born, grew };
+  return { changed, born };
 }
 const ownTanks = () => [...S.things.flatMap(q => isTank(q) ? [[q.k, q]] : q.on && q.on.t ? [[q.on.t, q.on]] : []), ...S.inner.items.flatMap(q => isTank(q) ? [[q.k, q]] : q.on && q.on.t ? [[q.on.t, q.on]] : []), ...S.kept.filter(q => q.t === 'tank').map(q => [q.k, q])]; // 自己所有的魚缸，收起來的也算
 function tickFry() {
@@ -3291,7 +3294,7 @@ function openTank(k, tank, moves, owner) { // moves：擺在島上的才有，�
     if (h.hand) return card.replaceChildren(el('b', { textContent: `${foodName(h.hand.c)} × ${handLeft(h.hand)}` }), line(L('點魚缸裡想丟的位置，就會從上面丟下去。')), ...(f.every(q => !roomIn(q)) ? [line(L('魚都吃飽了，沒吃完的最多留 12 小時。'))] : []));
     const q = h.sel; if (!q) return card.replaceChildren(line(show ? show.none : L('魚缸裡還沒有魚。'))); if (show) return card.replaceChildren(el('b', { textContent: nameIn(q) }), line(fishText(q)), line(L`平常賣 ${Math.round(FRY.price(q) * 1.2)}$`), line(q.r ? L`飼養者：${q.by}` : L`捕獲者：${q.by}`)); const d = FISH[LIFE.sort(q.k)];
     const young = !FRY.grown(q), days = young ? FRY.need(q) - (q.n || 0) : 0;
-    card.replaceChildren(el('b', { textContent: FRY.name(q) }), line(fishText(q)), ...(owner ? [] : [fullBar([q])]), ...(young ? [line(q.z ? L`再吃飽 ${days} 天就是成魚` : L`再吃飽 ${days} 天會長大`)] : S.found[q.k] || S.found[LIFE.sort(q.k)] ? [line(L`野外住在${homeOf(d)}${d.night ? L('，晚上才有') : ''}`)] : []));
+    card.replaceChildren(el('b', { textContent: FRY.name(q) }), line(fishText(q)), ...(owner ? [] : [fullBar([q])]), ...(young ? [line(FRY.quick(q) ? q.z ? L('吃飽以後，天黑或天亮就是成魚') : L('吃飽以後，天黑或天亮就會長大') : q.z ? L`再吃飽 ${days} 天就是成魚` : L`再吃飽 ${days} 天會長大`)] : S.found[q.k] || S.found[LIFE.sort(q.k)] ? [line(L`野外住在${homeOf(d)}${d.night ? L('，晚上才有') : ''}`)] : []));
   };
   const shut = () => { h.set = null; menu2(); }, decorated = () => { const d = tank.deco; if (d) { if (!d.d || !d.d.length) delete d.d; if (!Object.keys(d).length) delete tank.deco; } refreshLots(); save(); };
   const menu2 = () => { h.show(); if (owner) return tools.replaceChildren(); if (h.set) return tools.replaceChildren(...(h.set.sel >= 0 ? [button(L('收起來'), () => { const [q] = tank.deco.d.splice(h.set.sel, 1); S.reef[q[0]] = (S.reef[q[0]] || 0) + 1; h.set.sel = -1; decorated(); SFX.play('pickup'); menu2(); }, { className: 'owned' })] : [button(L('選裝飾'), () => openDecor(k, tank, moves), { className: 'owned' })]), button(L('沙和背景'), () => openBacks(k, tank, moves), { className: 'owned' }), button(L('完成'), shut)); tools.replaceChildren(...(h.hand ? [button(L('換別的作物'), () => openFeed(k, tank, moves), { className: 'owned' }), button(L('不餵了'), () => { h.hand = null; menu2(); })] : [button(L('餵食'), () => openFeed(k, tank, moves), { disabled: !f.length }), button(L('放魚和撈魚'), () => openKeep(k, tank, moves), { className: 'owned' }), button(L('佈置'), () => { h.set = { hand: null, sel: -1 }; menu2(); }, { className: 'owned' })])); };

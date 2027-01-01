@@ -9,7 +9,8 @@ const hour = (t = Date.now()) => { const p = pass(t); return p < DAY ? 6 + p * 1
 const night = (t = Date.now()) => pass(t) >= DAY;
 const left = (t = Date.now()) => { const p = pass(t); return (p < DAY ? DAY - p : 12 - p) * 3600e3; }; // 再多久換日夜
 const dawn = t => t + left(t) + (night(t) ? 0 : NIGHT) * 3600e3; // t 之後的下一次天亮
-return { hour, night, left, dawn };
+const dusk = at => at - NIGHT * 3600e3; // 這次天亮以前的那一次天黑
+return { hour, night, left, dawn, dusk };
 })();
 /* 牧場產物、食物、釣魚、商店價格和村民的工作。想調整價格或機率，改這裡就好。 */
 const LIFE = (() => {
