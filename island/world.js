@@ -300,6 +300,7 @@ const BED = new Uint8Array(W * H), PATCHES = [];
     while (got.length < size && edge.length) { let b = 0; edge.forEach((q, n) => { if (q[0] > edge[b][0]) b = n; }); const [, x, y] = edge.splice(b, 1)[0]; got.push([x, y]);
       for (const [a, c] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) { const i = index(a, c); if (seen.has(i) || !free(a, c, k)) continue; seen.add(i); edge.push([v(k, a, c) * .8 + hash(a, c, 147) * .12 - Math.hypot(a - x0, c - y0) * .09, a, c]); } }
     if (got.length < 20) continue; got.forEach(([x, y]) => { BED[index(x, y)] = k; }); PATCHES.push({ k: k === 1 ? 'reef' : 'grass', x: x0 + .5, y: y0 + .5, n: got.length }); } }
+const waterAt = (x, y) => lineDist(x, y, RIVER) < 2.2 ? 'river' : 'lake'; // 河和湖裡，這裡是河還是湖
 const zoneAt = (x, y) => { // 這個水面屬於哪一種地形
   if (inWorld(Math.floor(x), Math.floor(y)) && COAST[index(Math.floor(x), Math.floor(y))] > 1) return 'fresh';
   const z = SEABED.find(q => Math.hypot(x - q.x, (y - q.y) * 1.25) < q.r); return z ? z.k : ['open', 'reef', 'grass'][at(BED, Math.floor(x), Math.floor(y), 0)];
@@ -349,5 +350,5 @@ function map() { // 小地圖，1 格 1 像素
 }
 const PIERS = BRIDGES.slice(-4);
 const cold = (x, y) => at(COLD, Math.floor(x), Math.floor(y), 0) === 1;
-return { SHORE, luckSpots, luckOf, PYRAMID, BED, PATCHES, OLD, stony, PALACE, cold, IGLOO, XMAS, desert, SEABED, zoneAt, BOATS, FISHERY, FOOD, MATS, CASTLE, COWS, SHEEP, HENS, GARDENS, CAMP, BENCHES, X0, Y0, W, H, PIERS, setLots, setBare, inLot, cleared, buildable, placeable, reserved, PUBLIC, ROOMY, LIGHT, reach, OLD_TREES, DECOR, LAMPS, COAST, EDGE, TYPE, within, index, inWorld, at, coast, tileType, onBridge, walkable, drawGround, map };
+return { SHORE, luckSpots, luckOf, PYRAMID, BED, PATCHES, OLD, stony, PALACE, cold, IGLOO, XMAS, desert, SEABED, zoneAt, waterAt, BOATS, FISHERY, FOOD, MATS, CASTLE, COWS, SHEEP, HENS, GARDENS, CAMP, BENCHES, X0, Y0, W, H, PIERS, setLots, setBare, inLot, cleared, buildable, placeable, reserved, PUBLIC, ROOMY, LIGHT, reach, OLD_TREES, DECOR, LAMPS, COAST, EDGE, TYPE, within, index, inWorld, at, coast, tileType, onBridge, walkable, drawGround, map };
 })();

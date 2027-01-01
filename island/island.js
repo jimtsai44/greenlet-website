@@ -1,7 +1,7 @@
 (() => {
 'use strict';
 /* 剛更新的幾分鐘，瀏覽器可能拿到舊網頁配新程式，遊戲會停在一片藍色。版本不一樣就重新拿一次最新的。每次更新要和 index.html 的 ?v= 一起改 */
-const BUILD = '105';
+const BUILD = '106';
 if ((/[?&]v=(\d+)/.exec((document.currentScript || {}).src || '') || [])[1] !== BUILD || typeof L === 'undefined' || typeof ROOM === 'undefined') {
   let again = false; try { again = sessionStorage.getItem('island-fresh') !== BUILD; sessionStorage.setItem('island-fresh', BUILD); } catch (e) { again = false; }
   if (again) { location.replace(`${location.pathname}?fresh=${Date.now()}`); return; }
@@ -118,7 +118,7 @@ function oldTanks(d) { // 以前室內的小魚缸拿掉了：魚回背包，島
   S.coins += 350 * n; Object.entries({ glass: 4, plank: 2, sand: 4 }).forEach(([k, a]) => { S.mats[k] = (S.mats[k] || 0) + a * n; }); setTimeout(() => news(L`以前的魚缸收回了：退還 ${350 * n}$ 和材料，裡面的魚都回到背包。水族研究所有新的魚缸。`), 4500);
 }
 /* 水族研究所外面的兩個展示魚缸：左邊 s 是小型魚，右邊 c 是蝦子、梭子蟹和小龍蝦，各放全家最值錢的 7 隻。釣到或在魚缸裡養大的都算，賣掉了紀錄還在 */
-const CRUST = new Set(['shrimp', 'crab', 'crayfish']), poolOf = k => CRUST.has(LIFE.sort(k)) ? 'c' : LIFE.sizeOf(k) === 'small' ? 's' : '';
+const CRUST = new Set(['shrimp', 'glowshrimp', 'crab', 'crayfish']), poolOf = k => CRUST.has(LIFE.sort(k)) ? 'c' : LIFE.sizeOf(k) === 'small' ? 's' : '';
 const topPool = list => list.sort((a, b) => FRY.price(b) - FRY.price(a) || b.w - a.w || (a.k + a.by < b.k + b.by ? -1 : 1)).slice(0, TOPS), poolFish = q => { const { z, n, ...o } = FRY.clean(q); return { k: q.k, w: num(q.w, 0, 1e4, 0), ...o }; };
 const cleanPools = d => Object.fromEntries(['s', 'c'].map(id => [id, topPool((d && Array.isArray(d[id]) ? d[id] : []).slice(0, TOPS).filter(q => q && has(LIFE.CATCH, q.k) && poolOf(q.k) === id).map(poolFish))]));
 const joinPool = q => { const id = poolOf(q.k); if (id && S.pools) S.pools[id] = topPool([...S.pools[id], poolFish(q)]); };
@@ -451,7 +451,7 @@ function update(dt) {
       v.phase += dt * .009; if (Math.abs(p.x - v.x) > .1) v.face = Math.sign(p.x - v.x);
       if (step(v, p.x, p.y, dt * (v.slot && v.slot.run ? .0044 : .003))) v.path.shift(); if (!v.path.length) { v.phase = 0; arrive(v); } continue;
     }
-    if (v.fish && performance.now() > v.fish.bite + 900) { if (Math.random() < .6) v.show = { k: LIFE.catchFish(WORLD.zoneAt(v.fish.x, v.fish.y), CLOCK.hour()), until: performance.now() + 2600 }; v.fish.bite = performance.now() + 9000 + Math.random() * 14000; }
+    if (v.fish && performance.now() > v.fish.bite + 900) { if (Math.random() < .6) v.show = { k: LIFE.catchFish(WORLD.zoneAt(v.fish.x, v.fish.y), CLOCK.hour(), false, 1, WORLD.waterAt(v.fish.x, v.fish.y)), until: performance.now() + 2600 }; v.fish.bite = performance.now() + 9000 + Math.random() * 14000; }
     if (v.slot && v.slot.next && (v.wait -= dt) < 0) { v.wait = 7000 + Math.random() * 9000; const p = v.slot.next(v); if (v.slot.run) v.wait = 0; if (p && seen[WORLD.index(...p.map(Math.floor))]) { v.path = pathTo(v, ...p); v.fish = null; } continue; }
     if (v.slot && (v.slot.act || v.slot.next)) { // 正在忙，待在原地；工作的時候做一陣子就換個地方
       v.target = null;
@@ -674,7 +674,7 @@ const lucks = (f, deep) => { const up = {}, spot = WORLD.luckOf(f.x, f.y); Objec
 function reel() {
   const f = me.fish, t = performance.now(); me.fish = null;
   if (t < f.bite) { SFX.play('fail'); feel('sulk', true); return toast(f.practice ? L('太早拉了！等「！」出現再點。找阿海可以再練習一次。') : L('太早拉了。魚會先拉著浮標跑，等浮標沉下去、出現「！」再點一下畫面。')); }
-  const base = !f.practice && seekOld(WORLD.zoneAt(f.x, f.y)) ? 'ancient' : LIFE.catchFish(WORLD.zoneAt(f.x, f.y), CLOCK.hour(), boosted('lure'), (GOODS[f.rod] || {}).rare), deep = f.mood ? sunk(f, t - f.bite) : 0, ok = deep > .95, g = f.practice ? '' : LIFE.grade(lucks(f, deep)), k = g ? `${base}_${g}` : base, first = !S.found[base], more = g || f.practice || base === 'ancient' ? 1 : 1 + extra('fish', .1); let w = 0; if (base === 'ancient' && S.tale.tower.ch > 0 && S.tower.old < 2) S.tower.old++; if (g) { weighAll(); w = LIFE.weigh(k); addHeft(S, k, [w]); S.heavy[k] = Math.max(S.heavy[k] || 0, w); S.found[k] = (S.found[k] || 0) + 1; setTimeout(() => SFX.play('sparkle'), 450); }
+  const base = !f.practice && seekOld(WORLD.zoneAt(f.x, f.y)) ? 'ancient' : LIFE.catchFish(WORLD.zoneAt(f.x, f.y), CLOCK.hour(), boosted('lure'), (GOODS[f.rod] || {}).rare, WORLD.waterAt(f.x, f.y)), deep = f.mood ? sunk(f, t - f.bite) : 0, ok = deep > .95, g = f.practice ? '' : LIFE.grade(lucks(f, deep)), k = g ? `${base}_${g}` : base, first = !S.found[base], more = g || f.practice || base === 'ancient' ? 1 : 1 + extra('fish', .1); let w = 0; if (base === 'ancient' && S.tale.tower.ch > 0 && S.tower.old < 2) S.tower.old++; if (g) { weighAll(); w = LIFE.weigh(k); addHeft(S, k, [w]); S.heavy[k] = Math.max(S.heavy[k] || 0, w); S.found[k] = (S.found[k] || 0) + 1; setTimeout(() => SFX.play('sparkle'), 450); }
   S.prize = topFish([...(S.prize || []), { k, w }]); joinPool({ k, w }); topsNew = true; put(k, more); if (!f.practice) wearOut(f.rod); S.found[base] = (S.found[base] || 0) + more; lost3 = 0; if (ok) { const q = float2(me, f, t); me.splash = { x: q.x, y: q.y, t }; SFX.play('splash'); } feel(first ? 'surprise' : g || FISH[base].base >= LIFE.RARE ? 'proud' : 'happy', true); const d = today$(); d.fish = (d.fish || 0) + 1; d.catch = d.catch || {}; d.catch[base] = (d.catch[base] || 0) + 1; TELLERS.forEach(v => { const o = opened(v); if (o && (o.fish || (o.night && CLOCK.night()))) S.tale[v.key].n++; }); SFX.play('reel'); float(me.x, me.y - 1.9, `${nameOf(k)} +${more}`);
   if (f.practice && !S.lesson) { S.lesson = true; put('rope', 1); toast(L`釣到${nameOf(k)}了！阿海送你 1 條繩子，可以拿來做釣竿。`); } else toast(`${L`${first ? L('第一次釣到') : L('釣到')}${nameOf(k)}了！`}${w ? L`重 ${kg(w)}。` : ''}`);
   save();
@@ -1383,7 +1383,7 @@ function tickAway() { // 上線時補算離線採集；玩的時候每分鐘記�
   const now = Date.now(), from = S.here; S.here = now; if (!from || from > now || now - from < AWAY.every) return;
   const start = Math.max(from, now - AWAY.max), seed = seedOf(USER), got = {};
   for (let n = Math.ceil(start / AWAY.every); (n + 1) * AWAY.every <= now; n++) {
-    let k = choreAt(seed, n); if (k === 'rest') continue; if (k === 'fish') k = LIFE.catchFish(ART.hash(seed, n % 9973, 745) < .6 ? 'open' : 'fresh', CLOCK.hour(n * AWAY.every)); got[k] = (got[k] || 0) + AWAY.n;
+    let k = choreAt(seed, n); if (k === 'rest') continue; if (k === 'fish') k = LIFE.catchFish(ART.hash(seed, n % 9973, 745) < .6 ? 'open' : 'fresh', CLOCK.hour(n * AWAY.every), false, 1, ART.hash(seed, n % 9973, 747) < .5 ? 'river' : 'lake'); got[k] = (got[k] || 0) + AWAY.n;
   }
   const list = Object.entries(got); if (!list.length) return; list.forEach(([k, n]) => { put(k, n); if (has(FARMED, k) || has(FISH, k)) S.found[k] = (S.found[k] || 0) + n; }); save();
   if (!haul) haul = { ms: 0, got: {} }; haul.ms += now - from; list.forEach(([k, n]) => { haul.got[k] = (haul.got[k] || 0) + n; });
@@ -3135,7 +3135,7 @@ const labRoom = () => museum = museum || ROOM.museum(bestLab(), Object.keys(ITEM
 const inView = q => !inside.lab || Math.abs(q.y - cam.y) < low.height / 32 + 6; // 長廊很長，只算畫面附近的
 // 水族研究所：釣過的魚會出現在自己的水族箱裡，還沒釣過的是空的
 const MIXED = k => LIFE.MIXES.filter(g => S.found[`${k}_${g}`]); // 這種魚釣過哪些特別的
-const HOMES = [[L('河流和湖泊'), d => d.at.fresh], [L('近海'), d => !d.at.fresh && d.base < LIFE.RARE], [L('深海和稀有'), d => !d.at.fresh && d.base >= LIFE.RARE]];
+const HOMES = [[L('河流和湖泊'), d => d.at.fresh], [L('近海'), d => !d.at.fresh && (d.base < LIFE.RARE || d.size === 'small')], [L('深海和稀有'), d => !d.at.fresh && d.base >= LIFE.RARE && d.size !== 'small']];
 const seaList = () => HOMES.map(([name, is]) => { const all = Object.keys(FISH).filter(k => is(FISH[k])).map(s => ({ s, f: S.found[s] ? [s, ...(FISH[s].base < 30 ? [s] : []), ...MIXED(s).slice(-2).map(g => `${s}_${g}`)] : [] })); return { name, n: all.filter(q => q.f.length).length, all }; });
 // 館裡的大水槽：全家釣過最值錢的 7 條
 const prizes = () => topFish([...(S.prize || []).map(q => ({ ...q, by: S.name })), ...[...friends.values()].flatMap(f => (f.prize || []).map(q => ({ ...q, by: f.name })))]);
@@ -3171,7 +3171,7 @@ setInterval(tickTops, 1500);
 let aquarium = null; const seaRoom = () => aquarium = aquarium || ROOM.aquarium(seaList());
 const aquaText = q => q.f.length ? [FISH[q.s].name, L`釣過 ${S.found[q.s]} 條`, ...(MIXED(q.s).length ? [MIXED(q.s).length > 3 ? L`特別的 ${MIXED(q.s).length} 種` : MIXED(q.s).map(g => gradeName(q.s, g)).join(L('、'))] : [])] : [L('？？？'), L('還沒釣到過')];
 const gradeName = (k, g) => LIFE.words(k, g).join(EN ? ' ' : '');
-const homeOf = d => Object.keys(LIFE.ZONES).every(z => z === 'fresh' || d.at[z]) ? L('所有海域') : Object.keys(d.at).map(z => LIFE.ZONES[z]).join(L('、')); // 這種魚住在哪裡
+const homeOf = d => d.only ? d.only === 'river' ? L('河流') : L('池塘和湖泊') : Object.keys(LIFE.ZONES).every(z => z === 'fresh' || d.at[z]) ? L('所有海域') : Object.keys(d.at).map(z => LIFE.ZONES[z]).join(L('、')); // 這種魚住在哪裡
 function openAqua(q) { // 一種魚的圖鑑：普通的和特別的樣子，只有水族研究所看得到
   const k = q.s, d = FISH[k], G = LIFE.GRADE; if (!q.f.length) return toast(L('這個水族箱還是空的。釣到還沒釣過的魚，就會住進來。'));
   const cell = (key, name, n) => n ? el('div', { className: /_big/.test(key) ? 'giant' : 'usual' }, el('img', { src: icons[key], alt: '' }), el('b', { textContent: name }), el('small', { textContent: L`釣過 ${n} 條` }), ...(fancy(key) ? [el('small', { textContent: S.heavy[key] ? L`最重 ${kg(S.heavy[key])}` : L('沒有重量紀錄') })] : [])) : el('div', {}, mystery(), el('b', { textContent: L('？？？') }), el('small', { textContent: L('還沒釣到過') }));
@@ -3314,7 +3314,7 @@ function drawItem(q, list, t) {
   if (d.clock) { const h = CLOCK.hour(), cx = Math.round(x * 16) - ox - 1, cy = Math.round(y * 16) - oy - 9, hand = (a, len, col) => { c.fillStyle = col; for (let i = 0; i <= len; i++) c.fillRect(Math.round(cx + Math.sin(a) * i), Math.round(cy - Math.cos(a) * i), 1, 1); }; hand(h % 1 * Math.PI * 2, 4, '#2a1a1f'); hand(h / 6 * Math.PI, 3, '#c2483f'); }
   if (d.tank) drawSwim(q.k, q, x, y, t);
 }
-const CRAWL = new Set(['shrimp', 'crab', 'lobster', 'kingcrab', 'crayfish', 'octopus']); // 待在箱底的
+const CRAWL = new Set(['shrimp', 'glowshrimp', 'flounder', 'crab', 'lobster', 'kingcrab', 'crayfish', 'octopus']); // 待在箱底的
 function drawSwim(k, { f, deco }, x, y, t) { // 魚缸裡游的魚。x 是中間，y 是魚缸的底
   if (deco && (deco.s || deco.b)) stamp(ROOM.dressTank(k, deco), x, y); if (!f.length) return; const im = PICS[k], [a, b, w, h] = ROOM.ITEMS[k].water, left = Math.round(x * 16 - im.width / 2) - ox + a, top = Math.round(y * 16 - im.height) - oy + b, small = k === 'tankS', big = k === 'tankL';
   c.save(); c.beginPath(); c.rect(left, top, w, h); c.clip();

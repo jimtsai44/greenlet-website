@@ -256,10 +256,10 @@ function museum(list, order, kind) {
    list 是 [{ name 區名, n 釣過幾種, all: [{ s 種類, f 水族箱裡的魚 }] }]，依序是河湖、近海、深海 */
 const HALLS = [[0, 7, [1, 4]], [8, 10, [9, 12, 15]], [19, 7, [20, 23]]];
 function aquarium(list) {
-  const items = [], zones = [], put = (k, x, y, more) => items.push({ k, x, y, r: 0, ...more }); put('ocean', 0, -5);
+  const items = [], zones = [], put = (k, x, y, more) => items.push({ k, x, y, r: 0, ...more }), rows = Math.max(...list.map((q, i) => Math.ceil(q.all.length / HALLS[i][2].length))), h = rows * 3 + 5; put('ocean', 0, -5); // 魚變多，房間就變長
   list.forEach(({ name, n, all }, i) => { const [x, w, cols] = HALLS[i]; zones.push({ name: `${name} ${n} / ${all.length}`, x, y: 1.25, w, h: Math.ceil(all.length / cols.length) * 3 + 1 }); all.forEach((q, j) => put('aqua', cols[j % cols.length], 4 + Math.floor(j / cols.length) * 3, q)); });
-  for (const x of [7, 18]) for (const y of [3, 9, 15]) put('plant', x, y); for (const x of [5, 20]) put('sofa', x, 0); put('searug', 12, 17); for (const x of [0, 25]) put('plant', x, 19);
-  return { ...size(26, 20, 5), floor: 'sea', paper: 'sea', items, zones, keeper: [16.5, 18.2] };
+  for (const x of [7, 18]) for (let y = 3; y < h - 4; y += 6) put('plant', x, y); for (const x of [5, 20]) put('sofa', x, 0); put('searug', 12, h - 3); for (const x of [0, 25]) put('plant', x, h - 1);
+  return { ...size(26, h, 5), floor: 'sea', paper: 'sea', items, zones, keeper: [16.5, h - 1.8] };
 }
 const FIRST = [['window', 1, -3], ['picture', 5, -3], ['bed', 0, 0], ['drawers', 1, 0], ['tablelamp', 1, 0], ['table', 5, 1], ['chair', 5, 2, 2], ['chair', 4, 1, 1], ['rug', 3, 3], ['plant', 7, 0]]; // 一開始就有的家具
 const basic = () => ({ floor: 'oak', paper: 'cream', lock: false, items: FIRST.map(([k, x, y, r = 0]) => ({ k, x, y, r })) });

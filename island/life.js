@@ -22,7 +22,7 @@ const GONE = 10 * MIN;
 const LAY = { chicken: { k: 'egg', every: 12.5 * MIN }, cow: { k: 'milk', every: 20 * MIN }, sheep: { k: 'wool', every: 20 * MIN } };
 const FARMED = { egg: { name: L('雞蛋'), price: 8, cost: 20 }, milk: { name: L('牛奶'), price: 14, cost: 35 } }; // cost：食物店賣的價錢
 
-/* ---------- 魚：at 在哪些地方釣得到和機率比重（open 一般海面, reef 礁岩區, whirl 漩渦, grass 海草區, wreck 沈船, ruin 海底遺跡, fresh 河和湖）, night 只在晚上 ---------- */
+/* ---------- 魚：at 在哪些地方釣得到和機率比重（open 一般海面, reef 礁岩區, whirl 漩渦, grass 海草區, wreck 沈船, ruin 海底遺跡, fresh 河和湖）, night 只在晚上, only 只在 river 河流或 lake 池塘湖泊, size 指定大小（沒寫就照重量和價格算） ---------- */
 const ZONES = { open: L('一般海面'), reef: L('礁岩區'), whirl: L('漩渦'), grass: L('海草區'), wreck: L('沈船'), ruin: L('海底遺跡'), fresh: L('河和湖') };
 const SEAS = Object.keys(ZONES).filter(z => z !== 'fresh'), sea = (n, more) => ({ ...Object.fromEntries(SEAS.map(z => [z, n])), ...more }); // sea(n)：所有海域一樣多。常見的魚到處都有，特殊地形的稀有魚才不會太好釣
 const FISH = {
@@ -44,13 +44,16 @@ const FISH = {
   sunfish:  { name: L('翻車魚'), price: 90, kg: 600, at: { whirl: 3, open: .8 } },
   nautilus: { name: L('鸚鵡螺'), price: 120, kg: 1.1, at: { wreck: 1, whirl: 1, ruin: 1 } },
   angler:   { name: L('安康魚'), price: 130, kg: 20, at: { whirl: 1.5, wreck: 1, ruin: 1 }, night: true },
-  marlin:   { name: L('旗魚'), price: 150, kg: 160, at: { whirl: 2 } },
+  marlin:   { name: L('旗魚'), price: 150, kg: 160, at: { open: 1 } },
   oarfish:  { name: L('皇帶魚'), price: 300, kg: 90, at: { whirl: .4 } },
   coelacanth: { name: L('腔棘魚'), price: 500, kg: 60, at: { wreck: .25, ruin: .25 } },
   kingcrab: { name: L('帝王蟹'), price: 260, kg: 5, at: { wreck: .3, reef: .3, ruin: .3 } },
-  bluefin:  { name: L('黑鮪魚'), price: 450, kg: 250, at: sea(.3) },
+  bluefin:  { name: L('黑鮪魚'), price: 450, kg: 250, at: { open: .3 } },
   giantsquid: { name: L('大王烏賊'), price: 600, kg: 180, at: { whirl: .2, wreck: .2, open: .15, ruin: .2 }, night: true },
   ancient:  { name: L('古腔棘魚'), price: 3000, kg: 75, at: { ruin: .15 } },
+  ray:      { name: L('魟魚'), price: 160, kg: 45, at: { open: .8 } },
+  flounder: { name: L('比目魚'), price: 90, kg: 4, at: { open: 1.5 }, size: 'mid' },
+  glowshrimp: { name: L('螢光蝦'), price: 75, kg: .03, at: { grass: 1.5, reef: 1.5 }, size: 'small' },
   crucian:  { name: L('鯽魚'), price: 5, kg: .4, at: { fresh: 34 } },
   carp:     { name: L('鯉魚'), price: 9, kg: 4, at: { fresh: 24 } },
   crayfish: { name: L('小龍蝦'), price: 12, kg: .06, at: { fresh: 14 } },
@@ -61,6 +64,8 @@ const FISH = {
   eleceel:  { name: L('電鰻'), price: 75, kg: 12, at: { fresh: 4 } },
   gold:     { name: L('黃金鯉'), price: 80, kg: 5, at: { fresh: 2 } },
   sturgeon: { name: L('鱘龍魚'), price: 350, kg: 80, at: { fresh: .7 } },
+  guppy:    { name: L('孔雀魚'), price: 75, kg: .02, at: { fresh: 1.5 }, only: 'lake', size: 'small' },
+  arapaima: { name: L('巨古舌魚'), price: 800, kg: 120, at: { fresh: .15 }, only: 'river' }, // 比重跟古腔棘魚一樣
 };
 // 售價：上面的 price 是原價，龍蝦（70）以上賣 5 倍，帝王蟹（260）以上賣 10 倍。base 留著原價，稀有魚的機率、每日收購和成就獎金都照原價算，不會跟著變
 Object.values(FISH).forEach(d => { d.base = d.price; d.price *= d.base >= 260 ? 10 : d.base >= 70 ? 5 : 1; });
@@ -68,15 +73,15 @@ Object.values(FISH).forEach(d => { d.base = d.price; d.price *= d.base >= 260 ? 
    缸裡的一隻是 { k 種類, w 重量, e [哪一天, 吃了幾公斤, { 作物的特性: 吃了幾公斤 }] }，養出來的還有 z、n、x、r，寫在 fry.js */
 const TANKS = { tankS: { max: 9, big: 0, sea: 30, fresh: 24 }, tankM: { max: 12, big: 0, sea: 55, fresh: 80 }, tankL: { max: 20, big: 5, sea: 1e9, fresh: 1e9 } };
 const sort = k => FISH[k] ? k : k.split('_')[0], bigFish = k => FISH[sort(k)].kg >= 20; // 20 公斤以上算大型魚
-const canKeep = (t, k) => { const d = FISH[sort(k)]; return d.base <= (d.at.fresh ? TANKS[t].fresh : TANKS[t].sea); };
-const sizeOf = k => bigFish(k) ? 'big' : canKeep('tankS', k) ? 'small' : 'mid', weighAny = k => GRAND[k] ? weigh(k) : +(FISH[k].kg * (.75 + Math.random() * .5)).toPrecision(3); // 放進魚缸時，普通的魚也量一次重量
+const canKeep = (t, k) => { const d = FISH[sort(k)]; if (d.size) return t === 'tankL' || d.size === 'small' || t === 'tankM' && d.size === 'mid'; return d.base <= (d.at.fresh ? TANKS[t].fresh : TANKS[t].sea); };
+const sizeOf = k => FISH[sort(k)].size ? FISH[sort(k)].size : bigFish(k) ? 'big' : canKeep('tankS', k) ? 'small' : 'mid', weighAny = k => GRAND[k] ? weigh(k) : +(FISH[k].kg * (.75 + Math.random() * .5)).toPrecision(3); // 放進魚缸時，普通的魚也量一次重量
 const noRoom = (t, f, k) => f.length >= TANKS[t].max ? 'full' : bigFish(k) && f.filter(q => bigFish(q.k)).length >= TANKS[t].big ? 'big' : '';
 const cleanTank = (t, d) => (Array.isArray(d) ? d : []).reduce((f, q) => { if (q && typeof q === 'object' && typeof q.k === 'string' && Object.prototype.hasOwnProperty.call(CATCH, q.k) && canKeep(t, q.k) && !noRoom(t, f, q.k)) f.push({ k: q.k, ...(typeof q.w === 'number' && q.w > 0 && q.w < 1e4 ? { w: q.w } : {}), ...(Array.isArray(q.e) && Number.isInteger(q.e[0]) && typeof q.e[1] === 'number' && q.e[1] > 0 && q.e[1] <= 8 ? { e: [q.e[0], q.e[1], ...(q.e[2] && typeof q.e[2] === 'object' ? [Object.fromEntries(Object.entries(q.e[2]).filter(([t, n]) => Object.prototype.hasOwnProperty.call(GARDEN.TRAITS, t) && typeof n === 'number' && n > 0 && n <= 8).slice(0, 40))] : [])] } : {}), ...(Array.isArray(q.s) && Number.isInteger(q.s[0]) && typeof q.s[1] === 'number' && q.s[1] > 0 && q.s[1] <= 8 ? { s: [q.s[0], q.s[1], ...(q.s[2] && typeof q.s[2] === 'object' ? [Object.fromEntries(Object.entries(q.s[2]).filter(([t, n]) => Object.prototype.hasOwnProperty.call(GARDEN.TRAITS, t) && typeof n === 'number' && n > 0 && n <= 8).slice(0, 40))] : [])] } : {}), ...(Number.isInteger(q.d) && q.d > 0 ? { d: q.d } : {}), ...FRY.clean(q) }); return f; }, []);
 const cleanFood = d => { const known = c => typeof c === 'string' && (c.startsWith('m:') ? !!GARDEN.parse(c.slice(2)) : Object.prototype.hasOwnProperty.call(GARDEN.CROPS, c) || Object.prototype.hasOwnProperty.call(GARDEN.TREES, c)), food = (Array.isArray(d) ? d : []).filter(o => o && known(o.c) && o.g > 0 && o.g < 100 && o.t > 0 && o.t < 1e15).slice(-40).map(o => ({ c: o.c, g: +(+o.g).toFixed(4), t: +o.t })); return food.length ? { food } : {}; }; // 魚缸裡沒吃完的作物
 const LURE = 2.5; // 吃了容易釣到稀有魚的食物時，原價 40 島幣以上的魚機率變幾倍
 const RARE = 75; // 原價幾島幣以上算稀有魚，超級釣竿會讓這些魚的機率變 3 倍
-function catchFish(zone, hour, lure, times = 1) {
-  const night = hour < 6 || hour >= 19, list = Object.entries(FISH).filter(([, d]) => d.at[zone] && (!d.night || night)).map(([k, d]) => [k, d.at[zone] * (lure && d.base >= 40 ? LURE : 1)]);
+function catchFish(zone, hour, lure, times = 1, water = '') { // water：河和湖是哪一種（river 或 lake）
+  const night = hour < 6 || hour >= 19, list = Object.entries(FISH).filter(([, d]) => d.at[zone] && (!d.night || night) && (!d.only || d.only === water)).map(([k, d]) => [k, d.at[zone] * (lure && d.base >= 40 ? LURE : 1)]);
   const sum = q => q.reduce((a, [, w]) => a + w, 0), rare = list.filter(([k]) => FISH[k].base >= RARE), p = sum(rare) / sum(list), to = Math.min(.7, p * times);
   if (times > 1 && p > 0 && p < to) rare.forEach(q => { q[1] *= to * (1 - p) / (p * (1 - to)); }); // 調整比重，讓稀有魚的機率剛好是 times 倍
   let n = Math.random() * sum(list);
@@ -113,6 +118,9 @@ const WORDS = {
   bluefin: [L('重砲'), L('烏梅'), L('頭獎'), L('浪花'), 310],
   giantsquid: [L('海怪'), L('綠潮'), L('海盜'), L('蒼白'), 140],
   ancient: [L('太古'), L('火山'), L('神殿'), L('黎明'), 5],
+  ray: [L('斗篷'), L('暮紫'), L('金盤'), L('月暈'), 285],
+  flounder: [L('門板'), L('苔痕'), L('金箔'), L('雪片'), 120],
+  glowshrimp: [L('長槳'), L('莓紅'), L('稻浪'), L('冰糖'), 335],
   crucian: [L('圓胖'), L('藍布'), L('稻草'), L('豆腐'), 210],
   carp: [L('龍門'), L('丹頂'), L('節慶'), L('白玉'), 355],
   crayfish: [L('拳王'), L('牛仔'), L('銅鈴'), L('瓷娃'), 215],
@@ -123,6 +131,8 @@ const WORDS = {
   eleceel: [L('高壓'), L('霓虹'), L('燈泡'), L('白熾'), 315],
   gold: [L('富翁'), L('青花'), L('金磚'), L('柳絮'), 220],
   sturgeon: [L('元老'), L('藏青'), L('金鱗'), L('冰川'), 230],
+  guppy: [L('舞裙'), L('夜曲'), L('金粉'), L('羽紗'), 140],
+  arapaima: [L('河神'), L('烏木'), L('寶藏'), L('月白'), 265],
 };
 const word = (k, g) => WORDS[k][['big', 'alt', 'gold', 'holy'].indexOf(g)], ORDER = ['big', 'alt', 'gold', 'holy'], words = (k, g) => ORDER.filter(q => g.split('_').includes(q)).map(q => word(k, q));
 const MIXES = Object.keys(GRADE).reduce((all, g) => [...all, ...all.map(q => [...q, g])], [[]]).slice(1).sort((a, b) => a.length - b.length).map(q => q.join('_')), times = g => g.split('_').reduce((a, q) => a * GRADE[q].x, 1); // 可以疊加，價格把倍率相乘
