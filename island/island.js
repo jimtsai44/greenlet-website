@@ -1,7 +1,7 @@
 (() => {
 'use strict';
 /* 剛更新的幾分鐘，瀏覽器可能拿到舊網頁配新程式，遊戲會停在一片藍色。版本不一樣就重新拿一次最新的。每次更新要和 index.html 的 ?v= 一起改 */
-const BUILD = '100';
+const BUILD = '101';
 if ((/[?&]v=(\d+)/.exec((document.currentScript || {}).src || '') || [])[1] !== BUILD || typeof L === 'undefined' || typeof ROOM === 'undefined') {
   let again = false; try { again = sessionStorage.getItem('island-fresh') !== BUILD; sessionStorage.setItem('island-fresh', BUILD); } catch (e) { again = false; }
   if (again) { location.replace(`${location.pathname}?fresh=${Date.now()}`); return; }
@@ -2190,7 +2190,7 @@ function openTower() {
   const buy = [item('twinpot', GOODS.twinpot.shop, { odds: 1, lo: 1, hi: 2 }, GOODS.twinpot.note, S.goods, GOODS.twinpot.max),
     item('lanternpot', 900, { odds: 1, lo: 1, hi: 3 }, L`${EATS.lanternpot.boost.map(b => LIFE.BOOST[b]).join(L('、'))}，${EATS.lanternpot.mins} 分鐘`, S.bag), ...Object.entries(ITEMS).filter(([, d]) => d.rare > 3 && d.rare < 8).sort((a, b) => a[1].rare - b[1].rare || a[1].cost - b[1].cost).map(([k, d]) => seedLot(k, d, false, 'l_' + k, TOWER_SEEDS[d.rare]))];
   openStore(L('燈塔商店'), 'buy', [], openTower, buy, [], false);
-  $('restock').after(el('p', { textContent: L('這裡只賣神話以上的種子，稜彩和超凡的別家店沒有賣。') }), smelterRow()); $('sheetBody').append(gemRow());
+  $('restock').after(el('p', { textContent: L('這裡有賣神話、稜彩、超凡的種子，還有藍寶石。') }), smelterRow()); $('sheetBody').append(gemRow());
 }
 function finale(i, back = close, gift = null) { // gift：第一次點燈的謝禮
   const F = STORY.FINALE, end = i === F.say.length - 1; open(L('燈塔'), el('p', { className: 'tale', textContent: fill(F.say[i]) }), ...(gift ? [el('h2', { textContent: L('收到的謝禮') }), ...giftRows(gift)] : []), el('div', { className: 'choices' }, button(end ? L('回到島上') : L('繼續'), () => end ? back() : finale(i + 1, back)))); }

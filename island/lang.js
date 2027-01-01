@@ -2097,7 +2097,7 @@ const WORDS = {
   "補發的謝禮": "Gifts we owed you",
   "故事現在每一章都有謝禮。你已經聽過 {0} 章，這些是補給你的，都放進背包了。": "Every story chapter now comes with a gift. You have already heard {0} of them, so here is what you missed. It is all in your bag.",
   "燈塔商店": "Lighthouse shop",
-  "這裡只賣神話以上的種子，稜彩和超凡的別家店沒有賣。": "Only Mythical and rarer seeds are sold here, and no other shop has Prismatic or Transcendent ones.",
+  "這裡有賣神話、稜彩、超凡的種子，還有藍寶石。": "We sell Mythical, Prismatic and Transcendent seeds, and sapphires.",
   "燈塔建好了，去把燈點亮。": "The lighthouse is built. Go and light it.",
   "塔修好了。七個人都站在塔下，看著你。上面還沒有光。": "The tower is mended. All seven stand below it and look at you. There is no light at the top yet.",
   "接下來的故事，要等島上天亮。": "The next stories will come at sunrise on the island.",
