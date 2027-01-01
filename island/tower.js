@@ -22,11 +22,11 @@ const sphinx = sprite(76, 76, () => { // 比金字塔小一點
   for (const s of [-1, 1]) for (const x of [6, 12]) R((s < 0 ? mid - 35 : mid + 15) + x, 66, 1, 7, S[0]);
 }, '#5a3a1c');
 
-/* ---------- 古遺跡石板 ---------- */
-const slab = sprite(30, 34, () => {
-  for (let y = 1; y < 33; y++) for (let x = 2 + (y < 5 ? 5 - y : 0); x < 28 - (y > 28 ? y - 28 : 0); x++) R(x, y, 1, 1, ['#6f7f8c', '#8fa0ac', '#b4c2ca'][x < 6 ? 2 : x > 22 ? 0 : hash(x >> 1, y >> 1, 302) > .8 ? 0 : 1]);
-  blob(15, 13, 6, 6, '#50606e'); blob(15, 13, 4.6, 4.6, '#ffe9a8'); blob(17, 11.6, 3.6, 3.6, '#50606e'); for (let i = 0; i < 13; i++) { const a = i / 13 * Math.PI * 2; R(15 + Math.cos(a) * 10, 14 + Math.sin(a) * 10.5, 2, 2, '#2f6fe0'); R(15 + Math.cos(a) * 10, 14 + Math.sin(a) * 10.5, 1, 1, '#b8dcff'); }
-  for (let y = 27; y < 31; y += 2) R(8, y, 14, 1, '#50606e');
+/* ---------- 古遺跡印記：圓的，十三顆藍寶石排成一圈，中間是月亮 ---------- */
+const seal = sprite(34, 34, () => {
+  for (let y = 0; y < 34; y++) for (let x = 0; x < 34; x++) { const d = Math.hypot(x - 16.5, y - 16.5); if (d > 15.5) continue; R(x, y, 1, 1, d > 13.8 ? GOLD[x + y < 30 ? 2 : x + y < 42 ? 1 : 0] : d > 8.6 ? ['#6f7f8c', '#8fa0ac', '#b4c2ca'][hash(x >> 1, y >> 1, 303) > .82 ? 0 : x + y < 26 ? 2 : 1] : d > 7.6 ? GOLD[1] : '#3d4a63'); }
+  for (let y = 9; y < 25; y++) for (let x = 9; x < 25; x++) if (Math.hypot(x - 16.5, y - 16.5) < 6 && Math.hypot(x - 19.5, y - 14.5) > 4.8) R(x, y, 1, 1, x < 13 ? '#fff6cf' : '#ffe9a8');
+  for (let i = 0; i < 13; i++) { const a = i / 13 * Math.PI * 2 - Math.PI / 2, x = Math.round(16 + Math.cos(a) * 11.2), y = Math.round(16 + Math.sin(a) * 11.2); R(x - 1, y - 1, 3, 3, '#1a3f9a'); R(x, y, 2, 2, '#2f6fe0'); R(x, y, 1, 1, '#b8dcff'); }
 }, '#33404c');
 
 /* ---------- 光球：霧霧的一團光。-1 是塔裡的暖白色 ---------- */
@@ -256,11 +256,11 @@ const ROOMS = [
   { kind: 'care', name: L('斷掉的橋'), a: ['tw_planks', '', 3, 6, L('鋪木板')], b: L('陪小光點'), gap: true, say: L('橋斷了。旁邊有木板。角落裡有一個小光點，它不敢過去。'), hint: L('可以用木板把橋鋪好，也可以去陪小光點。兩個都過得去。'), did: [L('你把木板一塊一塊鋪好，用腳踩了踩。很穩。小光點跟在你後面。'), L('你陪小光點坐了一會兒。它亮了起來，很多光點從下面飄上來，排成一座橋。')] },
   { kind: 'stairs', name: L('會回答的樓梯'), two: ['rug', 'echo'], verbs: [L('走鋪地毯的樓梯'), L('走有回音的樓梯')], say: L('又有兩道樓梯。左邊鋪著地毯，很安靜。右邊有回音，你說什麼，它就說什麼。兩邊都到得了。'), hint: L('兩道樓梯通到同一個地方。走你喜歡的。') },
   { kind: 'place', name: L('地下的花圃'), t: 'seed', n: [2, 0, 1, 0, 2, 1], base: 'tw_soil', bloom: true, say: L('這裡有一塊花圃，有六個洞。地上有六顆種子，三種顏色。都種下去，門就會開。怎麼種都可以。'), hint: L('點一顆種子，再點一個洞。') },
-  { kind: 'match', name: L('碎掉的石板'), board: ['tw_tablet0', 'tw_tablet1', 'tw_tablet2', 'tw_tablet3'], items: [['tw_p_snow', 2, 5], ['tw_p_isle', 5, 7, 1], ['tw_p_sea', 9, 5, 1], ['tw_p_cloud', 11, 7], ['tw_p_lamp', 7, 5, 1]], clue: ['tw_stele', 12, 3], say: L('牆上的石板少了三塊。地上有五塊，有三塊是對的。旁邊有一座石碑。'), hint: L('要找的是海、島和燈。'), read: L('石碑上寫：「先有海。月亮掉了一塊下來，有了島。後來有人點了燈。」') },
+  { kind: 'match', name: L('碎掉的石板'), board: ['tw_tablet0', 'tw_tablet1', 'tw_tablet2', 'tw_tablet3'], items: [['tw_p_snow', 2, 5], ['tw_p_isle', 5, 7, 1], ['tw_p_sea', 9, 5, 1], ['tw_p_cloud', 11, 7], ['tw_p_lamp', 7, 5, 1]], clue: ['tw_stele', 12, 3], say: L('牆上的石板少了三塊。地上有五塊，有三塊是對的。旁邊有一座石碑。'), hint: L('要找的是海、島和燈。'), read: L('石碑上寫：「月亮掉了一塊下來，有了島。後來海高了。後來有人點了燈。」') },
   { kind: 'care', name: L('剩下的一點油'), a: ['tw_lamp0', 'tw_lamp1', 3, 4, L('倒進大燈')], b: L('倒進床邊的小燈'), oil: true, say: L('油只夠點一盞燈。大燈可以照亮整個房間。小燈在角落，旁邊有一個小光點在睡覺。'), hint: L('兩盞燈都可以。點亮一盞，門就會開。'), did: [L('大燈亮了。整個房間都看得清楚，牆上畫滿了星星。'), L('小燈亮了。小光點翻了一個身，睡得很好。')] },
   { kind: 'stairs', name: L('最後的樓梯'), two: ['stars', 'drum'], verbs: [L('走有星光的樓梯'), L('走有鼓聲的樓梯')], say: L('最後兩道樓梯。左邊的牆上有星光，很安靜。右邊有鼓聲，慢慢的，像心跳。兩邊都到得了。'), hint: L('兩道樓梯通到同一個地方。走你喜歡的。') },
   { kind: 'ask', name: L('阿努比斯的房間'), say: L('這裡很高，抬頭看不到屋頂。正中間坐著一個很大的守門人。他是黑色的，有兩隻長長的耳朵。他前面有一個天平，上面放著一根羽毛。'), hint: L('走到天平前面，跟他說話。五個問題都沒有對錯，選你喜歡的就好。') },
-  { kind: 'hall', name: L('塔的最下面'), say: L('這裡很安靜。很多小光點睡在沙子上。你的光球往中間飄過去。'), hint: L('走到中間，看看羊毛上面。') },
+  { kind: 'hall', name: L('塔的最下面'), say: L('這裡很安靜。很多小光點睡在沙子上。它們睡著的時候，都朝著同一邊。那是月亮升起來的方向。你的光球往中間飄過去。'), hint: L('走到中間，看看羊毛上面。') },
 ];
 /* 光球可以幫忙的兩件事，和自己動手一樣算 */
 const HELPS = { place: [L('幫我排整齊'), L('你來放，放哪裡都好')], match: [L('陪我看提示'), L('你猜是哪一個')], care: [L('一起動手'), L('先陪牠坐一下')], stairs: [L('我們安靜地走'), L('我們熱鬧地走')] };
@@ -295,5 +295,5 @@ function room(w, acts) { // acts：點下去要做什麼
   if (r.kind === 'hall') { [[1, 2, 0], [3, 1, 1], [5, 0, 2], [8, 0, 3], [10, 1, 0], [12, 2, 2], [2, 5, 3], [11, 5, 1], [1, 7, 2], [12, 7, 0], [4, 7, 0], [9, 7, 3]].forEach(([x, y, n]) => put('tw_bud' + n, x, y)); put('tw_wool', 6, 3, L('靠近看'), acts.wake); }
   return { fit: [11, 15], w: W, h: H, tall: 5, door: W / 2, mat: [6, 7], floor: 'dune', paper: 'dune', items };
 }
-return { MOODS, mood, moodBig, HABITS, POSE, POWERS, powers, ASK_AXIS, ASKS, sphinx, slab, orb, glow, COLORS, colorOf, WORDS4, ROOMS, HELPS, STARS, tidy, begin, room, PIC };
+return { MOODS, mood, moodBig, HABITS, POSE, POWERS, powers, ASK_AXIS, ASKS, sphinx, seal, orb, glow, COLORS, colorOf, WORDS4, ROOMS, HELPS, STARS, tidy, begin, room, PIC };
 })();
