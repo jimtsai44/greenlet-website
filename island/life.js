@@ -22,7 +22,7 @@ const GONE = 10 * MIN;
 const LAY = { chicken: { k: 'egg', every: 12.5 * MIN }, cow: { k: 'milk', every: 20 * MIN }, sheep: { k: 'wool', every: 20 * MIN } };
 const FARMED = { egg: { name: L('雞蛋'), price: 8, cost: 20 }, milk: { name: L('牛奶'), price: 14, cost: 35 } }; // cost：食物店賣的價錢
 
-/* ---------- 魚：at 在哪些地方釣得到和機率比重（open 一般海面, reef 礁岩區, whirl 漩渦, grass 海草區, wreck 沈船, ruin 海底遺跡, fresh 河和湖）, night 只在晚上, only 只在 river 河流或 lake 池塘湖泊, size 指定大小（沒寫就照重量和價格算） ---------- */
+/* ---------- 魚：at 在哪些地方釣得到和機率比重（open 一般海面, reef 礁岩區, whirl 漩渦, grass 海草區, wreck 沈船, ruin 海底遺跡, fresh 河和湖）, night 只在晚上, only 只在 river 河流或 lake 池塘湖泊, long 身體細長，要畫寬幾倍才看得清楚, size 指定大小（沒寫就照重量和價格算） ---------- */
 const ZONES = { open: L('一般海面'), reef: L('礁岩區'), whirl: L('漩渦'), grass: L('海草區'), wreck: L('沈船'), ruin: L('海底遺跡'), fresh: L('河和湖') };
 const SEAS = Object.keys(ZONES).filter(z => z !== 'fresh'), sea = (n, more) => ({ ...Object.fromEntries(SEAS.map(z => [z, n])), ...more }); // sea(n)：所有海域一樣多。常見的魚到處都有，特殊地形的稀有魚才不會太好釣
 const FISH = {
@@ -53,7 +53,7 @@ const FISH = {
   ancient:  { name: L('古腔棘魚'), price: 3000, kg: 75, at: { ruin: .15 } },
   ray:      { name: L('魟魚'), price: 160, kg: 45, at: { open: .8 } },
   flounder: { name: L('比目魚'), price: 90, kg: 4, at: { open: 1.5 }, size: 'mid' },
-  glowshrimp: { name: L('螢光蝦'), price: 75, kg: .03, at: { grass: 1.5, reef: 1.5 }, size: 'small' },
+  glowshrimp: { name: L('螢光蝦'), price: 75, kg: .03, at: { grass: 1.5, reef: 1.5 }, size: 'small', long: 1.6 },
   crucian:  { name: L('鯽魚'), price: 5, kg: .4, at: { fresh: 34 } },
   carp:     { name: L('鯉魚'), price: 9, kg: 4, at: { fresh: 24 } },
   crayfish: { name: L('小龍蝦'), price: 12, kg: .06, at: { fresh: 14 } },
@@ -269,7 +269,7 @@ const minis = {}, mini = (k, wide, im = PICS[k], edge = INK) => { // 島上用�
 };
 const plainBig = {}, fine = k => FINE.large(GRAND[k] && /big/.test(GRAND[k].grade) ? plainBig[k] = plainBig[k] || dressed(GRAND[k].of, GRAND[k].grade, true) : PICS[k]); // 魚缸放大看用的。巨大的魚照重量放大，圖不用先放大
 const heavy = q => { const kg = FISH[sort(q.k)].kg; return Math.max(.7, Math.min(1.7, Math.sqrt((q.w || kg) / kg))); }; // 比同一種魚的一般重量大多少倍：越重的畫得越大
-const span = q => 37 * Math.pow(FISH[sort(q.k)].kg / .1, .118) * heavy(q); // 放大看時畫多寬。不同魚種也照重量分大小，但差距縮小，小蝦才看得見
+const long = k => FISH[sort(k)].long || 1, span = q => long(q.k) * 37 * Math.pow(FISH[sort(q.k)].kg / .1, .118) * heavy(q); // 放大看時畫多寬。不同魚種也照重量分大小，但差距縮小，小蝦才看得見
 Object.keys(GRAND).forEach(k => { let im; Object.defineProperty(PICS, k, { get: () => im = im || dressed(GRAND[k].of, GRAND[k].grade) }); });
-return { altered: (d, k) => altered(d, WORDS[k][4]), fine, mini, heavy, span, sizeOf, weighAny, TANKS, sort, bigFish, canKeep, noRoom, cleanTank, cleanFood, weigh, word, words, RARE, GRADE, MIXES, grade, GRAND, CATCH, GONE, LAY, FARMED, FISH, ZONES, catchFish, BOOST, MEALS, SNACKS, DISHES, EATS, ALL, TRADE, WORK, JOBS, PICS, ACTS };
+return { altered: (d, k) => altered(d, WORDS[k][4]), fine, mini, heavy, long, span, sizeOf, weighAny, TANKS, sort, bigFish, canKeep, noRoom, cleanTank, cleanFood, weigh, word, words, RARE, GRADE, MIXES, grade, GRAND, CATCH, GONE, LAY, FARMED, FISH, ZONES, catchFish, BOOST, MEALS, SNACKS, DISHES, EATS, ALL, TRADE, WORK, JOBS, PICS, ACTS };
 })();

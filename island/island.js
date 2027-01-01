@@ -1,7 +1,7 @@
 (() => {
 'use strict';
 /* 剛更新的幾分鐘，瀏覽器可能拿到舊網頁配新程式，遊戲會停在一片藍色。版本不一樣就重新拿一次最新的。每次更新要和 index.html 的 ?v= 一起改 */
-const BUILD = '106';
+const BUILD = '107';
 if ((/[?&]v=(\d+)/.exec((document.currentScript || {}).src || '') || [])[1] !== BUILD || typeof L === 'undefined' || typeof ROOM === 'undefined') {
   let again = false; try { again = sessionStorage.getItem('island-fresh') !== BUILD; sessionStorage.setItem('island-fresh', BUILD); } catch (e) { again = false; }
   if (again) { location.replace(`${location.pathname}?fresh=${Date.now()}`); return; }
@@ -3319,7 +3319,7 @@ function drawSwim(k, { f, deco }, x, y, t) { // 魚缸裡游的魚。x 是中間
   if (deco && (deco.s || deco.b)) stamp(ROOM.dressTank(k, deco), x, y); if (!f.length) return; const im = PICS[k], [a, b, w, h] = ROOM.ITEMS[k].water, left = Math.round(x * 16 - im.width / 2) - ox + a, top = Math.round(y * 16 - im.height) - oy + b, small = k === 'tankS', big = k === 'tankL';
   c.save(); c.beginPath(); c.rect(left, top, w, h); c.clip();
   f.forEach((q, i) => {
-    const s0 = LIFE.sort(q.k), kilo = FISH[s0].kg, u = Math.max(6, Math.round(Math.min(w * .7, (small ? 7 : LIFE.bigFish(q.k) ? 24 : kilo >= 2 ? 12 : 9) * LIFE.heavy(q) * FRY.scale(q)))), p = FRY.mini(q, Math.max(4, u - 2)), v = Math.min(h * .8, u * p.height / p.width), low = CRAWL.has(s0);
+    const s0 = LIFE.sort(q.k), kilo = FISH[s0].kg, u = Math.max(6, Math.round(Math.min(w * .7, (small ? 7 : LIFE.bigFish(q.k) ? 24 : kilo >= 2 ? 12 : 9) * LIFE.long(q.k) * LIFE.heavy(q) * FRY.scale(q)))), p = FRY.mini(q, Math.max(4, u - 2)), v = Math.min(h * .8, u * p.height / p.width), low = CRAWL.has(s0);
     const s = calm ? i * 2.4 : t / ((low ? 5200 : 2600) + i * 170) + i * 2.4, go = Math.max(1, (w - u) / 2), lane = ART.hash(i, 5, 91), px = Math.round(left + w / 2 + Math.sin(s) * go), py = Math.round(low ? top + h - v / 2 - (big ? 1 : 0) : top + v / 2 + lane * (h - v - 1) + (calm ? 0 : Math.sin(s * 2.3) * .8));
     c.save(); c.translate(px, py); if (toRight(q.k, s)) c.scale(-1, 1); c.drawImage(p, -Math.round(u / 2), -Math.round(v / 2), Math.round(u), Math.round(v)); c.restore();
   });
@@ -3329,7 +3329,7 @@ const pooled = { at: -1e9 }; // 排行隔一秒才重算一次
 function drawPool(id, left, top, w, h, t) { // 水族研究所外面的展示魚缸：縮小的樣子，裡面就是排行裡的魚
   if (Math.abs(t - pooled.at) > 1000) Object.assign(pooled, { at: t, s: poolList('s'), c: poolList('c') }); const rack = POOLS[id].rack, n = pooled[id].length;
   if (rack && n) REEF.RACK.slice(0, 3).forEach(([l, r, y], i) => { const a = Math.round(left + l * w), b = Math.round(left + r * w), at = Math.round(top + y * h); c.fillStyle = '#6a6878'; c.fillRect(a, at, b - a, i ? 3 : h - (at - top)); c.fillStyle = '#7c7a8a'; if (!i) for (let j = at + 3; j < top + h; j += 4) c.fillRect(a, j, b - a, 1); c.fillStyle = '#6fb58a'; c.fillRect(a, at, b - a, 1); }); // 跟放大後一樣的岩石平台
-  for (let i = n - 1; i >= 0; i--) { const q = pooled[id][i], u = Math.max(7, Math.round(Math.min(rack ? 11 : 17, (rack ? 9 : 12) * LIFE.heavy(q)))), p = FRY.mini(q, u - 2), v = u * p.height / p.width, s = calm ? i * 2.4 : t / ((rack ? 5200 : 3400) + i * 190) + i * 2.4, [l, r, y] = REEF.RACK[i];
+  for (let i = n - 1; i >= 0; i--) { const q = pooled[id][i], u = Math.max(7, Math.round(Math.min(rack ? 11 * LIFE.long(q.k) : 17, (rack ? 9 : 12) * LIFE.long(q.k) * LIFE.heavy(q)))), p = FRY.mini(q, u - 2), v = u * p.height / p.width, s = calm ? i * 2.4 : t / ((rack ? 5200 : 3400) + i * 190) + i * 2.4, [l, r, y] = REEF.RACK[i];
     const px = Math.round(rack ? left + (l + r) / 2 * w + Math.sin(s) * Math.max(0, ((r - l) * w - u) / 2) : left + w / 2 + Math.sin(s) * (w - u) / 2), py = Math.round(rack ? top + y * h - v / 2 + (y < 1 ? 1 : 2) : CRAWL.has(LIFE.sort(q.k)) ? top + h - v / 2 + 1 : top + v / 2 + ((i * 3) % 7) / 6 * Math.max(0, h - v) + (calm ? 0 : Math.sin(s * 2.3) * .8));
     c.save(); c.translate(px, py); if (toRight(q.k, s)) c.scale(-1, 1); c.drawImage(p, -Math.round(u / 2), -Math.round(v / 2), u, Math.round(v)); c.restore(); }
 }
