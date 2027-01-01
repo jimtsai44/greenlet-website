@@ -228,6 +228,9 @@ const FACTORS = {
   golden: { name: L('高級黃金肥料'), odds: { gold: .5, silver: .5 } },
   prismatic: { name: L('高級彩虹肥料'), odds: { rainbow: .3, color: .8 } },
   sacred: { name: L('高級聖光肥料'), odds: { holy: .35, rainbow: .05 } },
+  inferno: { name: L('高級烈焰肥料'), odds: { fire: 1.4, color: .2 } },
+  glacier: { name: L('高級寒冰肥料'), odds: { ice: 1.2, silver: .2 } },
+  wonder: { name: L('高級變形肥料'), odds: { shape: 1.8, color: .6 } },
 };
 const RATE = .2; // 生長時的突變機率整體倍率：1 是原本的機率，.2 就是 20%
 const LONG = { after: 24 * HOUR, odds: .3 }; // 成長時間超過 after 的作物，長滿 after 時多抽一次突變

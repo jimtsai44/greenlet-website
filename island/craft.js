@@ -29,7 +29,7 @@ const RECIPES = {
   } },
   charm: { label: L('花盆和突變道具'), items: { // 突變道具只影響周圍 1 格，效果在 garden.js 的 FACTORS。coins 是製作時另外要付的島幣
     pot:       { name: L('培育花盆'), cost: { sand: 12, stone: 8, wood: 6 }, max: 20, note: L('可以種 1 株作物，草地、沙灘、沙漠和雪地都能放。也能把田裡的作物挖進來，帶到別的地形') },
-    twinpot:   { name: L('配種盆栽'), cost: {}, w: 2, max: 5, shop: 30000, note: L('可以種 2 株。兩株是一樣的突變作物時，突變種子機率 3 倍') },
+    twinpot:   { name: L('配種盆栽'), cost: {}, w: 2, max: 5, shop: 30000, note: L('可以種 2 株。兩株是一樣的突變作物時，突變種子機率 3 倍。每人最多 5 組') },
     smelter:   { name: L('肥料熔煉爐'), cost: { ingot: 5, sapphire: 2, sunflower: 1 }, odd: Array(5).fill('fire'), w: 2, max: 1, shop: 30000, light: 1.8, safe: true, note: L('可以用中型魚做高級肥料。只有自己能用，每人限 1 座') },
     sprinkler: { name: L('灑水器'), cost: { ingot: 2, glass: 1 }, water: 2, note: L('周圍 2 格碰到的農田和盆栽，會自動澆水，整塊田的土都一直是濕的。每人限 1 個'), max: 1 },
     prism:     { name: L('彩虹稜鏡'), coins: 20000, cost: { glass: 12, ingot: 6, nautilus: 2, oarfish: 1, glowshroom: 1, icecrystal: 6, sapphire: 3 }, charm: true, note: L('周圍 1 格的作物容易變成彩虹，也容易變色') },
@@ -145,11 +145,14 @@ const BREW = {
   volt:  { name: L('雷電肥料'), cost: { eleceel: 1, metal: 2, sand: 2 }, note: L('電鰻的電力像打雷，容易變成銀、金，偶爾變成聖光') },
   deep:  { name: L('深海燈油'), cost: { angler: 1, glass: 1, icecrystal: 1 }, note: L('安康魚的燈光，可能變成聖光或寒冰') },
   elder: { name: L('遠古生長劑'), cost: { coelacanth: 1, egg: 2, glass: 1, sapphire: 1 }, note: L('腔棘魚活了四億年的力量，所有突變的機率變成 6 倍，可以和肥料一起用'), tonic: 2 },
-  // 高級肥料：只能在自己的肥料熔煉爐裡做。midfish 是中型魚，要用哪幾條由玩家選
-  swift: { name: L('高級快長肥料'), cost: { midfish: 2, grow: 2, egg: 2, milk: 1, sand: 6 }, forge: true, note: L('剩下的生長時間減少 60%，也很容易變大、變色') },
-  golden: { name: L('高級黃金肥料'), cost: { midfish: 3, shine: 2, egg: 3, corn: 3, ingot: 2 }, forge: true, note: L('很容易變成金或銀') },
-  prismatic: { name: L('高級彩虹肥料'), cost: { midfish: 4, dye: 2, milk: 3, strawberry: 3, blueberry: 3, glass: 3, sapphire: 1 }, forge: true, note: L('容易變成彩虹，也很容易變色') },
-  sacred: { name: L('高級聖光肥料'), cost: { midfish: 5, tonic: 1, egg: 3, milk: 3, wool: 4, sunflower: 1, icecrystal: 3, sapphire: 1 }, forge: true, note: L('容易變成聖光，偶爾變成彩虹') },
+  // 高級肥料：只能在自己的肥料熔煉爐裡做。每種用一種指定的中型魚，好釣的 2 條，難釣的 1 條
+  swift: { name: L('高級快長肥料'), cost: { octopus: 2, grow: 2, egg: 2, milk: 1, sand: 6 }, forge: true, note: L('剩下的生長時間減少 60%，也很容易變大、變色') },
+  golden: { name: L('高級黃金肥料'), cost: { gold: 1, shine: 2, egg: 3, corn: 3, ingot: 2 }, forge: true, note: L('很容易變成金或銀') },
+  prismatic: { name: L('高級彩虹肥料'), cost: { parrot: 2, dye: 2, milk: 3, strawberry: 3, blueberry: 3, glass: 3, sapphire: 1 }, forge: true, note: L('容易變成彩虹，也很容易變色') },
+  sacred: { name: L('高級聖光肥料'), cost: { kingcrab: 1, tonic: 1, egg: 3, milk: 3, wool: 4, sunflower: 1, icecrystal: 3, sapphire: 1 }, forge: true, note: L('容易變成聖光，偶爾變成彩虹') },
+  inferno: { name: L('高級烈焰肥料'), cost: { lionfish: 2, ember: 2, egg: 2, pepper: 3, ingot: 2 }, forge: true, note: L('非常容易變成烈焰，偶爾變色') },
+  glacier: { name: L('高級寒冰肥料'), cost: { lobster: 1, frost: 2, milk: 3, blueberry: 3, icecrystal: 5 }, forge: true, note: L('非常容易變成寒冰，偶爾變成銀') },
+  wonder: { name: L('高級變形肥料'), cost: { nautilus: 1, puff: 2, egg: 3, wool: 2, pumpkin: 1 }, forge: true, note: L('非常容易變大、變小或變形，也容易變色') },
 };
 const EXTRA = { wool: { name: L('羊毛'), from: L('綿羊牧場') } }; // 不是用採的材料
 const ALL = { ...RES, ...EXTRA }; Object.assign(ALL, BREW); Object.values(RECIPES).forEach(g => Object.assign(ALL, g.items));
@@ -231,6 +234,9 @@ Object.assign(PICS, {
   volt: sack('#3a4a8a', () => { R(9, 9, 2, 3, '#ffe04f'); R(7, 11, 4, 2, '#ffe04f'); R(7, 13, 2, 3, '#ffe04f'); }), deep: sprite(16, 20, () => { ball(8, 13, 6, 6, ['#0c1f48', '#1c3f7a', '#2f68a8', '#8fd0ea']); R(6, 3, 4, 6, '#d8f0ff'); R(5, 1, 6, 3, '#a4622f'); ball(8, 13, 2, 2, ['#f7c62f', '#fff3a0']); }, INK),
   swift: sack('#3a9a5c', () => { for (let i = 0; i < 2; i++) { line(6, 11 + i * 4, 9, 8 + i * 4, '#ffd35c', 2); line(9, 8 + i * 4, 12, 11 + i * 4, '#ffd35c', 2); } }), golden: sack('#d8a01c', () => { ball(9, 12, 3, 3, ['#a8641a', '#ffe27a', '#ffffff']); }),
   prismatic: sack('#5a4a9a', () => { ['#ff5a5a', '#ffb03a', '#fff06a', '#6ae08a', '#6ab4ff'].forEach((q, i) => R(5, 8 + i * 1.6, 8, 2, q)); }), sacred: sack('#e0d8c0', () => { R(8, 8, 2, 8, '#e8b830'); R(5, 11, 8, 2, '#e8b830'); R(8, 11, 2, 2, '#ffffff'); }),
+  inferno: sack('#a8201c', () => { R(7, 12, 5, 4, '#ff7a2a'); R(8, 9, 2, 4, '#ff7a2a'); R(6, 11, 1, 3, '#ff7a2a'); R(11, 10, 1, 3, '#ff7a2a'); R(8, 12, 3, 4, '#ffd04a'); R(9, 13, 1, 3, '#fff6c0'); }),
+  glacier: sack('#2f78c0', () => { R(8, 9, 2, 7, '#e8fbff'); R(5, 12, 8, 1, '#e8fbff'); [[6, 10], [11, 10], [6, 14], [11, 14]].forEach(([x, y]) => R(x, y, 1, 1, '#a8e4ff')); R(7, 11, 1, 3, '#a8e4ff'); R(10, 11, 1, 3, '#a8e4ff'); }),
+  wonder: sack('#7a4aa8', () => { R(6, 10, 4, 4, '#ffd6f0'); R(6, 10, 4, 1, '#ffffff'); R(10, 13, 2, 2, '#8ff0c8'); R(10, 9, 2, 2, '#ffe04f'); R(7, 15, 1, 1, '#8ff0c8'); }),
   elder: sprite(16, 20, () => { ball(8, 13, 6, 6, ['#1c4a3a', '#2f8a5c', '#6cc890', '#d8ffe4']); R(6, 3, 4, 6, '#d8f0ff'); R(5, 1, 6, 3, '#c98a12'); R(5, 12, 6, 1, '#fff3a0'); R(7, 10, 2, 5, '#fff3a0'); }, INK),
   tonic: sprite(16, 20, () => { ball(8, 13, 6, 6, ['#4a1f80', '#7d3fc0', '#b07aec', '#ecd4ff']); R(6, 3, 4, 6, '#d8f0ff'); R(5, 1, 6, 3, '#a4622f'); R(9, 12, 2, 2, '#fff'); R(6, 15, 1, 1, '#fff'); }, INK),
 });
