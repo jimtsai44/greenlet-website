@@ -1,7 +1,7 @@
 (() => {
 'use strict';
 /* 剛更新的幾分鐘，瀏覽器可能拿到舊網頁配新程式，遊戲會停在一片藍色。版本不一樣就重新拿一次最新的。每次更新要和 index.html 的 ?v= 一起改 */
-const BUILD = '103';
+const BUILD = '104';
 if ((/[?&]v=(\d+)/.exec((document.currentScript || {}).src || '') || [])[1] !== BUILD || typeof L === 'undefined' || typeof ROOM === 'undefined') {
   let again = false; try { again = sessionStorage.getItem('island-fresh') !== BUILD; sessionStorage.setItem('island-fresh', BUILD); } catch (e) { again = false; }
   if (again) { location.replace(`${location.pathname}?fresh=${Date.now()}`); return; }
@@ -3820,6 +3820,7 @@ function draw(t) {
     const f = calm ? 1 : Math.floor(t / 420 + q * 900) % 9; if (f > 2) continue;
     c.fillStyle = f === 1 ? '#e4f8fc' : '#9bd6f2'; c.fillRect(Math.round((x + q * 6) * 16) - ox - f, y * 16 + Math.floor(q * 90) - oy, 3 + f * 2, 1);
   }
+  PORT.city(c, ox, oy, x1, y1, x2, y2, t, calm, dark / .45, heard('tower', STORY.TOWER.tale.length));
   PORT.beds(c, ox, oy, Math.floor(x1) - 1, Math.floor(y1) - 1, Math.ceil(x2) + 1, Math.ceil(y2) + 1, t, calm);
   const seabed = WORLD.SEABED.filter(z => z.x > x1 - 5 && z.x < x2 + 5 && z.y > y1 - 5 && z.y < y2 + 6); seabed.forEach(z => PORT.bed(z, c, ox, oy, t, calm));
   const things = DECOR.filter(o => !WORLD.cleared(o) && o.x > x1 - 3 && o.x < x2 + 3 && o.y > y1 - 1 && o.y < y2 + 9).map(o => [o.img === PORT.palace ? o.y - 1 : o.y, () => { // 博物館的平台在門口前面，站在門口的人要畫在前面

@@ -102,6 +102,80 @@ function bed(z, c, X, Y, t, calm) {
 }
 const STICK = { wreck: [[0, 1.3]], ruin: [[-.3, -.5, 0], [-3, .9, 1], [2.9, .7, 1], [-1.6, 2.4, 2], [1.7, 2.3, 2]] }; // 突出水面的東西：[x, 底部 y, 哪一張]
 const parts = z => (STICK[z.k] || []).map(([a, b, i]) => ({ img: z.k === 'ruin' ? ruins[i] : wrecks[z.look], x: z.x + a, y: z.y + b }));
+/* ---------- 沉在北邊外海的城：損毀的羅馬建築，比岸上的小很多。白天只是水裡的影子，晚上路燈有一點點光 ---------- */
+const MARB = ['#55677f', '#8fa3b2', '#c6d1d0', '#f2efe0'], DUSK = '#2c405f', TILED = ['#6d4650', '#9a6258', '#bd8470'];
+const worn = (im, n, seed) => { const g = im.getContext('2d'); for (let i = 0; i < n; i++) g.clearRect(Math.floor(hash(i, seed, 411) * im.width), Math.floor(hash(i, seed, 412) * im.height), 1 + Math.floor(hash(i, seed, 413) * 3), 1 + Math.floor(hash(i, seed, 414) * 2)); return im; }; // 海水磨掉的小缺口
+const pole = (x, base, h, full) => { R(x, base - h, 4, h, MARB[2]); R(x, base - h, 1, h, MARB[3]); R(x + 3, base - h, 1, h, MARB[1]); R(x - 1, base - 1, 6, 2, MARB[2]); if (full) { R(x - 1, base - h - 1, 6, 2, MARB[3]); R(x - 1, base - h + 1, 6, 1, MARB[1]); } else R(x, base - h - 1, 2, 1, MARB[3]); };
+const steps = (x, y, w, n) => { for (let i = 0; i < n; i++) { R(x - i * 2, y + i * 2, w + i * 4, 2, MARB[2]); R(x - i * 2, y + i * 2, w + i * 4, 1, MARB[3]); } };
+const hole = (x, y, w, h) => { R(x, y + w / 2, w, h - w / 2, DUSK); blob(x + w / 2, y + w / 2, w / 2, w / 2, DUSK); }; // 拱門的洞
+const rubble = (x, y, n, s) => { for (let i = 0; i < n; i++) { const a = x + hash(i, s, 415) * 14, b = y + hash(i, s, 416) * 5; R(a, b, 3, 2, MARB[1]); R(a, b, 3, 1, MARB[3]); } };
+const ROMAN = [
+  worn(sprite(56, 44, () => { // 神殿：山牆斷了一半
+    R(8, 17, 38, 17, MARB[0]); R(11, 20, 32, 14, DUSK); steps(6, 35, 44, 3); [0, 1, 2, 3, 4, 5].forEach(i => pole(7 + i * 7.6, 35, [17, 17, 17, 17, 9, 13][i], i < 4)); R(5, 13, 31, 4, MARB[2]); R(5, 13, 31, 1, MARB[3]); R(5, 16, 31, 1, MARB[1]);
+    for (let i = 0; i < 22; i++) { const h = Math.round(i * .5), y = 12 - h; R(5 + i, y, 1, h + 1, i > 4 ? MARB[1] : MARB[2]); R(5 + i, y, 1, 2, MARB[3]); } for (let i = 0; i < 6; i++) R(27 + i, 4 + i * 1.5, 1, 9 - i * 1.5, MARB[1]); rubble(37, 30, 5, 1);
+  }, DUSK), 26, 1),
+  worn(sprite(50, 36, () => { // 只剩柱子的廣場
+    for (let y = 14; y < 32; y++) for (let x = 2; x < 48; x++) if (hash(x >> 2, y >> 2, 417) > .22) R(x, y, 1, 1, (x >> 2) + (y >> 2) & 1 ? MARB[0] : '#6d8096'); [3, 13, 23, 33, 43].forEach((x, i) => pole(x, 15, [12, 5, 12, 8, 3][i], i % 2 === 0 && i < 4)); R(2, 1, 8, 2, MARB[3]); [3, 13, 23, 33, 43].forEach((x, i) => pole(x, 32, [6, 14, 4, 14, 10][i], i === 1 || i === 3)); R(12, 15, 27, 3, MARB[2]); R(12, 15, 27, 1, MARB[3]);
+  }, DUSK), 18, 2),
+  worn(sprite(40, 36, () => { // 凱旋門：右上角崩了
+    R(3, 9, 33, 24, MARB[2]); R(3, 9, 2, 24, MARB[3]); R(33, 9, 3, 24, MARB[1]); R(2, 7, 36, 3, MARB[3]); R(5, 2, 20, 5, MARB[2]); R(5, 2, 20, 1, MARB[3]); for (let x = 8; x < 23; x += 3) R(x, 4, 2, 1, MARB[0]); hole(14, 13, 11, 20); hole(6, 19, 5, 14); hole(28, 19, 5, 14); R(2, 32, 36, 2, MARB[1]); rubble(25, 30, 5, 3);
+  }, DUSK), 20, 3),
+  worn(sprite(36, 28, () => { // 屋頂破掉的房子
+    R(3, 11, 29, 14, MARB[2]); R(3, 11, 29, 1, MARB[3]); R(29, 11, 3, 14, MARB[1]); for (let y = 0; y < 9; y++) for (let x = 2 + (y < 4 ? 4 - y : 0); x < 33 - (y < 4 ? 4 - y : 0); x++) { const gone = Math.hypot((x - 22) / 8, (y - 4) / 5) + (hash(x >> 1, y >> 1, 418) - .5) * .5 < 1; R(x, 3 + y, 1, 1, gone ? DUSK : TILED[x % 3 === 0 ? 0 : y % 3 ? 1 : 2]); } hole(8, 15, 6, 10); R(19, 15, 4, 4, DUSK); R(25, 15, 3, 4, DUSK);
+  }, DUSK), 10, 4),
+  worn(sprite(36, 28, () => { // 只剩牆的房子
+    R(3, 6, 30, 19, MARB[0]); R(6, 9, 24, 13, DUSK); R(3, 5, 30, 2, MARB[3]); R(3, 7, 3, 17, MARB[2]); R(30, 9, 3, 15, MARB[1]); R(17, 8, 2, 9, MARB[1]); R(3, 21, 11, 5, MARB[2]); R(3, 21, 11, 1, MARB[3]); R(20, 22, 13, 4, MARB[2]); R(20, 22, 13, 1, MARB[3]); rubble(9, 14, 4, 5);
+  }, DUSK), 12, 5),
+  worn(sprite(36, 26, () => { // 倒下來的柱子和空的底座
+    pole(4, 22, 16, true); pole(14, 22, 6); R(22, 15, 9, 8, MARB[1]); R(21, 13, 11, 3, MARB[2]); R(21, 13, 11, 1, MARB[3]); for (const [x, y] of [[11, 24], [17, 23], [24, 24]]) { R(x, y - 1, 5, 3, MARB[2]); R(x, y - 1, 5, 1, MARB[3]); } blob(26.5, 10, 2, 3, MARB[2]);
+  }, DUSK), 8, 6),
+];
+const arena = worn(sprite(112, 78, () => { // 圓形競技場：右邊塌下去
+  for (let y = 0; y < 78; y++) for (let x = 0; x < 112; x++) { const u = (x - 55.5) / 52, v = (y - 30) / 25, d = Math.hypot(u, v), fall = Math.max(0, u * 1.3 - v * .5 - .1) * 22 + (hash(x >> 2, 3, 419) - .5) * 5 * (u > 0), low = 30 + Math.sqrt(Math.max(0, 1 - u * u)) * 25;
+    if (d < .36) R(x, y, 1, 1, (x + y) % 5 ? '#7d8a8c' : MARB[1]); else if (d < .4) R(x, y, 1, 1, MARB[3]); else if (d < 1) { const ring = Math.floor((d - .4) * 13); R(x, y, 1, 1, Math.abs(Math.atan2(v, u) * 8 % 3.14) < .16 ? DUSK : MARB[ring % 2 ? 1 : v > 0 ? 2 : 0]); } // 一圈一圈的座位
+    if (Math.abs(u) < 1 && v > 0 && y > low - 1 + Math.max(0, fall) && y < low + 21) { const a = Math.asin(u) * 9, k = Math.abs((a % 1 + 1) % 1 - .5), h = y - low; R(x, y, 1, 1, h < 1 || Math.round(h) === 10 ? MARB[3] : k < .28 && (h > 3 && h < 9 || h > 12) ? DUSK : u > .6 ? MARB[1] : MARB[2]); } } // 外牆兩層拱門
+}, DUSK), 60, 7);
+const water = [0, 1, 2].map(i => worn(sprite(34, 34, () => { // 水道橋：一段兩個拱，有的斷了
+  const top = i === 2 ? 15 : 3; R(0, top, 34, 33 - top, MARB[2]); if (i < 2) { R(0, 3, 34, 2, MARB[3]); R(0, 8, 34, 1, MARB[1]); for (let x = 1; x < 34; x += 7) { R(x, 10, 4, 5, DUSK); R(x + 1, 9, 2, 1, DUSK); } } R(0, 16, 34, 1, MARB[3]); hole(3, 18, 12, 16); hole(20, 18, 12, 16);
+}), i ? 22 : 10, 8 + i)); [1, 2].forEach(i => { const g = water[i].getContext('2d'); for (let x = 0; x < 34; x++) { const h = i === 1 ? Math.max(0, x - 15) * 1.1 : 15 + Math.max(0, 14 - x) * .8; g.clearRect(x, 0, 1, Math.round(h + hash(x >> 1, i, 420) * 4)); } });
+const CITY = { x: 79, y: -104, w: 89, h: 42, cut: 16, arena: [139, -81], canal: [112, 131, -88] }, cityPart = new Map(), LANE = { w: 3.7, h: 3.1, road: .6 }, SMALL = .64, shift = bx => hash(Math.floor(bx / 2), 7, 424) * LANE.h; // shift：街道左右錯開，不會像格子紙。 一個街區的大小和路寬（格）
+const bend = (x, y) => [(noise(x / 9, y / 9, 431) - .5) * 11, (noise(x / 9, y / 9, 432) - .5) * 11]; // 街道彎彎曲曲，不是一格一格
+const unbend = (u, v) => { let x = u, y = v; for (let i = 0; i < 5; i++) { const [a, b] = bend(x, y); x = u + a; y = v + b; } return [x, y]; };
+const bare = (x, y) => noise(x / 6, y / 6, 433); // 有些地方被沙蓋住了，什麼都看不到
+const canalY = x => CITY.canal[2] + Math.sin((x - CITY.canal[0]) / 5) * 1.5;
+const mod = (a, b) => ((a % b) + b) % b;
+function cityMask(x, y) { // 這裡看得到多少：離岸邊一段距離才開始有，釣魚的遺跡旁邊也沒有
+  const { BED, inWorld, index, SEABED, coast } = WORLD, i = Math.floor(x), j = Math.floor(y); if (!inWorld(i, j) || BED[index(i, j)]) return 0;
+  const d = -coast(x, y), e = Math.min(x - CITY.x, CITY.x + CITY.w - x, y - CITY.y, CITY.y + CITY.h - y) / 5; if (d < FAR || e <= 0 || SEABED.some(z => Math.hypot(x - z.x, (y - z.y) * 1.25) < z.r + 5.5)) return 0;
+  return Math.min(1, .25 + (d - FAR) / 3) * Math.min(1, e);
+}
+const FAR = 7.5; // 離岸幾格才有
+const taken = (x, y, m) => Math.hypot(x - CITY.arena[0], (y - CITY.arena[1]) * 1.3) < 2.9 + m || (x > CITY.canal[0] - 1 && x < CITY.canal[1] + 1 && Math.abs(y - canalY(x) + .8) < .6 + m);
+const hazy = new Map(), haze = im => { if (!hazy.has(im)) { const cv = document.createElement('canvas'); cv.width = Math.round(im.width * .55); cv.height = Math.round(im.height * .55); const g = cv.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, cv.width, cv.height); hazy.set(im, cv); } return hazy.get(im); }; // 先縮小再放大，邊緣就模糊了
+function cityBlock(i, j) { // 一塊一塊畫好，走到附近才畫
+  const key = i + ',' + j; if (cityPart.has(key)) return cityPart.get(key); const n = CITY.cut, cv = document.createElement('canvas'), x0 = CITY.x + i * n, y0 = CITY.y + j * n, lamps = [], list = []; cv.width = cv.height = n * 16;
+  const g = cv.getContext('2d'), road = LANE.road; g.imageSmoothingQuality = 'high'; let any = false;
+  for (let y = 0; y < n * 8; y++) for (let x = 0; x < n * 8; x++) { const X = x0 + x / 8, Y = y0 + y / 8, [da, db] = bend(X, Y), U = X - da, V = Y - db, u = mod(U, LANE.w), v = mod(V - shift(Math.floor(U / LANE.w)), LANE.h); if ((u >= road && v >= road) || hash(Math.floor(X * 2.6 + (Math.floor(Y * 4) & 1) * .5), Math.floor(Y * 4), 421) < .45 || noise(X / 2.5, Y / 2.5, 434) < .5 || bare(X, Y) < .33 || taken(X, Y, .3)) continue; const m = cityMask(X, Y); if (!m) continue; // 石板路，缺了很多塊
+    g.globalAlpha = m * .5; g.fillStyle = mod(Math.floor(Y * 8), 2) ? '#7f96ab' : '#a9bcc6'; g.fillRect(x * 2, y * 2, 2, 2); any = true; }
+  const put = (im, x, y, flip) => { if (x + 4 < x0 || x - 4 > x0 + n || y < y0 || y - 6 > y0 + n) return; const q = hash(Math.round(x * 9), Math.round(y * 9), 435), m = cityMask(x, y - .8) * (.45 + q * .55); if (m > .15) list.push([y, im, x, m, flip]); };
+  const lamp = (x, y, s) => { if (x < x0 || y < y0 || x >= x0 + n || y >= y0 + n) return; const m = cityMask(x, y); if (m > .2) lamps.push([x, y, s, m, hash(Math.round(x * 4), Math.round(y * 4), 404)]); };
+  for (let bx = Math.floor((x0 - 9) / LANE.w); bx * LANE.w < x0 + n + 9; bx++) for (let by = Math.floor((y0 - 9) / LANE.h) - 1; by * LANE.h < y0 + n + 9; by++) { const X = bx * LANE.w, Y = by * LANE.h + shift(bx), q = hash(bx, by, 422), [cx, cy] = unbend(X + road + (LANE.w - road) / 2, Y + LANE.h - .25), here = bare(cx, cy);
+    if (q > .14 && here > .33 && !taken(cx, cy - .8, 1.1)) { const jx = (hash(bx, by, 425) - .5) * 1.5, jy = (hash(bx, by, 426) - .6) * 1.2, flip = hash(bx, by, 427) > .5; // 大的一棟，或是兩三間小房子
+      if (q > .62) { const k = q > .88 ? 0 : q > .74 ? 1 : 2; put(ROMAN[k], cx + jx, cy + jy, flip); if (k === 0) lamp(cx + jx, cy - .6, 0); } else for (const [a, b] of [[-.75, -1.1], [.7, -.95], [-.65, 0], [.75, .1]]) { const h = hash(bx * 4 + a * 8, by * 4 + b * 8, 423); if (h < .34) continue; const wx = cx + a * 1.15 + (h * 17 % 1 - .5) * .9, wy = cy + b + (h * 31 % 1 - .5) * .9; put(ROMAN[3 + Math.floor((h - .34) / .66 * 2.99)], wx, wy, h * 50 % 1 > .5); if (h > .8) lamp(wx - .2, wy - .4, 0); } }
+    for (const [a, b] of [[road, road], [2.2, 0], [0, 1.9]]) { const [lx, ly] = unbend(X + a, Y + b); if (bare(lx, ly) > .33 && !taken(lx, ly, .4) && hash(Math.round((X + a) * 3), Math.round((Y + b) * 3), 405) > .45) lamp(lx, ly, 1); } }
+  const [ax, ay] = CITY.arena, [c1, c2] = CITY.canal; put(arena, ax, ay + 1.6); for (let k = 0; c1 + k * 1.375 < c2; k++) if (k % 14 !== 4 && k !== 9) put(water[[0, 0, 0, 1, 2, 0, 0, 1, 1, 2, 0, 1, 2, 0][k % 14]], c1 + k * 1.375, canalY(c1 + k * 1.375));
+  for (let k = 0; k < 7; k++) lamp(ax - 1.8 + k * .6, ay + 1.3 - Math.abs(k - 3) ** 2 * .07, 0);
+  list.sort((a, b) => a[0] - b[0]).forEach(([y, im, x, m, flip]) => { any = true; const w = Math.round(im.width * SMALL), h = Math.round(im.height * SMALL); g.globalAlpha = m; g.save(); g.translate(Math.round((x - x0) * 16), Math.round((y - y0) * 16)); if (flip) g.scale(-1, 1); if (im.width < 60 && !water.includes(im)) g.rotate((hash(Math.round(x * 7), Math.round(y * 7), 436) - .5) * .42); g.drawImage(haze(im), -(w >> 1), -h, w, h); g.restore(); }); // 有的歪了
+  const out = any ? { cv, lamps, x0, y0 } : null; cityPart.set(key, out); return out;
+}
+const cityGlow = [5, 10].map(r => { const cv = document.createElement('canvas'); cv.width = cv.height = r * 2 + 1; const g = cv.getContext('2d'); for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) { const d = Math.hypot(x, y) / r; if (d >= 1) continue; const a = !x && !y ? 1 : Math.floor((1 - d) ** 1.8 * 7) / 7 * .5; if (!a) continue; g.fillStyle = `rgba(${d < .12 ? '214,250,255' : '96,214,240'},${a})`; g.fillRect(x + r, y + r, 1, 1); } return cv; });
+function city(c, X, Y, x1, y1, x2, y2, t, calm, night, clear) { // night 0 到 1；clear：第三部說完以後，比較看得見
+  if (x2 < CITY.x || x1 > CITY.x + CITY.w || y2 < CITY.y || y1 > CITY.y + CITY.h) return; const n = CITY.cut, got = [];
+  for (let j = Math.max(0, Math.floor((y1 - CITY.y) / n)); CITY.y + j * n < Math.min(y2, CITY.y + CITY.h); j++) for (let i = Math.max(0, Math.floor((x1 - CITY.x) / n)); CITY.x + i * n < Math.min(x2, CITY.x + CITY.w); i++) { const q = cityBlock(i, j); if (q) got.push(q); }
+  c.globalAlpha = clear ? .32 : .11; got.forEach(q => c.drawImage(q.cv, q.x0 * 16 - X, q.y0 * 16 - Y));
+  if (night > 0) { c.globalCompositeOperation = 'lighter'; got.forEach(q => q.lamps.forEach(([x, y, s, m, h]) => { const im = cityGlow[s], a = calm ? .8 : .72 + .28 * Math.sin(t / 2300 + h * 40); c.globalAlpha = night * m * a * (clear ? .66 : .18); c.drawImage(im, Math.round(x * 16) - X - (im.width >> 1), Math.round(y * 16) - Y - (im.height >> 1)); })); c.globalCompositeOperation = 'source-over'; }
+  c.globalAlpha = 1;
+}
 /* ---------- 海上的水族研究所：現代玻璃建築，三片高低不一樣的圓弧屋頂 ---------- */
 const GLASS = ['#1b5a8a', '#2f83b6', '#58b0d6', '#93d6ec', '#d2f3fb'], FRAME = ['#9fb4c6', '#dce8ef', '#ffffff'];
 const POOLS = [[16, 164, 62, 26], [152, 158, 38, 32]]; // 一樓的兩個魚缸：[x, y, 寬, 高]，裡面的魚每次重畫
@@ -165,5 +239,5 @@ function tank(c, x, y, t, calm, list) { // x, y 是畫面上的左上角；list 
   if (!calm) { c.fillStyle = 'rgba(230,250,255,.8)'; for (let i = 0; i < 14; i++) c.fillRect(x + 20 + i * 29 + Math.round(Math.sin(t / 500 + i) * 2), Math.round(y + TH - 8 - (t * .014 + i * 23) % (TH - 8)), 1 + i % 2, 1 + i % 2); }
   c.restore();
 }
-return { palace, front, pearl, tank, lap, TW, TH, house, boat, rack, net, crate, buoy, anchor, bed, beds, rocks, parts };
+return { city, palace, front, pearl, tank, lap, TW, TH, house, boat, rack, net, crate, buoy, anchor, bed, beds, rocks, parts };
 })();
