@@ -384,6 +384,34 @@ const props = {
   props[k] = sprite(14, 14, () => { for (const [x, y] of [[3, 6], [10, 5], [6, 10]]) { R(x, y, 1, 4, GREEN[1]); R(x - 1, y + 2, 1, 1, GREEN[3]); R(x - 1, y - 2, 3, 3, tone(col, .78)); R(x - 1, y - 2, 2, 2, col); R(x, y - 1, 1, 1, '#c4641f'); } });
 });
 
+/* ---------- 玫瑰平原的野花：每種有幾個樣子 ---------- */
+const stem = (x, y, h) => { R(x, y, 1, h, GREEN[1]); R(x, y, 1, 1, GREEN[2]); };
+const tuft = (x, y) => { R(x - 2, y - 1, 1, 2, GREEN[3]); R(x + 2, y - 2, 1, 3, GREEN[2]); R(x - 1, y, 3, 1, GREEN[1]); };
+const heads = { // (x, y) 是花的中心，h 是莖的長度
+  poppy: (x, y, c) => { R(x - 2, y - 1, 5, 3, c[0]); R(x - 1, y - 2, 3, 2, c[1]); R(x - 2, y - 1, 2, 1, c[2]); R(x, y, 1, 1, '#2b1a20'); },
+  daisy: (x, y, c) => { R(x - 2, y, 5, 1, c[0]); R(x, y - 2, 1, 5, c[0]); R(x - 1, y - 1, 3, 3, c[1]); R(x, y, 1, 1, c[2]); },
+  tulip: (x, y, c) => { R(x - 1, y - 1, 3, 4, c[0]); R(x - 1, y - 2, 1, 4, c[1]); R(x + 1, y - 2, 1, 2, c[1]); R(x - 1, y - 1, 1, 2, c[2]); },
+  spike: (x, y, c) => { R(x, y - 4, 1, 2, c[2]); R(x - 1, y - 2, 3, 2, c[1]); R(x - 1, y, 3, 2, c[0]); R(x - 1, y - 1, 1, 2, c[2]); R(x, y + 2, 2, 1, c[0]); },
+  tiny: (x, y, c) => { R(x - 1, y - 1, 3, 2, c[0]); R(x - 1, y - 1, 2, 1, c[1]); R(x, y, 1, 1, c[2]); },
+  sun: (x, y, c) => { R(x - 3, y - 2, 7, 5, c[0]); R(x - 2, y - 3, 5, 7, c[0]); R(x - 2, y - 2, 5, 4, c[1]); R(x - 1, y - 1, 3, 3, '#6b3d1c'); R(x - 1, y - 1, 2, 1, '#9a5e2c'); },
+};
+const clump = (shape, c, spots, h) => sprite(18, h + 10, () => spots.forEach(([x, y]) => { const foot = h + 8 - y; stem(x, foot - h, h); tuft(x, foot); R(x + 1, foot - Math.ceil(h / 2), 1, 1, GREEN[3]); heads[shape](x, foot - h, c); }));
+const SPOTS = [[[4, 3], [12, 4], [8, 0]], [[5, 1], [13, 2]], [[9, 4], [4, 1], [13, 0]]]; // y 是離地的高度，後面的先畫
+const field = (shape, h, ...cols) => cols.flatMap((c, i) => [clump(shape, c, SPOTS[i % 3], h), clump(shape, c, SPOTS[(i + 1) % 3], h)]);
+const wildRose = (seed, c) => sprite(24, 20, () => { foliage([[7, 12, 6, 6], [16, 12, 6, 6], [12, 9, 7, 6]], GREEN, seed); for (const [x, y] of [[5, 10], [11, 6], [17, 9], [9, 13], [15, 14], [20, 13]]) { R(x - 1, y - 1, 3, 3, c[0]); R(x - 1, y - 1, 2, 2, c[1]); R(x, y, 1, 1, c[2]); } }, '#0a2f2a');
+const wild = {
+  rose: [wildRose(31, ['#a81c38', '#e8405a', '#ffb0b8']), wildRose(32, ['#d0608a', '#ff9cc0', '#fff0f5']), wildRose(33, ['#d8c8b0', '#fffaf0', '#f4d890'])],
+  poppy: field('poppy', 6, ['#c22a22', '#ee4a36', '#ff8a6a'], ['#d8641e', '#ff8f3c', '#ffc080']),
+  lavender: field('spike', 6, ['#7a54c0', '#a884ea', '#d8c2ff'], ['#6a5ac8', '#9488ee', '#ccc6ff']),
+  daisy: field('daisy', 5, ['#dfe6f0', '#ffffff', '#f5b82a']),
+  tulip: field('tulip', 7, ['#c43a6a', '#f2689a', '#ffb4cc'], ['#d89a1c', '#ffd23c', '#fff0a0'], ['#7a3a9c', '#a860cc', '#d8a8f0']),
+  cosmos: field('daisy', 7, ['#e07ab0', '#ffb0d4', '#f5c83a'], ['#b8489a', '#e074c0', '#f5c83a']),
+  cornflower: field('poppy', 6, ['#2f5cc4', '#5688f0', '#a4c4ff']),
+  sunflower: [clump('sun', ['#e89a18', '#ffcb2e'], [[9, 1]], 15), clump('sun', ['#e89a18', '#ffcb2e'], [[5, 3], [13, 0]], 13)],
+  lupin: field('spike', 9, ['#c44a8c', '#f07ab4', '#ffc4e0'], ['#3c6cc0', '#6a9ef0', '#c0d8ff'], ['#d8b080', '#fff0c8', '#ffffff']),
+  buttercup: field('tiny', 4, ['#e0a81c', '#ffe04a', '#c4741c'], ['#c8b4e8', '#f0e4ff', '#f5c83a']),
+};
+
 /* ---------- 人物與動物 ---------- */
 const SHIRTS = ['#d94f43', '#3c7fc4', '#eaa62c', '#4f9a45', '#8b58b4', '#e2779f', '#2e8f8a', '#f2efe6', '#3b3b4a', '#b5d04a', '#9a5a34', '#7fc4e8'];
 const HAIRS = ['#3a2630', '#7d4526', '#d59a3a', '#b7b3bd', '#b04427', '#f0d878', '#5a7fc4', '#d772a0', '#4f9a6a', '#8a5fc0', '#f4f0ea', '#e87a34'];
@@ -627,5 +655,5 @@ const UI = {
   bag: sprite(17, 18, () => { R(6, 1, 5, 3, '#8a5228'); R(3, 4, 11, 12, '#c07a4a'); R(3, 4, 2, 12, '#dca070'); R(3, 8, 11, 2, '#8a4420'); R(7, 8, 3, 4, '#ead08a'); R(4, 12, 9, 3, '#a8623a'); }, INK),
   coin: sprite(16, 16, () => { ball(8, 8, 6, 6, ['#a8641a', '#dba02a', '#f8cf45', '#fff4b0']); R(7, 5, 2, 6, '#a8641a'); }, INK),
 };
-return { RARE, UI, hash, noise, tools: { paste: (im, x, y) => g.drawImage(im, x, y), sprite, flip, R, blob, ball, line, planks, roof, shingle, pane, foliage, tone, BARK, PLANK, GREEN, LIME }, palm, tree, fruitTree, produce, crop, soil, plotBase, barn, foodShop, matShop, fishShop, shed, coop, sitting, greenhouse, silo, stall, props, LOOK, person, beast, bust, tent, fire, ground, shadowOf, SHIRTS, HAIRS, SKINS };
+return { wild, RARE, UI, hash, noise, tools: { paste: (im, x, y) => g.drawImage(im, x, y), sprite, flip, R, blob, ball, line, planks, roof, shingle, pane, foliage, tone, BARK, PLANK, GREEN, LIME }, palm, tree, fruitTree, produce, crop, soil, plotBase, barn, foodShop, matShop, fishShop, shed, coop, sitting, greenhouse, silo, stall, props, LOOK, person, beast, bust, tent, fire, ground, shadowOf, SHIRTS, HAIRS, SKINS };
 })();

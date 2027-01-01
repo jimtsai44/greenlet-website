@@ -329,3 +329,11 @@ dialog #renew { top: calc(12px + env(safe-area-inset-top)); }
 #sheet[data-ask] .wide { margin-top: 0; }
 .asking #roombar { display: none; } .asking :is(#stick, #act, #btnMenu, #btnTasks, #btnChat) { visibility: hidden; }
 @media (min-aspect-ratio: 5/4) { #sheet[data-ask] { width: min(420px, 44%); margin: auto max(12px, env(safe-area-inset-right)) auto auto; max-height: 94dvh; } }
+/* 拿著種子的時候 */
+#sowbar { position: fixed; left: 50%; bottom: calc(76px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: max-content; max-width: calc(100% - 24px); padding: 8px 12px 10px; border: 3px solid var(--edge); background: var(--paper); box-shadow: inset 0 0 0 3px #d98b3e; }
+#sowbar p { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0 0 6px; font-weight: 700; line-height: 1.25; } #sowbar img { width: 30px; height: 30px; flex: none; object-fit: contain; image-rendering: pixelated; }
+#sowbar div { display: flex; gap: 8px; justify-content: center; } #sowbar button { min-height: 46px; padding: 6px 12px; white-space: nowrap; }
+.sowing #toast { bottom: calc(200px + env(safe-area-inset-bottom)); } .touch.sowing #toast { bottom: auto; }
+.touch #sowbar { bottom: calc(178px + env(safe-area-inset-bottom)); max-width: calc(100% - 172px); } .touch #sowbar button { padding: 6px 9px; }
+:is(.building, .indoors, .chatting) #sowbar, .touch:has(#menu:not([hidden])) #sowbar { display: none; }
+@media (max-height: 500px) { .touch #sowbar { bottom: calc(10px + env(safe-area-inset-bottom)); max-width: calc(100% - 330px); display: flex; align-items: center; gap: 10px; } .touch #sowbar p { margin: 0; } .touch.sowing #toast { bottom: calc(96px + env(safe-area-inset-bottom)); } }

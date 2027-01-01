@@ -120,7 +120,7 @@ const blocked = new Uint8Array(W * H), wild = new Uint8Array(W * H), DECOR = [],
 const block = (x, y, w = 1, h = 1) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) blocked[index(x + i, y + j)] = 1; };
 block(20, 5, 5, 4); block(26, 5, 8, 4); block(3, 19, 5, 4); block(34, 5, 2, 6); block(34, 15, 2, 14);
 block(87, 39, 5, 3); block(37, 7, 5, 3); block(44, 7, 5, 3); block(160, -53, 13, 5); block(38, 16, 4, 3); block(21, -13, 4, 3); block(20, -100, 3, 2); // 食物店、材料店、城堡、羊舍、雞舍
-const FOOD = [39.5, 10], MATS = [46.5, 10], CASTLE = [166.5, -48], OLD = [84.5, 6], FISHERY = [89.5, 42], VILLAGE = [[74.5, 42, 0], [78.5, 41.5, 1], [76.5, 37, 2], [87, 36.5, 3], [91.5, 36, 0], [95, 40.5, 2]], COWS = [0, 23, 10, 7], SHEEP = [38, 19, 10, 7], HENS = [21, -10, 10, 7], GARDENS = [[25, 22, 6, 3], [40, 28, 6, 3], [48, 28, 6, 3], [50, 17, 6, 3]], CAMP = [20, -100]; // 前三個是門口，後三個是牧場圍欄裡面
+const FOOD = [39.5, 10], MATS = [46.5, 10], CASTLE = [166.5, -48], OLD = [84.5, 6], FISHERY = [89.5, 42], VILLAGE = [[74.5, 42, 0], [78.5, 41, 1], [76.5, 37, 2], [87.5, 36, 3], [91.5, 36, 0], [94.5, 41, 2]], COWS = [0, 23, 10, 7], SHEEP = [38, 19, 10, 7], HENS = [21, -10, 10, 7], GARDENS = [[25, 22, 6, 3], [40, 28, 6, 3], [48, 28, 6, 3], [50, 17, 6, 3]], CAMP = [20, -100]; // 前三個是門口，後三個是牧場圍欄裡面
 // x 是中心、y 是底部；solid 表示所在的格子不能走，tree 表示擋到角色時變半透明
 function put(img, x, y, solid, tree) { DECOR.push({ img, x, y, tree, tile: index(Math.floor(x), Math.ceil(y) - 1) }); if (solid) block(Math.floor(x), Math.ceil(y) - 1); }
 // 野生的樹、石頭和花：蓋房子或開墾時會自動清掉
@@ -129,9 +129,9 @@ const RES = new Map([[P.rock, 'stone'], [P.ore, 'metal'], [P.sandpile, 'sand'], 
 function grow(img, x, y, solid, tree) { DECOR.push({ img, x, y, tree, wild: true, res: tree ? 'wood' : RES.get(img), tile: index(Math.floor(x), Math.ceil(y) - 1) }); if (solid) { const i = index(Math.floor(x), Math.ceil(y) - 1); if (!blocked[i]) wild[i] = 1; } }
 put(ART.greenhouse, 22, 9); put(ART.stall, 28, 9); put(ART.silo, 31.6, 9); put(ART.silo, 33.3, 9); put(ART.barn, 5.4, 23); put(ART.foodShop, ...FOOD); put(ART.matShop, ...MATS); put(ART.shed, 40, 19); put(ART.fishShop, ...FISHERY);
 VILLAGE.forEach(([x, y, i]) => { put(PORT.house[i], x, y); block(Math.round(x - 1.5), Math.ceil(y) - 2, 3, 2); });
-for (const [img, x, y] of [[PORT.rack, 77.5, 45], [PORT.net, 85.5, 45], [PORT.anchor, 83, 48.5]]) { put(img, x, y); block(Math.floor(x - 1), Math.ceil(y) - 1, 2, 1); }
-for (const [k, x, y] of [['crate', 87.5, 44], ['crate', 88.7, 46.6], ['crate', 78.4, 48], ['buoy', 81.6, 48], ['buoy', 91.5, 48.6]]) put(PORT[k], x, y, true);
-for (const [x, y] of [[81.5, 43], [92.5, 43.5], [76.5, 48], [87.5, 49]]) put(P.lamp, x, y, true); put(P.barrel, 86.4, 41, true); put(P.barrel, 92.5, 45.5, true); put(ART.coop, 23, -10); put(ART.tent, CAMP[0] + 1.5, CAMP[1] + 2); put(ART.fire, CAMP[0] + 4.5, CAMP[1] + 2, true);
+for (const [img, x, y] of [[PORT.rack, 78, 43], [PORT.net, 84.3, 49], [PORT.anchor, 86, 49]]) { put(img, x, y); block(Math.floor(x - 1), Math.ceil(y) - 1, 2, 1); }
+for (const [k, x, y] of [['crate', 76.5, 45], ['crate', 76.5, 46.2], ['crate', 82.3, 49], ['buoy', 81.5, 50], ['buoy', 91.5, 48.6]]) put(PORT[k], x, y, true);
+for (const [x, y] of [[81.5, 43], [92.5, 42], [76.5, 48], [87.5, 49]]) put(P.lamp, x, y, true); put(P.barrel, 86.4, 41, true); put(P.barrel, 85.4, 41, true); put(ART.coop, 23, -10); put(ART.tent, CAMP[0] + 1.5, CAMP[1] + 2); put(ART.fire, CAMP[0] + 4.5, CAMP[1] + 2, true);
 // 海上的水族研究所
 const PALACE = [124, 40]; put(PORT.palace, PALACE[0], PALACE[1] + .4); block(117, 35, 14, 5);
 for (const [x, y] of [[114.5, 41], [133.5, 41], [118.5, 45], [129.5, 45]]) put(P.lamp, x, y, true); for (const x of [121, 127]) put(PORT.pearl, x, 46.7, true); for (const [x, y] of [[114.5, 38], [133.5, 38], [133.5, 45]]) put(PORT.pearl, x, y, true);
@@ -140,13 +140,13 @@ const KINDS = ['oak', 'deep', 'oak', 'pine', 'lime', 'pink'];
 for (let i = 0; i < 34; i++) for (let r = 0; r < 2; r++) put(ART.tree(KINDS[Math.floor(hash(i, r, 1) * 5.6)], i % 3), 2.6 + i * 1.02 + r * .5, 1.6 + r * 1.2, true, true);
 for (let y = 5.9, i = 0; y < 29; y += 1.25, i++) if (y < 10.8 || y > 15.4) put(ART.tree(KINDS[Math.floor(hash(i, 9, 2) * 6)], i % 3), 35 + (i % 2) * .5, y, false, true);
 [['pink', 10.5, 7], ['oak', 3.5, 11], ['deep', 14.5, 15.7], ['pine', 18.5, 17], ['pink', 17.5, 16], ['lime', 4.5, 18.6], ['pine', 32.5, 18], ['pink', 32.5, 22], ['oak', 32.5, 26],
-  ['deep', 25.5, 29], ['pink', 28.5, 28.8], ['oak', 13.5, 28.8], ['pink', 15.5, 28.6], ['pine', 17.5, 28], ['oak', 31.5, 29], ['pine', 2.5, 15]].forEach(([k, x, y], i) => grow(ART.tree(k, i % 3), x, y, true, true));
+  ['deep', 25.5, 29], ['pink', 28.5, 28.8], ['oak', 13.5, 28.8], ['pink', 15.5, 28.6], ['pine', 17.5, 28], ['oak', 31.5, 29]].forEach(([k, x, y], i) => grow(ART.tree(k, i % 3), x, y, true, true));
 [['lamp', 6.2, 12], ['lamp', 11.5, 12], ['lamp', 20.5, 12], ['lamp', 25.5, 12], ['lamp', 31.5, 12], ['lamp', 10.6, 18.7], ['lamp', 23.4, 15], ['lamp', 23.3, 21],
   ['barrel', 25.4, 9.4], ['hay', 9.5, 24], ['hay', 3.6, 24], ['bush', 11.5, 14.9], ['bush', 24.5, 11], ['bush', 30.5, 11], ['bush', 13.5, 19]].forEach(([k, x, y]) => put(P[k], x, y, true));
 [['rock', 12.5, 15.4], ['rock', 26.5, 28], ['rock', 16.5, 20], ['ore', 11.5, 5], ['ore', 29.5, 17]].forEach(([k, x, y]) => grow(P[k], x, y, true));
 // 聖誕樹廣場：樹在正中間，禮物圍著樹，四個角是拐杖糖和花圃，兩邊有雪人和長椅
 const XMAS = [16.5, 10]; put(TOWN.xmas, ...XMAS, false, true); block(15, 9, 3, 1); block(16, 8, 1, 1);
-[[14.6, 10.1, 0], [18.4, 10.1, 1], [15.4, 10.7, 2], [17.7, 10.75, 3]].forEach(([x, y, i]) => put(TOWN.gift[i], x, y, true));
+[[15.3, 10.2, 0], [17.7, 10.2, 1], [15.9, 10.7, 2], [17.1, 10.75, 3]].forEach(([x, y, i]) => put(TOWN.gift[i], x, y)); block(15, 10, 3, 1);
 put(TOWN.candy, 13.4, 8, true); put(TOWN.candy, 19.6, 8, true); put(TOWN.snowman, 13.5, 9.6, true);
 [[13.5, 7], [19.5, 7]].forEach(([x, y]) => put(P.bush, x, y, true));
 for (let i = 0; i < 6; i++) [13.3, 19.2].forEach(x => put(P[['flowerP', 'flowerW', 'flowerY'][i % 3]], x + (i % 2) * .45, 11.25 + Math.floor(i / 2) * .3));
@@ -162,7 +162,7 @@ function pen([x, y, w, h], gates) {
   for (let i = x - 1; i <= x + w; i++) { post(P.fenceH, i, y - 1); post(P.fenceH, i, y + h); }
   for (let j = y; j < y + h; j++) { post(P.fenceV, x - 1, j); post(P.fenceV, x + w, j); }
 }
-pen(COWS, [[10, 25], [10, 26], [-1, 27], [4, 30]]); pen(SHEEP, [[37, 22], [37, 23], [43, 26], [48, 22]]); pen(HENS, [[20, -7], [20, -6], [31, -7], [26, -3]]);
+pen(COWS, [[10, 25], [10, 26], [-1, 26], [-1, 27], [4, 30], [5, 30]]); pen(SHEEP, [[37, 22], [37, 23], [42, 26], [43, 26], [48, 22], [48, 23]]); pen(HENS, [[20, -7], [20, -6], [31, -7], [31, -6], [25, -3], [26, -3]]);
 for (const [x, y] of [[46.5, 20], [29.5, -9]]) put(P.hay, x, y, true);
 for (const [x, y] of [[36.5, 10], [42.9, 10], [49.6, 10]]) put(P.lamp, x, y, true);
 for (const [x, y] of [[160.5, -47], [172.5, -47]]) put(P.bush, x, y, true);
@@ -176,11 +176,10 @@ const SETS = [];
     for (const s of [-1, 1]) { const at = d => cx + s * d; for (const d of [2, 3, 4, 5, 6, 7]) deck('rail', at(d), cy + 4); for (const y of [2, 3]) deck('rail', at(7), cy + y); deck('topiary', at(6), cy + 3); deck('twinlamp', at(2), cy + 6); deck('fountain', at(5), cy + 6); deck('gazebo', at(10.5), cy + 3); } };
   yard(CASTLE); for (const s of [-1, 1]) deck('topiary', CASTLE[0] + s * 2, CASTLE[1] + 1);
   deck('gazebo', OLD[0] + .5, OLD[1] + 2); // 城堡搬走以後，原來的地方留一座涼亭
-  for (const y of [-9, -7, -5, -3]) for (let i = 0; i < 5; i++) deck('lavenderbed', 171 + i * 2, y); // 玫瑰平原的薰衣草田
-  for (const [x, y] of [[147, -18], [156, -9], [165, -9], ...[-37, -33, -29, -25, -21].flatMap(y => [[163, y], [170, y]])]) deck('rosebed', x, y); // 路邊的玫瑰，還有通往城堡的玫瑰大道
   for (const x of [-20.5, -19.5, -18.5, -15.5, -14.5, -13.5]) deck('rail', x, -119); for (const x of [-20.5, -13.5]) deck('twinlamp', x, -116); } // 雪山頂
-// 沿路的路燈
-ROADS.forEach(r => { for (let i = 1; i < r.length; i++) { const x = Math.floor(r[i][0]) + 2, y = Math.floor(r[i][1]); if (inWorld(x, y) && !within(x, y, FARM) && at(COAST, x, y) > 2 && at(EDGE, x, y) > 1 && 'GEN'.includes(tileType(x, y))) put(P.lamp, x + .5, y + 1, true); } });
+const lampNear = (x, y, r) => DECOR.some(o => (o.img === P.lamp || o.img === CRAFT.PICS.twinlamp) && Math.abs(o.x - x) < r && Math.abs(o.y - y) < r);
+// 沿路的路燈，附近已經有燈就不放
+ROADS.forEach(r => { for (let i = 1; i < r.length; i++) { const x = Math.floor(r[i][0]) + 2, y = Math.floor(r[i][1]); if (inWorld(x, y) && !within(x, y, FARM) && at(COAST, x, y) > 2 && at(EDGE, x, y) > 1 && 'GEN'.includes(tileType(x, y)) && !lampNear(x + .5, y + 1, 6)) put(P.lamp, x + .5, y + 1, true); } });
 
 // 燈塔：在西邊碼頭附近的沙灘上，佔 3×2 格
 const LIGHT = (() => {
@@ -193,45 +192,57 @@ const LIGHT = (() => {
 })();
 // 長椅：每個地點附近找一塊四周都空著的地方，一張可以坐兩個人
 const BENCHES = [[76, 11], [91, 11], [158, -43], [173, -43], [-18, -119]]; BENCHES.forEach(([x, y]) => { block(x, y, 2, 1); DECOR.push({ img: P.bench, x: x + 1, y: y + 1, tile: index(x, y) }); }); // 廣場、城堡和雪山頂，位置固定
-for (const [bx, by] of [[11, 10], [84, -39], [92, -38], [104, -22], [48, -50], [42, 11], [49, 9], [13, 28], [50, 21], [18, -4], [-10, 9], [63, 4], [70, 4], [58, -4], [26, -24], [32, -25], [14, -8], [20, -38], [94, 10], [98, 15], [6, 40], [1, 42], [58, 30], [74, 32], [30, 36], [60, -26], [72, -14], [LIGHT[0] + 4, LIGHT[1] + 3], [0, 9], [-21, -67], [-6, -70], [170, 3], [182, -20], [161, 6], [145, -34], [44, -86], [60, -88], [50, -106], [26, -96]]) {
+for (const [bx, by] of [[11, 10], [84, -39], [92, -38], [104, -22], [48, -50], [13, 28], [50, 21], [18, -4], [-10, 9], [63, 4], [70, 4], [58, -4], [26, -24], [32, -25], [14, -8], [20, -38], [94, 10], [98, 15], [6, 40], [1, 42], [58, 30], [74, 32], [30, 36], [60, -26], [72, -14], [LIGHT[0] + 4, LIGHT[1] + 3], [0, 9], [-21, -67], [-6, -70], [170, 3], [182, -20], [161, 6], [145, -34], [44, -86], [60, -88], [50, -106], [26, -96]]) {
   let best = null, bd = 9;
   for (let y = by - 8; y <= by + 8; y++) for (let x = bx - 8; x <= bx + 8; x++) {
     const d = Math.hypot(x - bx, y - by); if (d >= bd) continue; let ok = true;
-    for (let j = -1; j < 2 && ok; j++) for (let i = -1; i < 3; i++) { const t = index(x + i, y + j); if (!inWorld(x + i, y + j) || blocked[t] || wild[t] || EDGE[t] < .8 || onBridge(x + i, y + j) || TYPE[t] === 'C' || (j === 0 && i >= 0 && i < 2 && TYPE[t] === 'D')) { ok = false; break; } }
+    for (let j = -1; j < 2 && ok; j++) for (let i = -1; i < 3; i++) { const t = index(x + i, y + j); if (!inWorld(x + i, y + j) || blocked[t] || wild[t] || EDGE[t] < .8 || onBridge(x + i, y + j) || TYPE[t] === 'C' || (j === 0 && i >= 0 && i < 2 && 'DS'.includes(TYPE[t]))) { ok = false; break; } }
     if (ok) { bd = d; best = [x, y]; }
   }
-  if (best && !BENCHES.some(b => Math.abs(b[0] - best[0]) < 3 && Math.abs(b[1] - best[1]) < 2)) { BENCHES.push(best); block(best[0], best[1], 2, 1); DECOR.push({ img: P.bench, x: best[0] + 1, y: best[1] + 1, tile: index(...best) }); }
+  if (best && !BENCHES.some(b => Math.abs(b[0] - best[0]) < 6 && Math.abs(b[1] - best[1]) < 5)) { BENCHES.push(best); block(best[0], best[1], 2, 1); DECOR.push({ img: P.bench, x: best[0] + 1, y: best[1] + 1, tile: index(...best) }); }
 }
-const KEEP = [[70, 5, 8, 6], [91, 5, 8, 6], [-22, -77, 11, 9], [12, 3, 9, 9], [98, -55, 12, 8], [73, -51, 9, 6], [82, -49, 13, 11], [71, 33, 27, 18], [LIGHT[0] - 1, LIGHT[1] - 1, 5, 5], [35, 5, 16, 6], [76, -1, 17, 11], [81, 9, 7, 4], [152, -49, 8, 6], [173, -49, 8, 6], [158, -55, 17, 11], [163, -45, 7, 4], [159, -45, 5, 5], [168, -45, 6, 5], [161, -41, 11, 26], [168, -12, 13, 11], [-22, -121, 11, 7], [36, 14, 14, 14], [18, -15, 15, 14], [-3, 21, 14, 11], [24, 21, 8, 5], [77, 9, 5, 5], [86, 9, 6, 5], [19, -101, 8, 7], ...GARDENS.map(([x, y, w, h]) => [x - 1, y - 1, w + 2, h + 2]), ...BENCHES.map(([x, y]) => [x, y, 2, 3])];
+const KEEP = [[70, 5, 8, 6], [91, 5, 8, 6], [-22, -77, 11, 9], [12, 3, 9, 9], [98, -55, 12, 17], [73, -51, 9, 11], [82, -49, 13, 11], [71, 33, 27, 18], [LIGHT[0] - 1, LIGHT[1] - 1, 5, 5], [35, 5, 16, 6], [76, -1, 17, 11], [81, 9, 7, 4], [152, -49, 8, 6], [173, -49, 8, 6], [158, -55, 17, 11], [163, -45, 7, 4], [159, -45, 5, 5], [168, -45, 6, 5], [-22, -121, 11, 7], [36, 14, 14, 14], [18, -15, 15, 14], [-3, 21, 14, 11], [24, 21, 8, 5], [77, 9, 5, 5], [86, 9, 6, 5], [19, -101, 8, 7], ...GARDENS.map(([x, y, w, h]) => [x - 1, y - 1, w + 2, h + 2]), ...BENCHES.map(([x, y]) => [x - 1, y - 1, 4, 5])];
+const OPEN = [[161, -41, 11, 26], [168, -12, 13, 11]]; // 通往城堡的路兩旁和湖邊的花田：只長花，不長樹
 const nearLight = (x, y) => KEEP.some(r => within(x, y, r)); // 這些地方不長樹和花
+// 樹冠有三格高，會蓋住後面的路、橋和路燈：這種位置不長樹
+const LIT = DECOR.filter(o => o.img === P.lamp || o.img === CRAFT.PICS.twinlamp), byLamp = (x, y) => LIT.some(o => Math.abs(o.x - x) < 1.6 && Math.abs(o.y - y) < 1.6);
+const hides = (x, y) => [[0, 0], [0, -1], [0, -2], [0, -3], [-1, -1.5], [1, -1.5], [-1, -2.5], [1, -2.5]].some(([a, b]) => roadDist(x + a, y + b) < 1.1 || onBridge(Math.floor(x + a), Math.floor(y + b)) || tileType(Math.floor(x + a), Math.floor(y + b)) === 'S');
 // 農場外的野地：森林密度由雜訊決定，不同區域有不同樹種
 for (let gy = Y0; gy < Y0 + H - 2; gy += 2) for (let gx = X0; gx < X0 + W - 2; gx += 2) {
   const x = gx + .5 + hash(gx, gy, 80), y = gy + 1 + hash(gx, gy, 81), tx = Math.floor(x), ty = Math.ceil(y) - 1, i = index(tx, ty), q = hash(gx, gy, 82);
-  if (TYPE[i] === 'E' && EDGE[i] > 1.2 && !blocked[i] && !wild[i] && roadDist(x, y) > 1.7 && !nearLight(tx, ty)) { // 沙漠：仙人掌、紅岩、枯草和礦石
+  if (TYPE[i] === 'E' && EDGE[i] > 1.2 && !blocked[i] && !wild[i] && roadDist(x, y) > 1.7 && !nearLight(tx, ty) && !byLamp(x, y)) { // 沙漠：仙人掌、紅岩、枯草和礦石
     const many = noise(x / 9, y / 9, 87), v = Math.floor(q * 97) % 3;
     if (q < (many > .5 ? .2 : .08)) grow(TOWN.saguaro[v], x, y, true); else if (q < .27) grow(TOWN.barrel, x, y, true); else if (q < .34) grow(TOWN.dry, x, y, true); else if (q < .385) grow(TOWN.mesa[v % 2], x, y, true); else if (q < .4) grow(TOWN.skull, x, y, true);
     else if (q > .965) grow(hash(gx, gy, 88) < .3 ? TOWN.sapphire : P.ore, x, y, true); else if (q > .94) grow(P.rock, x, y, true); else if (q > .9) grow(P.sandpile, x, y);
     continue;
   }
-  if (TYPE[i] === 'N' && EDGE[i] > 1.2 && !blocked[i] && !wild[i] && roadDist(x, y) > 1.8 && !nearLight(tx, ty)) { // 雪地：積雪的松樹、冰晶和礦石
+  if (TYPE[i] === 'N' && EDGE[i] > 1.2 && !blocked[i] && !wild[i] && roadDist(x, y) > 1.8 && !nearLight(tx, ty) && !byLamp(x, y)) { // 雪地：積雪的松樹、冰晶和礦石
     const many = noise(x / 12, y / 12, 106), v = Math.floor(q * 97) % 3;
-    if (q < (many > .52 ? .42 : .12)) grow(TOWN.pine[v], x, y, true, true); else if (q > .975) grow(P.ore, x, y, true); else if (q > .95) grow(P.rock, x, y, true); else if (q > .925) grow(TOWN.crystal[v % 2], x, y, true); else if (q > .91) grow(P.stump, x, y, true);
+    if (q < (many > .52 ? .42 : .12)) { if (!hides(x, y)) grow(TOWN.pine[v], x, y, true, true); } else if (q > .975) grow(P.ore, x, y, true); else if (q > .95) grow(P.rock, x, y, true); else if (q > .925) grow(TOWN.crystal[v % 2], x, y, true); else if (q > .91) grow(P.stump, x, y, true);
     continue;
   }
-  if (within(tx, ty, FARM) || TYPE[i] !== 'G' || EDGE[i] < 1.2 || (blocked[i] || wild[i]) || onBridge(tx, ty) || roadDist(x, y) < 1.9 || nearLight(tx, ty)) continue;
+  if (within(tx, ty, FARM) || TYPE[i] !== 'G' || EDGE[i] < 1.2 || (blocked[i] || wild[i]) || onBridge(tx, ty) || roadDist(x, y) < 1.9 || nearLight(tx, ty) || OPEN.some(r => within(tx, ty, r)) || byLamp(x, y)) continue;
   const dense = noise(x / 13, y / 13, 83), area = noise(x / 22, y / 22, 84), v = Math.floor(q * 97) % 3;
   if (q < (tx > 132 ? (dense > .62 ? .3 : .05) : dense > .54 ? .66 : dense > .4 ? .2 : .06)) { // 玫瑰平原的樹比較少，留給大家蓋東西
     const pick = Math.floor(hash(gx, gy, 85) * 6), kind = y < -22 ? (pick < 4 ? 'pine' : 'deep') : area > .6 ? (pick < 4 ? 'amber' : 'lime') : area < .36 ? (pick < 4 ? 'pink' : 'oak') : KINDS[pick];
-    grow(ART.tree(kind, v), x, y, true, true);
+    if (!hides(x, y)) grow(ART.tree(kind, v), x, y, true, true);
   } else if (q > .97) grow(hash(gx, gy, 86) > .6 ? P.ore : P.rock, x, y, true); else if (q > .93) grow(P.bush, x, y, true); else if (q > .915) grow(P.stump, x, y, true); else if (q > .905) grow(P.log, x, y, true);
 }
+// 玫瑰平原的野花：同一種花長成一片一片，片和片的交界混在一起，花少的地方零星長幾朵
+const MEADOW = ['rose', 'poppy', 'lavender', 'daisy', 'tulip', 'cosmos', 'cornflower', 'sunflower', 'lupin', 'buttercup'];
+const meadow = (x, y) => { let best = 0, top = -1; const a = x + (noise(x / 4, y / 4, 161) - .5) * 5, b = y + (noise(x / 4, y / 4, 162) - .5) * 5;
+  MEADOW.forEach((_, k) => { const v = noise(a / 7, b / 7, 170 + k); if (v > top) { top = v; best = k; } }); return hash(x, y, 163) < .14 ? Math.floor(hash(x, y, 164) * MEADOW.length) : best; };
 const FLOWER = ['flowerP', 'flowerY', 'flowerW', 'flowerB'];
 eachTile((x, y, i) => {
   const q = hash(x, y, 90), px = x + .3 + hash(x, y, 91) * .4;
   if ((blocked[i] || wild[i]) || onBridge(x, y) || EDGE[i] < .6 || nearLight(x, y)) return;
-  if (TYPE[i] === 'G') { if (q < (noise(x / 8, y / 8, 92) > (x > 132 ? .48 : .58) ? .22 : .05)) grow(P[FLOWER[Math.floor(noise(x / 5, y / 5, 93) * 3.99)]], px, y + .9); return; }
+  if (TYPE[i] === 'G' && x > 132) { // 靠路邊的花矮一點，也不會長到路上
+    if (q > (noise(x / 6, y / 6, 92) + (OPEN.some(r => within(x, y, r)) ? .1 : 0) > .47 ? .52 : .2) || roadDist(x + .5, y + .5) < 1.3) return;
+    const k = MEADOW[meadow(x, y)], list = ART.wild[k === 'sunflower' && roadDist(x + .5, y - 1) < 2 ? 'daisy' : k]; return void grow(list[Math.floor(hash(x, y, 165) * list.length)], px, y + .6 + hash(x, y, 166) * .35);
+  }
+  if (TYPE[i] === 'G') { if (q < (noise(x / 8, y / 8, 92) > .58 ? .22 : .05)) grow(P[FLOWER[Math.floor(noise(x / 5, y / 5, 93) * 3.99)]], px, y + .9); return; }
   if (TYPE[i] !== 'A' || COAST[i] > 5) return;
-  if (q < .045 && EDGE[i] > 1.3 && roadDist(x + .5, y + .5) > 1.6) grow(ART.palm(Math.floor(q * 1000) % 2), px, y + .9, true, true);
+  if (q < .045 && EDGE[i] > 1.3 && roadDist(x + .5, y + .5) > 1.6 && !hides(px, y + .9)) grow(ART.palm(Math.floor(q * 1000) % 2), px, y + .9, true, true);
   else if (q > .985) grow(P.rock, px, y + .9, true); else if (q > .955) grow(P.shell, px, y + .8); else if (q > .935) grow(P.starfish, px, y + .8); else if (q > .925) grow(P.driftwood, px, y + .8); else if (q > .885 && EDGE[i] > .9) grow(P.sandpile, px, y + .9);
 });
 const LAMPS = DECOR.filter(o => o.img === P.lamp || o.img === CRAFT.PICS.twinlamp);
@@ -306,7 +317,7 @@ function map() { // 小地圖，1 格 1 像素
   eachTile((x, y, i) => { if (BED[i]) { g.fillStyle = BED[i] === 1 ? (hash(x, y, 144) < .5 ? '#a99cb8' : '#7f9fc4') : hash(x, y, 144) < .6 ? '#3b93a0' : '#4597bc'; g.fillRect(x - X0, y - Y0, 1, 1); } });
   SEABED.forEach(z => { g.fillStyle = { whirl: '#ffffff', wreck: '#6a4a3a', ruin: '#ffd23c' }[z.k]; g.fillRect(Math.round(z.x - 1.5) - X0, Math.round(z.y - 1) - Y0, 3, 2); });
   VILLAGE.forEach(([x, y]) => { g.fillStyle = '#4288b4'; g.fillRect(Math.round(x - 1.5) - X0, Math.ceil(y) - 2 - Y0, 3, 2); });
-  for (const [q, w, h, col] of [[[117, 35], 14, 5, '#5fc0e6'], [[122, 32], 4, 3, '#dcf8ff'], [[87, 39], 5, 3, '#1fb0b8'], [[-19, -75], 4, 3, '#7a6ad8'], [[160, -53], 13, 5, '#d98d8c'], [[162, -55], 9, 2, '#35867a'], [[171, -11], 9, 8, '#a48ad8'], [[83, 4], 3, 2, '#8fd8f0'], [[37, 7], 5, 3, '#ef8a3a'], [[44, 7], 5, 3, '#4f8fc0'], [[38, 19], 10, 7, '#c9e08e'], [[38, 16], 4, 3, '#b8402f'], [[21, -10], 10, 7, '#f3dc8a'], [[21, -13], 4, 3, '#33689a'], [[20, 5], 5, 4, '#7ce0e8'], [[25, 22], 6, 3, '#8a5a35']]) { g.fillStyle = col; g.fillRect(q[0] - X0, q[1] - Y0, w, h); }
+  for (const [q, w, h, col] of [[[117, 35], 14, 5, '#5fc0e6'], [[122, 32], 4, 3, '#dcf8ff'], [[87, 39], 5, 3, '#1fb0b8'], [[-19, -75], 4, 3, '#7a6ad8'], [[160, -53], 13, 5, '#d98d8c'], [[162, -55], 9, 2, '#35867a'], [[83, 4], 3, 2, '#8fd8f0'], [[37, 7], 5, 3, '#ef8a3a'], [[44, 7], 5, 3, '#4f8fc0'], [[38, 19], 10, 7, '#c9e08e'], [[38, 16], 4, 3, '#b8402f'], [[21, -10], 10, 7, '#f3dc8a'], [[21, -13], 4, 3, '#33689a'], [[20, 5], 5, 4, '#7ce0e8'], [[25, 22], 6, 3, '#8a5a35']]) { g.fillStyle = col; g.fillRect(q[0] - X0, q[1] - Y0, w, h); }
   g.fillStyle = '#c0392b'; g.fillRect(3 - X0, 20 - Y0, 5, 3); g.fillStyle = '#fff'; g.fillRect(26 - X0, 6 - Y0, 5, 3);
   return cv;
 }
