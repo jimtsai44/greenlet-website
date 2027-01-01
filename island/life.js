@@ -1,16 +1,16 @@
-/* 島上的時間：每 12 小時輪一次，白天 7 小時、晚上 5 小時。
-   START 是幾點天亮（用裝置的時鐘）：1 就是凌晨 1 點和下午 1 點天亮，早上 8 點和晚上 8 點天黑。想改時段就改這個數字。
+/* 島上的時間：每 8 小時輪一次，白天 5 小時、晚上 3 小時。
+   START 是幾點天亮（用裝置的時鐘）：7 就是早上 7 點、下午 3 點和晚上 11 點天亮，中午 12 點、晚上 8 點和凌晨 4 點天黑。想改時段就改這個數字。
    hour() 回傳島上的鐘點（0 到 24）：6 點天亮、19 點天黑，村民的行程、魚、音樂和突變都看這個。 */
 const CLOCK = (() => {
 'use strict';
-const START = 1, DAY = 7, NIGHT = 5;
-const pass = t => { const d = new Date(t), h = d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600; return ((h - START) % 12 + 12) % 12; }; // 天亮後過了幾小時
+const START = 7, DAY = 5, NIGHT = 3, LEN = DAY + NIGHT; // LEN：島上的一天是幾小時，要能整除 24，每天的時段才會一樣
+const pass = t => { const d = new Date(t), h = d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600; return ((h - START) % LEN + LEN) % LEN; }; // 天亮後過了幾小時
 const hour = (t = Date.now()) => { const p = pass(t); return p < DAY ? 6 + p * 13 / DAY : (19 + (p - DAY) * 11 / NIGHT) % 24; };
 const night = (t = Date.now()) => pass(t) >= DAY;
-const left = (t = Date.now()) => { const p = pass(t); return (p < DAY ? DAY - p : 12 - p) * 3600e3; }; // 再多久換日夜
+const left = (t = Date.now()) => { const p = pass(t); return (p < DAY ? DAY - p : LEN - p) * 3600e3; }; // 再多久換日夜
 const dawn = t => t + left(t) + (night(t) ? 0 : NIGHT) * 3600e3; // t 之後的下一次天亮
 const dusk = at => at - NIGHT * 3600e3; // 這次天亮以前的那一次天黑
-return { hour, night, left, dawn, dusk };
+return { hour, night, left, dawn, dusk, LEN };
 })();
 /* 牧場產物、食物、釣魚、商店價格和村民的工作。想調整價格或機率，改這裡就好。 */
 const LIFE = (() => {
