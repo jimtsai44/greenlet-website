@@ -256,9 +256,11 @@ function layout(list) {
 }
 let freed = new Uint8Array(W * H); // 庭院的擺設讓開以後，空出來的格子
 function setLots(list) { [lots, solid] = layout(list); freed = new Uint8Array(W * H); SETS.forEach(a => { if (a.some(t => lots[t])) a.forEach(t => { freed[t] = 1; }); }); }
+let bare = new Uint8Array(W * H); // 有人在建造範圍內採掉的資源：變成空地，不會長回來
+function setBare(list) { bare = new Uint8Array(W * H); list.forEach(t => { bare[t] = 1; }); }
 const inLot = (x, y) => inWorld(x, y) && !!lots[index(x, y)];
-const cleared = o => o.wild && (o.tiles ? o.tiles.some(t => lots[t]) : lots[o.tile]);
-const walkable = (x, y) => { if (!inWorld(x, y)) return false; const i = index(x, y); return !blocked[i] && !solid[i] && (!wild[i] || !!lots[i] || !!freed[i]) && (onBridge(x, y) || (TYPE[i] !== 'C' && EDGE[i] > .3)); };
+const cleared = o => o.wild && (o.tiles ? o.tiles.some(t => lots[t]) : lots[o.tile] || (o.res && bare[o.tile]));
+const walkable = (x, y) => { if (!inWorld(x, y)) return false; const i = index(x, y); return !blocked[i] && !solid[i] && (!wild[i] || !!lots[i] || !!freed[i] || !!bare[i]) && (onBridge(x, y) || (TYPE[i] !== 'C' && EDGE[i] > .3)); };
 // 這格能不能蓋。yard 是前院，可以蓋在石板路上
 const BEHIND = [[-21, -77, 8, 5], [12, 3, 9, 9], [98, -55, 12, 8], [73, -51, 9, 6], [71, 33, 27, 18], [159, -61, 15, 13], [36, 4, 14, 6], [36, 14, 14, 14], [19, -15, 14, 14], [-2, 21, 13, 11], [24, 21, 8, 5], ...GARDENS.map(([x, y, w, h]) => [x - 1, y - 1, w + 2, h + 2])]; // 城堡和店的後面會被擋住，牧場要留給動物，都不能蓋房子或農田
 const buildable = (x, y, yard) => { if (!inWorld(x, y) || BEHIND.some(r => within(x, y, r))) return false; const i = index(x, y); return !blocked[i] && !onBridge(x, y) && EDGE[i] > .9 && (TYPE[i] === 'G' || TYPE[i] === 'E' || TYPE[i] === 'N' || (yard && TYPE[i] === 'S')); };
@@ -340,5 +342,5 @@ function map() { // 小地圖，1 格 1 像素
 }
 const PIERS = BRIDGES.slice(-4);
 const cold = (x, y) => at(COLD, Math.floor(x), Math.floor(y), 0) === 1;
-return { SHORE, luckSpots, luckOf, PYRAMID, BED, PATCHES, OLD, stony, PALACE, cold, IGLOO, XMAS, desert, SEABED, zoneAt, BOATS, FISHERY, FOOD, MATS, CASTLE, COWS, SHEEP, HENS, GARDENS, CAMP, BENCHES, X0, Y0, W, H, PIERS, setLots, inLot, cleared, buildable, placeable, LIGHT, reach, OLD_TREES, DECOR, LAMPS, COAST, EDGE, TYPE, within, index, inWorld, at, coast, tileType, onBridge, walkable, drawGround, map };
+return { SHORE, luckSpots, luckOf, PYRAMID, BED, PATCHES, OLD, stony, PALACE, cold, IGLOO, XMAS, desert, SEABED, zoneAt, BOATS, FISHERY, FOOD, MATS, CASTLE, COWS, SHEEP, HENS, GARDENS, CAMP, BENCHES, X0, Y0, W, H, PIERS, setLots, setBare, inLot, cleared, buildable, placeable, LIGHT, reach, OLD_TREES, DECOR, LAMPS, COAST, EDGE, TYPE, within, index, inWorld, at, coast, tileType, onBridge, walkable, drawGround, map };
 })();
