@@ -74,6 +74,8 @@ dialog::backdrop { background: rgba(30, 45, 45, .45); }
 @media (max-width: 480px) { #stock div { grid-template-columns: 20px auto; column-gap: 3px; } #stock img, #stock i { width: 20px; height: 20px; } #stock b { font-size: 16px; } }
 #lack { width: min(420px, calc(100% - 32px)); margin: auto; padding: 18px 20px 20px; }
 #lack p { margin-bottom: 8px; }
+#lack { max-height: calc(100% - 40px); overflow-y: auto; } #lack .pickgo { position: sticky; top: -6px; z-index: 1; } #lack h2 { margin-top: 14px; }
+.held { display: flex !important; align-items: center; gap: 6px; } .held svg { width: 18px; height: 19px; flex: none; }
 .coin { width: 40px; height: 40px; margin: 4px; flex: none; }
 .need { flex: none; font-size: 19px; color: #a8281f; }
 .short { background: #d9b67c; box-shadow: none; border-color: #a5763f; color: #5f3b1c; }
