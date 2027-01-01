@@ -7,19 +7,19 @@ const { hash } = ART, { sprite, R, blob, ball, line } = ART.tools, INK = '#2a1a1
 const SAND = ['#8a5c2c', '#b5843f', '#d9ac62', '#efd08c', '#fdeab8'], BLUE = ['#1f4f86', '#2f7cc0', '#6fb6ea'], GOLD = ['#a8741c', '#e0a93a', '#ffe28a'], NIGHT = '#241a38';
 
 /* ---------- 獅身人面像的店：頭、前腳，兩隻前腳中間是店門，石爺爺站在裡面 ---------- */
-const sphinx = sprite(92, 92, () => {
-  const S = SAND, mid = 46, brick = (x, y, i) => y % 7 === 0 || (x + (Math.floor(y / 7) % 2) * 6) % 12 === 0 ? i - 1 : hash(x >> 1, y >> 1, 301) > .86 ? i - 1 : i;
-  for (let y = 34; y < 78; y++) { const k = (y - 34) / 44, half = 20 + 15 * Math.sqrt(k); for (let x = -half; x < half; x++) { const u = x / half; R(mid + x, y, 1, 1, S[Math.max(0, brick(Math.floor(mid + x), y, u < -.45 ? 3 : u < .35 ? 3 - (u > 0) : 1))]); } } // 身體
-  for (let y = 6; y < 50; y++) { const half = y < 12 ? 9 + (y - 6) * 1.5 : 18 + (y - 12) * .27; for (let x = -half; x < half; x++) { const stripe = Math.floor((y + Math.abs(x) * .35) / 4) % 2, dark = x > half * .4; R(mid + x, y, 1, 1, stripe ? BLUE[dark ? 0 : 1] : GOLD[dark ? 0 : x < -half * .5 ? 2 : 1]); } } // 頭巾
-  for (let y = 14; y < 41; y++) { const v = (y - 26) / 15, half = 12.5 * Math.sqrt(Math.max(0, 1 - v * v * (v > 0 ? .95 : .62))); for (let x = -half; x < half; x++) R(mid + x, y, 1, 1, x > half * .5 ? S[2] : x < -half * .55 ? S[4] : S[3]); } // 臉
-  R(mid - 14, 11, 28, 4, GOLD[1]); R(mid - 14, 11, 28, 1, GOLD[2]); blob(mid, 9, 3, 3.4, GOLD[1]); R(mid - 1, 7, 2, 4, '#e0574a'); // 額頭的飾帶
-  for (const s of [-1, 1]) { R(mid + s * 6 - 2.5, 24, 5, 1, INK); R(mid + s * 6 - 1, 25, 2, 2, INK); R(mid + s * 6 - 2.5, 20, 5, 1, S[1]); R(mid + s * 9 - 1, 29, 2, 1, '#e8a07a'); } R(mid - 1, 26, 2, 4, S[2]); R(mid - 2, 30, 4, 1, S[1]); R(mid - 3, 34, 6, 1, '#9a5a34'); R(mid - 4, 33, 1, 1, '#9a5a34'); R(mid + 3, 33, 1, 1, '#9a5a34');
-  R(mid - 11, 41, 22, 3, GOLD[1]); R(mid - 11, 41, 22, 1, GOLD[2]); for (let x = -9; x < 10; x += 4) R(mid + x, 42, 2, 2, BLUE[1]);
-  R(mid - 16, 47, 32, 42, S[1]); R(mid - 16, 47, 32, 2, S[4]); R(mid - 13, 50, 26, 39, '#4a2c22'); R(mid - 11, 52, 22, 37, '#6b4230'); R(mid - 11, 52, 22, 3, '#2f1a1a'); // 店門
-  for (const [x, c] of [[-9, '#e0574a'], [-4, '#6fb6ea'], [2, '#ffe28a'], [7, '#8ccf6a']]) { R(mid + x, 58, 3, 5, c); R(mid + x, 58, 1, 2, '#fff'); } R(mid - 11, 63, 22, 2, '#a8713f');
-  R(mid - 13, 80, 26, 9, '#8a5a35'); R(mid - 13, 79, 26, 3, '#e2bd84'); R(mid - 13, 82, 26, 1, '#5a2f1a'); // 櫃台
-  for (const s of [-1, 1]) for (let y = 66; y < 89; y++) for (let x = 0; x < 24; x++) { const px = s < 0 ? mid - 41 + x : mid + 17 + x, edge = (y < 70 && (x < 70 - y || x > 23 - (70 - y))); if (!edge) R(px, y, 1, 1, S[Math.max(0, brick(px, y, y < 69 ? 4 : x < 7 ? 3 : x > 17 ? 1 : 2))]); } // 前腳
-  for (const s of [-1, 1]) for (const x of [7, 14]) R((s < 0 ? mid - 41 : mid + 17) + x, 81, 1, 8, S[0]);
+const sphinx = sprite(76, 76, () => { // 比金字塔小一點
+  const S = SAND, mid = 38, brick = (x, y, i) => y % 7 === 0 || (x + (Math.floor(y / 7) % 2) * 6) % 12 === 0 ? i - 1 : hash(x >> 1, y >> 1, 301) > .86 ? i - 1 : i;
+  for (let y = 27; y < 64; y++) { const k = (y - 27) / 37, half = 17 + 12 * Math.sqrt(k); for (let x = -half; x < half; x++) { const u = x / half; R(mid + x, y, 1, 1, S[Math.max(0, brick(Math.floor(mid + x), y, u < -.45 ? 3 : u < .35 ? 3 - (u > 0) : 1))]); } } // 身體
+  for (let y = 5; y < 39; y++) { const half = y < 10 ? 8 + (y - 5) * 1.5 : 15.5 + (y - 10) * .25; for (let x = -half; x < half; x++) { const stripe = Math.floor((y + Math.abs(x) * .35) / 4) % 2, dark = x > half * .4; R(mid + x, y, 1, 1, stripe ? BLUE[dark ? 0 : 1] : GOLD[dark ? 0 : x < -half * .5 ? 2 : 1]); } } // 頭巾
+  for (let y = 11; y < 33; y++) { const v = (y - 21) / 12, half = 10.5 * Math.sqrt(Math.max(0, 1 - v * v * (v > 0 ? .95 : .62))); for (let x = -half; x < half; x++) R(mid + x, y, 1, 1, x > half * .5 ? S[2] : x < -half * .55 ? S[4] : S[3]); } // 臉
+  R(mid - 12, 9, 24, 3, GOLD[1]); R(mid - 12, 9, 24, 1, GOLD[2]); blob(mid, 7, 2.6, 3, GOLD[1]); R(mid - 1, 5, 2, 3, '#e0574a'); // 額頭的飾帶
+  for (const s of [-1, 1]) { R(mid + s * 5 - 2, 19, 4, 1, INK); R(mid + s * 5 - 1, 20, 2, 2, INK); R(mid + s * 5 - 2, 16, 4, 1, S[1]); R(mid + s * 7 - 1, 23, 2, 1, '#e8a07a'); } R(mid - 1, 21, 2, 3, S[2]); R(mid - 2, 24, 4, 1, S[1]); R(mid - 2, 28, 4, 1, '#9a5a34'); R(mid - 3, 27, 1, 1, '#9a5a34'); R(mid + 2, 27, 1, 1, '#9a5a34');
+  R(mid - 10, 33, 20, 3, GOLD[1]); R(mid - 10, 33, 20, 1, GOLD[2]); for (let x = -9; x < 9; x += 4) R(mid + x, 34, 2, 2, BLUE[1]);
+  R(mid - 14, 37, 28, 36, S[1]); R(mid - 14, 37, 28, 2, S[4]); R(mid - 12, 39, 24, 34, '#4a2c22'); R(mid - 10, 41, 20, 32, '#6b4230'); R(mid - 10, 41, 20, 2, '#2f1a1a'); // 店門
+  for (const [x, c] of [[-9, '#e0574a'], [-4, '#6fb6ea'], [1, '#ffe28a'], [6, '#8ccf6a']]) { R(mid + x, 44, 3, 4, c); R(mid + x, 44, 1, 2, '#fff'); } R(mid - 10, 48, 20, 2, '#a8713f');
+  R(mid - 12, 64, 24, 9, '#8a5a35'); R(mid - 12, 63, 24, 3, '#e2bd84'); R(mid - 12, 66, 24, 1, '#5a2f1a'); // 櫃台
+  for (const s of [-1, 1]) for (let y = 54; y < 73; y++) for (let x = 0; x < 20; x++) { const px = s < 0 ? mid - 35 + x : mid + 15 + x, edge = (y < 58 && (x < 58 - y || x > 19 - (58 - y))); if (!edge) R(px, y, 1, 1, S[Math.max(0, brick(px, y, y < 57 ? 4 : x < 6 ? 3 : x > 14 ? 1 : 2))]); } // 前腳
+  for (const s of [-1, 1]) for (const x of [6, 12]) R((s < 0 ? mid - 35 : mid + 15) + x, 66, 1, 7, S[0]);
 }, '#5a3a1c');
 
 /* ---------- 古遺跡石板 ---------- */

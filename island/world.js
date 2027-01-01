@@ -259,11 +259,15 @@ function setLots(list) { [lots, solid] = layout(list); freed = new Uint8Array(W 
 let bare = new Uint8Array(W * H); // 有人在建造範圍內採掉的資源：變成空地，不會長回來
 function setBare(list) { bare = new Uint8Array(W * H); list.forEach(t => { bare[t] = 1; }); }
 const inLot = (x, y) => inWorld(x, y) && !!lots[index(x, y)];
-const cleared = o => o.wild && (o.tiles ? o.tiles.some(t => lots[t]) : lots[o.tile] || (o.res && bare[o.tile]));
-const walkable = (x, y) => { if (!inWorld(x, y)) return false; const i = index(x, y); return !blocked[i] && !solid[i] && (!wild[i] || !!lots[i] || !!freed[i] || !!bare[i]) && (onBridge(x, y) || (TYPE[i] !== 'C' && EDGE[i] > .3)); };
+const cleared = o => o.res && bare[o.tile] || o.wild && (o.tiles ? o.tiles.some(t => lots[t]) : lots[o.tile]);
+const walkable = (x, y) => { if (!inWorld(x, y)) return false; const i = index(x, y); return (!blocked[i] || !!bare[i]) && !solid[i] && (!wild[i] || !!lots[i] || !!freed[i] || !!bare[i]) && (onBridge(x, y) || (TYPE[i] !== 'C' && EDGE[i] > .3)); };
 // 這格能不能蓋。yard 是前院，可以蓋在石板路上
 const BEHIND = [[-21, -77, 8, 5], [12, 3, 9, 9], [98, -55, 12, 8], [73, -51, 9, 6], [71, 33, 27, 18], [159, -61, 15, 13], [36, 4, 14, 6], [36, 14, 14, 14], [19, -15, 14, 14], [-2, 21, 13, 11], [24, 21, 8, 5], ...GARDENS.map(([x, y, w, h]) => [x - 1, y - 1, w + 2, h + 2])]; // 城堡和店的後面會被擋住，牧場要留給動物，都不能蓋房子或農田
 const buildable = (x, y, yard) => { if (!inWorld(x, y) || BEHIND.some(r => within(x, y, r))) return false; const i = index(x, y); return !blocked[i] && !onBridge(x, y) && EDGE[i] > .9 && (TYPE[i] === 'G' || TYPE[i] === 'E' || TYPE[i] === 'N' || (yard && TYPE[i] === 'S')); };
+// 公共的房子和牧場旁邊 3 格、藍寶石旁邊 1 格，都不能蓋東西。以前蓋好的可以留著，所以不放進 buildable 和 placeable
+const PUBLIC = [[20, 5, 5, 4], [26, 5, 8, 4], [3, 19, 5, 4], [87, 39, 5, 3], [37, 7, 5, 3], [44, 7, 5, 3], [160, -53, 13, 5], [38, 16, 4, 3], [21, -13, 4, 3], [20, -100, 3, 2], [117, 35, 14, 5], [-20, -75, 6, 2], [100, -52, 8, 3], [LIGHT[0], LIGHT[1], 3, 2], ...VILLAGE.map(([x, y]) => [Math.round(x - 1.5), Math.ceil(y) - 2, 3, 2]), ...[COWS, SHEEP, HENS].map(([x, y, w, h]) => [x - 1, y - 1, w + 2, h + 2])], ROOMY = 3;
+const GEMS = new Uint8Array(W * H); DECOR.forEach(o => { if (o.res === 'sapphire') for (let y = -1; y < 2; y++) for (let x = -1; x < 2; x++) { const a = o.tile % W + x, b = Math.floor(o.tile / W) + y; if (a >= 0 && b >= 0 && a < W && b < H) GEMS[b * W + a] = 1; } });
+const reserved = (x, y) => PUBLIC.some(([a, b, w, h]) => within(x, y, [a - ROOMY, b - ROOMY, w + ROOMY * 2, h + ROOMY * 2])) ? 'public' : at(GEMS, x, y, 0) ? 'gem' : '';
 // 小擺設：草地、泥土、沙灘和石板上都可以
 const placeable = (x, y) => { if (!inWorld(x, y) || GARDENS.some(r => within(x, y, r))) return false; const i = index(x, y); return !blocked[i] && !onBridge(x, y) && EDGE[i] > .5 && TYPE[i] !== 'C'; };
 function reach() { // 從廣場出發走得到的格子
@@ -342,5 +346,5 @@ function map() { // 小地圖，1 格 1 像素
 }
 const PIERS = BRIDGES.slice(-4);
 const cold = (x, y) => at(COLD, Math.floor(x), Math.floor(y), 0) === 1;
-return { SHORE, luckSpots, luckOf, PYRAMID, BED, PATCHES, OLD, stony, PALACE, cold, IGLOO, XMAS, desert, SEABED, zoneAt, BOATS, FISHERY, FOOD, MATS, CASTLE, COWS, SHEEP, HENS, GARDENS, CAMP, BENCHES, X0, Y0, W, H, PIERS, setLots, setBare, inLot, cleared, buildable, placeable, LIGHT, reach, OLD_TREES, DECOR, LAMPS, COAST, EDGE, TYPE, within, index, inWorld, at, coast, tileType, onBridge, walkable, drawGround, map };
+return { SHORE, luckSpots, luckOf, PYRAMID, BED, PATCHES, OLD, stony, PALACE, cold, IGLOO, XMAS, desert, SEABED, zoneAt, BOATS, FISHERY, FOOD, MATS, CASTLE, COWS, SHEEP, HENS, GARDENS, CAMP, BENCHES, X0, Y0, W, H, PIERS, setLots, setBare, inLot, cleared, buildable, placeable, reserved, PUBLIC, ROOMY, LIGHT, reach, OLD_TREES, DECOR, LAMPS, COAST, EDGE, TYPE, within, index, inWorld, at, coast, tileType, onBridge, walkable, drawGround, map };
 })();

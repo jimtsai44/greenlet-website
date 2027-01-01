@@ -80,6 +80,31 @@ const RECIPES = {
     fountain: { name: L('噴水池'), coins: 5000, cost: { stone: 60, glass: 2, ingot: 2, icecrystal: 2, sapphire: 1 }, w: 3 },
     gazebo:   { name: L('圓頂涼亭'), coins: 8000, cost: { stone: 60, plank: 10, ingot: 4, icecrystal: 2, sapphire: 1 }, w: 4, seat: true, seats: [1, 2], note: L('裡面可以坐兩個人') },
   } },
+  bali: { label: L('峇里島'), items: { // 圖在 bali.js
+    bale:     { name: L('茅草涼亭'), coins: 6000, cost: { wood: 80, plank: 12, stone: 30, rope: 4 }, w: 4, seat: true, seats: [1, 2], note: L('裡面可以坐兩個人') },
+    lumbung:  { name: L('高腳穀倉'), coins: 4000, cost: { wood: 80, plank: 10, stone: 20, rope: 4 }, w: 3 },
+    baligate: { name: L('峇里石門'), coins: 3000, cost: { stone: 70, sand: 20 }, w: 3, open: [1], note: L('可以從中間走過去') },
+    baliwall: { name: L('紅磚石雕牆'), cost: { stone: 24, sand: 12 }, n: 4, note: L('一格一格排在一起，會連成一整面牆') },
+    bamboofence: { name: L('竹圍籬'), cost: { wood: 16, rope: 1 }, n: 4, note: L('一格一格排在一起，會連成一整排') },
+    rattan:   { name: L('竹編沙發'), cost: { wood: 20, wool: 4 }, w: 2, seat: true },
+    parasol:  { name: L('茅草陽傘'), cost: { wood: 20, rope: 2 } },
+    lotus:    { name: L('荷花池'), cost: { stone: 40, sand: 20, glass: 1 }, w: 3 },
+    balilamp: { name: L('石雕燈'), cost: { stone: 24, glass: 1 }, light: 2.6 },
+    tikitorch: { name: L('竹火把'), cost: { wood: 14, rope: 1 }, light: 2.4 },
+    frangipani: { name: L('緬梔花樹'), cost: { wood: 14, stone: 8, sand: 6 } },
+    plantain: { name: L('芭蕉盆栽'), cost: { wood: 12, stone: 8, sand: 6 } },
+    penjor:   { name: L('迎賓竹飾'), cost: { wood: 16, rope: 2 } },
+    stonefrog: { name: L('青蛙石像'), cost: { stone: 30 } },
+  } },
+  floor: { label: L('地板'), items: {
+    deckfloor:   { name: L('木棧板'), cost: { wood: 12 }, n: 4, flat: true },
+    brickfloor:  { name: L('紅磚地'), cost: { stone: 6, sand: 6 }, n: 4, flat: true },
+    cobblefloor: { name: L('鵝卵石地'), cost: { stone: 10 }, n: 4, flat: true },
+    marblefloor: { name: L('白石地磚'), cost: { stone: 12, sand: 4 }, n: 4, flat: true },
+    bluefloor:   { name: L('藍白花磚'), cost: { stone: 8, sand: 8 }, n: 4, flat: true },
+    checkfloor:  { name: L('黑白格磚'), cost: { stone: 12, sand: 4 }, n: 4, flat: true },
+    balifloor:   { name: L('峇里踏石'), cost: { stone: 10 }, n: 4, flat: true, note: L('石頭中間會長出一點草') },
+  } },
   block: { label: L('以前的建材'), items: { // old：現在改成房子外觀的零件（house.js），不能再做；以前做好的還可以擺
     mwin:    { name: L('白石窗'), old: true, cost: { stone: 8, glass: 1, icecrystal: 1 }, n: 2 },
     mdoor:   { name: L('白石大門'), old: true, cost: { stone: 8, plank: 4, icecrystal: 1 } },
@@ -96,10 +121,12 @@ const RECIPES = {
 /* ---------- 「建造」裡的分類。房子、農田和樹苗是另外的一頁（island.js 的 tilesOf） ---------- */
 const SHELVES = {
   charm: [L('花盆和道具'), Object.keys(RECIPES.charm.items)],
-  fence: [L('圍牆和小路'), ['path', 'fence', 'wall', 'rail', 'mstone', 'pillar', 'irongate', 'rosearch']],
+  floor: [L('地板'), ['path', ...Object.keys(RECIPES.floor.items)]],
+  fence: [L('圍牆和門'), ['fence', 'wall', 'rail', 'mstone', 'pillar', 'irongate', 'rosearch']],
   green: [L('花草'), ['rosebed', 'tulipbed', 'lavenderbed', 'parterre', 'planter', 'urn', 'yew', 'topiary']],
   rest:  [L('桌椅和燈'), ['chair', 'bench', 'gazebo', 'campfire', 'lantern', 'twinlamp']],
   view:  [L('造景'), ['stall', 'sign', 'well', 'fountain', 'statue', 'chime', 'sandcastle', 'romestand', 'totemstand', 'eaststand', 'tankS', 'tankM', 'tankL']],
+  bali:  [L('峇里島'), Object.keys(RECIPES.bali.items)],
   old:   [L('以前的建材'), Object.keys(RECIPES.block.items)],
 };
 /* ---------- 在營火旁邊調配的肥料和生長劑：一份用在一整塊田。效果在 garden.js 的 FACTORS、FAST、TONIC ---------- */
@@ -125,7 +152,7 @@ const BREW = {
 };
 const EXTRA = { wool: { name: L('羊毛'), from: L('綿羊牧場') } }; // 不是用採的材料
 const ALL = { ...RES, ...EXTRA }; Object.assign(ALL, BREW); Object.values(RECIPES).forEach(g => Object.assign(ALL, g.items));
-const has = (group, k) => Object.prototype.hasOwnProperty.call(RECIPES[group].items, k) || (group === 'place' && ['charm', 'garden', 'block'].some(g => has(g, k))); // 花盆、突變道具、庭園擺設和建材也是可以擺在島上的東西
+const has = (group, k) => Object.prototype.hasOwnProperty.call(RECIPES[group].items, k) || (group === 'place' && ['charm', 'garden', 'bali', 'floor', 'block'].some(g => has(g, k))); // 花盆、突變道具、庭園擺設和建材也是可以擺在島上的東西
 const isMat = k => Object.prototype.hasOwnProperty.call(RES, k) || Object.prototype.hasOwnProperty.call(EXTRA, k) || has('part', k);
 
 /* ---------- 圖 ---------- */
@@ -137,7 +164,7 @@ const flowerbed = (seed, flower) => sprite(32, 24, () => { // 花圃：石頭圍
   for (let x = 1; x < 30; x += 5) { R(x, 19, 4, 4, ROCK[2]); R(x, 19, 4, 1, ROCK[3]); R(x, 22, 4, 1, ROCK[0]); R(x + 4, 20, 1, 3, ROCK[0]); }
 }, INK);
 const PICS = {
-  ...MANOR.PICS,
+  ...MANOR.PICS, ...BALI.PICS,
   ...Object.fromEntries(['romestand', 'totemstand', 'eaststand', 'tankS', 'tankM', 'tankL'].map(k => [k, ROOM.pic({ k, r: 0 })])),
   wall: sprite(16, 24, () => { // 左右不描邊，排在一起才會連起來
     R(0, 1, 16, 23, ROCK[0]); R(0, 0, 16, 1, INK); R(0, 23, 16, 1, INK); R(0, 1, 16, 5, ROCK[2]); R(0, 1, 16, 2, ROCK[3]); R(7, 1, 1, 5, ROCK[1]); R(15, 1, 1, 5, ROCK[1]);
