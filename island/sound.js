@@ -142,6 +142,7 @@ const LIST = {
   munch: () => { hiss(.05, { freq: 1700, q: 2, vol: .16 }); tone(330 + Math.random() * 120, .05, { to: 210, type: 'sine', vol: .1 }); },
   bite: () => { hiss(.2, { freq: 1200, to: 500, vol: .4 }); notes([880, 1175], .09, { type: 'square', dur: .1, vol: .11 }); },
   reel: () => { for (let i = 0; i < 6; i++) hiss(.03, { freq: 3000, q: 5, vol: .3, at: i * .045 }); hiss(.25, { freq: 700, to: 2000, vol: .35, at: .25 }); notes([659, 784, 1047], .08, { dur: .2 }); },
+  splash: () => { hiss(.22, { freq: 2600, to: 900, vol: .3 }); tone(1319, .12, { to: 1760, type: 'sine', vol: .12, at: .06 }); },
   fail: () => notes([330, 247], .13, { dur: .2, vol: .18 }),
   done: () => notes([523, 659, 784, 1047], .1, { dur: .3, vol: .22 }),
   cow: () => cry([[0, 125], [.25, 175], [.7, 165], [1.2, 110]], [450, 1000], .3), sheep: () => cry([[0, 390], [.15, 440], [.7, 370]], [900, 1700], .26, 9),

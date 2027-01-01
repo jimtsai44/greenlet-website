@@ -1,7 +1,7 @@
 (() => {
 'use strict';
 /* 剛更新的幾分鐘，瀏覽器可能拿到舊網頁配新程式，遊戲會停在一片藍色。版本不一樣就重新拿一次最新的。每次更新要和 index.html 的 ?v= 一起改 */
-const BUILD = '89';
+const BUILD = '90';
 if ((/[?&]v=(\d+)/.exec((document.currentScript || {}).src || '') || [])[1] !== BUILD || typeof L === 'undefined' || typeof ROOM === 'undefined') {
   let again = false; try { again = sessionStorage.getItem('island-fresh') !== BUILD; sessionStorage.setItem('island-fresh', BUILD); } catch (e) { again = false; }
   if (again) { location.replace(`${location.pathname}?fresh=${Date.now()}`); return; }
@@ -274,9 +274,27 @@ function drawRod(p, fish, t) { // 釣竿、釣線和浮標
   const go2 = ([x0, y0], [x1, y1], col, sag, w) => { const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1); c.fillStyle = col; for (let i = 0; i <= n; i++) c.fillRect(Math.round(x0 + (x1 - x0) * i / n), Math.round(y0 + (y1 - y0) * i / n + Math.sin(Math.PI * i / n) * sag), w, w); };
   if (at.pulled || bite) { b[0] += Math.round((f[0] - b[0]) * (bite ? .16 : .08)); if (bite) b[1] += 2 + (calm ? 0 : Math.floor(t / 60) % 2); } go2(a, b, fish.rod === 'rod3' ? '#e0a020' : fish.rod === 'rod2' ? '#5a7a9c' : '#4a2a1c', -2, 2); go2(b, f, '#e8f4f8', bite ? 0 : at.pulled ? 1 : 4, 1);
   if (at.pulled && !bite && !calm) { c.fillStyle = '#e4f8fc'; for (let i = 1; i < 5; i++) { const q = floatAt(fish, dx / d, dy / d, t - i * 110), [x, y] = px(q.x, q.y); c.fillRect(x - 1 - i % 2, y + 2, 5 - i, 1); } } // 拖出來的水痕
+  const deep = bite ? sunk(fish, t - fish.bite) : 0;
+  if (bite && deep < .75) { const r = 3 + Math.round(deep * 3), y = f[1] - 3 + Math.round(deep * 4); c.fillStyle = '#e4f8fc'; c.fillRect(f[0] - r, f[1] + 1, r * 2 + 1, 1); c.fillStyle = '#e2433b'; c.fillRect(f[0] - 1, y, 3, Math.max(1, f[1] + 1 - y)); return; } // 沉到一半，還看得到上面的紅色
   if (bite) { const r = calm ? 5 : 3 + Math.floor(t / 90) % 5; c.fillStyle = '#e4f8fc'; c.fillRect(f[0] - r, f[1], r * 2 + 1, 1); c.fillRect(f[0] - r + 2, f[1] - 2, r * 2 - 3, 1); c.fillStyle = 'rgba(200,60,60,.55)'; c.fillRect(f[0] - 1, f[1] + 1, 3, 2); return; } // 浮標沉下去，只看得到水裡的影子
   if (!calm) { c.fillStyle = '#c4ecf6'; const r = 3 + Math.floor(t / (at.pulled ? 120 : 400)) % 3; c.fillRect(f[0] - r, f[1] + 2, r * 2 + 1, 1); }
   c.fillStyle = '#fff'; c.fillRect(f[0] - 1, f[1], 3, 2); c.fillStyle = '#e2433b'; c.fillRect(f[0] - 1, f[1] - 2, 3, 2);
+}
+function drawShades() { // 好釣的地點：水裡有幾條很淡的魚影慢慢游。出現和消失都要一分半鐘，不會突然冒出來
+  const now = Date.now();
+  for (const q of WORLD.luckSpots(now)) {
+    if (Math.abs(q.x * 16 - ox - low.width / 2) > low.width / 2 + 60 || Math.abs(q.y * 16 - oy - low.height / 2) > low.height / 2 + 60) continue;
+    c.fillStyle = `rgba(14,40,88,${(.2 * Math.min(1, (now - q.from) / 9e4, (q.to - now) / 9e4)).toFixed(3)})`;
+    for (let i = 0; i < 3; i++) {
+      const s = now % 864e5 / (calm ? 9000 : 4200 + i * 900) * (i % 2 ? -1 : 1) + q.seed + i * 2.1, at = a => [q.x + Math.cos(a) * (1.4 + i * .5), q.y + Math.sin(a * 1.3 + i) * (.8 + i * .35)], [x, y] = at(s), [x2, y2] = at(s + (i % 2 ? -.05 : .05)), d = Math.hypot(x2 - x, y2 - y) || 1, ux = (x2 - x) / d, uy = (y2 - y) / d;
+      if (![-.5, 0, .5].every(k => isWater(x + ux * k, y + uy * k) && isWater(x + ux * k, y + uy * k + .25))) continue; // 游到岸邊或橋下就看不到
+      c.beginPath(); [[4, 1], [3, 2], [2, 3], [1, 3], [0, 3], [-1, 3], [-2, 2], [-3, 1], [-4, 2], [-5, 3]].forEach(([k, w]) => c.rect(Math.round(x * 16 + ux * k) - ox - (w >> 1), Math.round(y * 16 + uy * k) - oy - (w >> 1), w, w)); c.fill();
+    }
+  }
+}
+function drawSplash(q, t) { // 拉竿的時機剛好時，濺起來的水花
+  const u = (t - q.t) / 420, x = Math.round(q.x * 16) - ox, y = Math.round(q.y * 16) - oy; if (u >= 1) { me.splash = null; return; }
+  c.fillStyle = '#e4f8fc'; const r = Math.round(3 + u * 6); c.fillRect(x - r, y + 1, r * 2 + 1, 1); if (!calm) for (let i = -2; i < 3; i++) c.fillRect(Math.round(x + i * (2 + u * 4)), Math.round(y - Math.sin(Math.PI * u) * (9 - Math.abs(i) * 2)), i % 2 ? 1 : 2, 2);
 }
 function drawPerson() {
   if (sitting(me)) return stamp(ART.sitting(S), me.x, me.y - .35);
@@ -591,13 +609,27 @@ function put(k, n) { // 放進對的地方：材料或背包
 function pick(q) { const n = 1 + extra('animal', .2); SFX.play('pickup'); S.drops.splice(S.drops.indexOf(q), 1); put(q.k, n); S.found[q.k] = (S.found[q.k] || 0) + n; float(q.x, q.y - .8, `${nameOf(q.k)} +${n}`); save(); }
 
 /* ---------- 釣魚 ---------- */
-const holdOn = () => 400 + Math.random() * 2200; // 「！」出現多久，每次長短不同，過了魚就跑掉
+/* 魚的脾氣：拉浮標的動作不一樣，最好的拉竿時機也不一樣（都是浮標沉到最深的時候）。在那時候拉，比較容易釣到特別的魚。遊戲裡不說明，讓大家自己發現
+   tug 拉浮標多久, hold「！」停多久, best 最好的時機（「！」出現以後，從幾毫秒到幾毫秒）, sink 浮標沉多深 [毫秒, 深度 0 到 1] */
+const MOODS = {
+  hasty: { tug: [1000, 2200], hold: [1000, 1700], best: [0, 650], sink: [[0, .3], [90, 1], [650, 1], [950, .4]] }, // 急性子：左右急甩，一下子就沉到底
+  slow: { tug: [3200, 5400], hold: [2200, 3000], best: [850, 1550], sink: [[0, .1], [850, 1], [1550, 1], [1950, .4]] }, // 慢郎中：慢慢繞圈，慢慢沉下去
+  sly: { tug: [2300, 4200], hold: [2000, 2800], best: [750, 1400], sink: [[0, 0], [200, .6], [480, .1], [750, 1], [1400, 1], [1750, .4]] }, // 愛試探：動一下停一下，沉兩次
+};
+const BEST = 1.3, SPOT = 2; // 時機剛好、剛好在好釣的區域，特別的魚機率變幾倍
+const between = ([a, b]) => a + Math.random() * (b - a);
+function sunk(f, u) { const q = f.mood && MOODS[f.mood].sink; if (!q) return 1; for (let i = 1; i < q.length; i++) if (u < q[i][0]) return q[i - 1][1] + (q[i][1] - q[i - 1][1]) * (u - q[i - 1][0]) / (q[i][0] - q[i - 1][0]); return q[q.length - 1][1]; }
+const onTime = (f, u) => { if (!f.mood) return false; const [a, b] = MOODS[f.mood].best; return u >= a && u <= b; };
 const isWater = (x, y) => WORLD.at(WORLD.EDGE, Math.floor(x), Math.floor(y), -9) < -.2 && !WORLD.onBridge(Math.floor(x), Math.floor(y));
-// 魚先拉著浮標移動 1 到 5 秒（tug），然後浮標沉下去、出現「！」（bite）。room 是浮標能移動多遠，不會被拉到岸上
-function nibble(f) { f.tug = f.practice ? 3000 : 1000 + Math.random() * 4000; f.bite = performance.now() + (f.practice ? 2500 : (3000 + Math.random() * 6000) * (boosted('fish') ? .5 : 1) * (1 - .2 * power('bite'))) + f.tug; f.seed = Math.random() * 6; f.last = holdOn() + 500 * power('hold'); f.rang = f.felt = false; return f; }
+// 魚先拉著浮標移動一陣子（tug），然後浮標沉下去、出現「！」（bite）。room 是浮標能移動多遠，不會被拉到岸上
+function nibble(f) { f.mood = f.practice ? '' : Object.keys(MOODS)[Math.floor(Math.random() * 3)]; f.tug = f.practice ? 3000 : between(MOODS[f.mood].tug); f.bite = performance.now() + (f.practice ? 2500 : (3000 + Math.random() * 6000) * (boosted('fish') ? .5 : 1) * (1 - .2 * power('bite'))) + f.tug; f.seed = Math.random() * 6; f.last = f.practice ? 5000 : between(MOODS[f.mood].hold) + 500 * power('hold'); f.rang = f.felt = false; return f; }
 function floatAt(f, dx, dy, t) { // 浮標現在在哪裡；dx, dy 是拋竿的方向
   const u = Math.min(t, f.bite) - f.bite + f.tug; if (!f.tug || !(u > 0)) return { x: f.x, y: f.y, pulled: false };
-  const r = Math.min(1, u / 450) * (f.room === undefined ? .3 : f.room), slow = calm ? 2 : 1, side = Math.sin(u / 430 / slow + f.seed) + (calm ? 0 : Math.sin(u / 170) * .16), out = .3 + .3 * Math.sin(u / 610 / slow + f.seed * 2);
+  const r = Math.min(1, u / (f.mood === 'hasty' ? 200 : 450)) * (f.room === undefined ? .3 : f.room), slow = calm ? 2 : 1, go = (s, o) => ({ x: f.x - dy * s * r + dx * o * r, y: f.y + dx * s * r + dy * o * r, pulled: true });
+  if (f.mood === 'hasty') return go(Math.sin(u / 85 / slow / slow + f.seed) * .6 + Math.sin(u / 330 + f.seed) * .45, .3 + .2 * Math.sin(u / 240));
+  if (f.mood === 'slow') return go(Math.sin(u / 760 / slow + f.seed) * 1.1, .3 + .3 * Math.cos(u / 760 / slow + f.seed));
+  if (f.mood === 'sly') { const n = Math.floor(u / 720), q = Math.min(1, u % 720 / 220), e = q * q * (3 - 2 * q), at = (i, k) => i < 0 ? (k ? .3 : 0) : k ? ART.hash(i, Math.floor(f.seed * 999), 912) * .6 : (i % 2 ? 1 : -1) * (.45 + ART.hash(i, Math.floor(f.seed * 999), 911) * .6), m = k => at(n - 1, k) + (at(n, k) - at(n - 1, k)) * e; return go(m(0), m(1)); }
+  const side = Math.sin(u / 430 / slow + f.seed) + (calm ? 0 : Math.sin(u / 170) * .16), out = .3 + .3 * Math.sin(u / 610 / slow + f.seed * 2);
   return { x: f.x - dy * side * r + dx * out * r, y: f.y + dx * side * r + dy * out * r, pulled: true };
 }
 function floatRoom(f, dx, dy) { return [1, .7, .45, .25].find(r => [-1.16, -.9, -.6, -.3, 0, .3, .6, .9, 1.16].every(a => [0, .2, .4, .6].every(b => isWater(f.x - dy * a * r + dx * b * r, f.y + dx * a * r + dy * b * r)))) || .1; }
@@ -619,12 +651,13 @@ function cast(x, y) {
   me.sit = null; me.path = []; me.then = null; face(p.x - me.x, p.y - me.y); me.fish = newCast(p, { rod: bestRod() }); SFX.play('cast'); const z = WORLD.zoneAt(p.x, p.y); if (has(LIFE.ZONES, z) && z !== 'open' && z !== 'fresh') toast(L`拋到${LIFE.ZONES[z]}了！`); // 怎麼釣只有失敗時才提醒
 }
 let lost3 = 0; // 魚連續跑掉幾次，越來越難過
-function tickFish() { const f = me.fish, t = performance.now(); if (f && !f.felt && t > f.bite - f.tug) { f.felt = true; SFX.play('tug'); } if (f && t > f.bite && !f.rang) { f.rang = true; SFX.play('bite'); } if (f && t > f.bite + (f.practice ? 5000 : f.last)) { nibble(f); SFX.play('fail'); feel(['sad', 'down', 'cry'][lost3++ % 3], true); toast(L('魚跑掉了。浮標沉下去、出現「！」的時候，要馬上點一下畫面。')); } }
+function tickFish() { const f = me.fish, t = performance.now(); if (f && !f.felt && t > f.bite - f.tug) { f.felt = true; SFX.play('tug'); } if (f && t > f.bite && !f.rang) { f.rang = true; SFX.play('bite'); } if (f && t > f.bite + f.last) { nibble(f); SFX.play('fail'); feel(['sad', 'down', 'cry'][lost3++ % 3], true); toast(L('魚跑掉了。浮標沉下去、出現「！」的時候，要馬上點一下畫面。')); } }
+const lucks = (f, ok) => { const up = {}, spot = WORLD.luckOf(f.x, f.y); Object.keys(LIFE.GRADE).forEach(g => { up[g] = (ok ? BEST : 1) * (spot.includes(g) ? SPOT : 1); }); return up; };
 function reel() {
   const f = me.fish, t = performance.now(); me.fish = null;
   if (t < f.bite) { SFX.play('fail'); feel('sulk', true); return toast(f.practice ? L('太早拉了！等「！」出現再點。找阿海可以再練習一次。') : L('太早拉了。魚會先拉著浮標跑，等浮標沉下去、出現「！」再點一下畫面。')); }
-  const base = !f.practice && seekOld(WORLD.zoneAt(f.x, f.y)) ? 'ancient' : LIFE.catchFish(WORLD.zoneAt(f.x, f.y), CLOCK.hour(), boosted('lure'), (GOODS[f.rod] || {}).rare), g = f.practice ? '' : LIFE.grade(), k = g ? `${base}_${g}` : base, first = !S.found[base], more = g || f.practice || base === 'ancient' ? 1 : 1 + extra('fish', .1); let w = 0; if (base === 'ancient' && S.tale.tower.ch > 0 && S.tower.old < 2) S.tower.old++; if (g) { weighAll(); w = LIFE.weigh(k); addHeft(S, k, [w]); S.heavy[k] = Math.max(S.heavy[k] || 0, w); S.found[k] = (S.found[k] || 0) + 1; setTimeout(() => SFX.play('sparkle'), 450); }
-  S.prize = topFish([...(S.prize || []), { k, w }]); joinPool({ k, w }); topsNew = true; put(k, more); if (!f.practice) wearOut(f.rod); S.found[base] = (S.found[base] || 0) + more; lost3 = 0; feel(first ? 'surprise' : g || FISH[base].base >= LIFE.RARE ? 'proud' : 'happy', true); const d = today$(); d.fish = (d.fish || 0) + 1; d.catch = d.catch || {}; d.catch[base] = (d.catch[base] || 0) + 1; TELLERS.forEach(v => { const o = opened(v); if (o && (o.fish || (o.night && CLOCK.night()))) S.tale[v.key].n++; }); SFX.play('reel'); float(me.x, me.y - 1.9, `${nameOf(k)} +${more}`);
+  const base = !f.practice && seekOld(WORLD.zoneAt(f.x, f.y)) ? 'ancient' : LIFE.catchFish(WORLD.zoneAt(f.x, f.y), CLOCK.hour(), boosted('lure'), (GOODS[f.rod] || {}).rare), ok = onTime(f, t - f.bite), g = f.practice ? '' : LIFE.grade(lucks(f, ok)), k = g ? `${base}_${g}` : base, first = !S.found[base], more = g || f.practice || base === 'ancient' ? 1 : 1 + extra('fish', .1); let w = 0; if (base === 'ancient' && S.tale.tower.ch > 0 && S.tower.old < 2) S.tower.old++; if (g) { weighAll(); w = LIFE.weigh(k); addHeft(S, k, [w]); S.heavy[k] = Math.max(S.heavy[k] || 0, w); S.found[k] = (S.found[k] || 0) + 1; setTimeout(() => SFX.play('sparkle'), 450); }
+  S.prize = topFish([...(S.prize || []), { k, w }]); joinPool({ k, w }); topsNew = true; put(k, more); if (!f.practice) wearOut(f.rod); S.found[base] = (S.found[base] || 0) + more; lost3 = 0; if (ok) { const q = float2(me, f, t); me.splash = { x: q.x, y: q.y, t }; SFX.play('splash'); } feel(first ? 'surprise' : g || FISH[base].base >= LIFE.RARE ? 'proud' : 'happy', true); const d = today$(); d.fish = (d.fish || 0) + 1; d.catch = d.catch || {}; d.catch[base] = (d.catch[base] || 0) + 1; TELLERS.forEach(v => { const o = opened(v); if (o && (o.fish || (o.night && CLOCK.night()))) S.tale[v.key].n++; }); SFX.play('reel'); float(me.x, me.y - 1.9, `${nameOf(k)} +${more}`);
   if (f.practice && !S.lesson) { S.lesson = true; put('rope', 1); toast(L`釣到${nameOf(k)}了！阿海送你 1 條繩子，可以拿來做釣竿。`); } else toast(`${L`${first ? L('第一次釣到') : L('釣到')}${nameOf(k)}了！`}${w ? L`重 ${kg(w)}。` : ''}`);
   save();
 }
@@ -3626,7 +3659,7 @@ function draw(t) {
   const dark = h < 5 || h > 20 ? .45 : h < 7 ? .45 * (7 - h) / 2 : h > 17.5 ? .45 * (h - 17.5) / 2.5 : 0;
   const left = cam.x * 16 - vw * 8 / scale, top = cam.y * 16 - vh * 8 / scale; // 畫面左上角（像素圖座標）
   ox = Math.floor(left); oy = Math.floor(top);
-  WORLD.drawGround(c, ox, oy, low.width, low.height);
+  WORLD.drawGround(c, ox, oy, low.width, low.height); drawShades();
   const x1 = ox / 16, y1 = oy / 16, x2 = x1 + low.width / 16, y2 = y1 + low.height / 16;
   for (let y = Math.floor(y1); y < y2; y++) for (let x = Math.floor(x1); x < x2; x++) { // 水面閃光
     const q = ART.hash(x, y, 60); if (q > .16 || WORLD.at(WORLD.EDGE, x, y, -9) > -.6 || WORLD.onBridge(x, y) || WORLD.stony(x, y - 1)) continue;
@@ -3659,7 +3692,7 @@ function draw(t) {
   const putThings = (list, things, walls = wallsOf(list)) => list.forEach(q => { const w = GOODS[q.item].w || 1; if (GOODS[q.item].flat) stamp(PICS[q.item], q.x + w / 2, q.y + 1); else things.push([q.y + .95, () => { if (q.m) shadow(q.x + .5, q.y + .85, Math.round(MUT.pic(q.m).width / 2.6), 2); stamp(look(q, walls), q.x + w / 2, q.y + 1); if (q.f) drawSwim(q.item, q, q.x + w / 2, q.y + 1, t); if (q.on) { const y = q.y + 1 - (ROOM.ITEMS[q.item].on + 2) / 16; stamp(cropPic(q.on), q.x + .5, y); if (q.on.t) drawSwim(q.on.t, q.on, q.x + .5, y, t); if (q.on.m) aura(q.on.m, q.x + .5, y - .4, 1); } if (q.pot) q.pot.plots.forEach((p, i) => { if (p) drawCrop(p, q.pot.wet, q.x + i, q.y - .62); }); if (q.m) aura(q.m, q.x + .5, q.y + .4, 1.2); if (q.item === 'campfire') flames(q.x + .5, q.y + 1, t); if (q.item === 'brazier') flames(q.x + .5, q.y + .52, t); if (q.item === 'boltrod' || q.item === 'moonmirror' || q.item === 'prism') twinkle(q.x + .5, q.y - .4, .7); if (q.item === 'stall') forSale(q.own).slice(0, 3).forEach(([, l], i) => stamp(lotPic(l), q.x + .55 + i * .95, q.y + 1, 17)); }]); });
   putThings(placed, things);
   friends.forEach(f => f.inn || things.push([f.y + (f.sit ? -.45 : .35), () => { if (f.sit) return stamp(ART.sitting(f), f.x, f.y - .35); if (f.fish && Math.hypot(f.fish.x - f.x, f.fish.y - f.y) < 5) drawRod(f, f.fish, t); shadow(f.x, f.y + .3, 6, 2); stamp(ART.person(f, f.dir, f.phase ? Math.floor(f.phase) % 4 : 0), f.x, f.y + .4); if (f.work) stamp(CRAFT.ACTS[f.work] || LIFE.ACTS[f.work], f.x + .85, f.y + .4, calm || Math.floor(t / 500) % 2 ? 2 : 0); if (f.heart > t) stamp(P.heart, f.x, f.y - 1.9); }]));
-  things.push([me.y + (sitting(me) ? -.45 : .35), () => { drawPerson(); if (me.fish) drawRod(me, me.fish, t); if (me.heart > t) stamp(P.heart, me.x, me.y - 1.9); }]);
+  things.push([me.y + (sitting(me) ? -.45 : .35), () => { drawPerson(); if (me.fish) drawRod(me, me.fish, t); if (me.splash) drawSplash(me.splash, t); if (me.heart > t) stamp(P.heart, me.x, me.y - 1.9); }]);
   SEA.list.forEach(e => things.push([e.y + .3, () => SEA.draw(e, stamp, stampPart, setAlpha)]));
   NIGHT.draw(things, [x1, y1, x2, y2], t, me, { stamp, part: stampPart, alpha: setAlpha, shadow, calm, gone: felled });
   drawGarden(things); KEEPERS.forEach(k => things.push([k.z || Math.ceil(k.y) + 1.02, () => drawKeeper(k, t)]));
@@ -3724,7 +3757,7 @@ function draw(t) {
     const im = w.done ? DROP : w.hand ? LIFE.PICS.hand : PICS[RES[w.o.res].with], up = t - w.hit < 160 && !calm ? 3 : 0; main.imageSmoothingEnabled = false; main.drawImage(im, sx - 11, sy - 11 + up, 22, 22);
   }
   placed.forEach(q => { if (q.item === 'sign' && q.t && Math.hypot(q.x + .5 - me.x, q.y + .5 - me.y) < 3) board(q); });
-  if (me.fish && t > me.fish.bite) { const f = float2(me, me.fish, t); label(L('！'), f.x, f.y - .8, 34, '#ffe03a', '#7a1f14'); label(L('！'), me.x, me.y - 2.2, 26, '#ffe03a', '#7a1f14'); }
+  if (me.fish && t > me.fish.bite) { const f = me.fish; main.globalAlpha = f.mood ? .76 + .24 * sunk(f, t - f.bite) ** 2 : 1; label(L('！'), me.x, me.y - 2.2, 32, '#ffe03a', '#7a1f14'); main.globalAlpha = 1; } // 只在頭上，沉得越深越不透明
   drawPets(t); if (S.tower.c >= 0) { drawOrb(t); if (!me.path.length && !me.phase && feeling.until < t) label(petName(), orbAt.x, orbAt.y - .5, 13, '#fff', '#3b2320'); }
   if (S.name) label(S.name, me.x, me.y - (sitting(me) ? 2.4 : 1.75), 15, '#fff', '#3b2320');
   if (me.say && me.say.until > t) talkLater(me, me.say.text);

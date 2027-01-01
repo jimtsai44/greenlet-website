@@ -295,6 +295,23 @@ const zoneAt = (x, y) => { // 這個水面屬於哪一種地形
   if (inWorld(Math.floor(x), Math.floor(y)) && COAST[index(Math.floor(x), Math.floor(y))] > 1) return 'fresh';
   const z = SEABED.find(q => Math.hypot(x - q.x, (y - q.y) * 1.25) < q.r); return z ? z.k : ['open', 'reef', 'grass'][at(BED, Math.floor(x), Math.floor(y), 0)];
 };
+/* ---------- 好釣的地點：偶爾在岸邊隨機出現一小塊水面，過 1 到 2 小時就消失，釣到某一種特別的魚的機率比較高。全家人看到的都一樣，遊戲裡不說明，水裡只有淡淡的魚影 ----------
+   r 多大, lanes 同時最多幾個, every 每幾小時抽一次, odds 抽中出現的機率, kinds 是哪一種特別的魚（發白光的只在島上的晚上出現） */
+const LUCK = { r: 5, lanes: 4, every: 3, odds: .6, kinds: [['big', .36], ['alt', .36], ['gold', .2], ['holy', .08]] };
+const SHORE = (() => { const seen = reach(), got = new Set(); // 地圖剛做好、還沒有人蓋東西的時候算一次，每個人算出來才會一樣
+  eachTile((x, y, i) => { if (seen[i]) for (let k = 0; k < 16; k++) { const a = Math.floor(x + .5 + Math.cos(k * Math.PI / 8) * 2.6), b = Math.floor(y + .5 + Math.sin(k * Math.PI / 8) * 2.6); if (at(EDGE, a, b, 9) < -.5 && !onBridge(a, b)) got.add(index(a, b)); } });
+  return [...got].sort((a, b) => a - b).map(i => [i % W + X0 + .5, Math.floor(i / W) + Y0 + .5]); })();
+function luckSpots(t) {
+  const out = [], H1 = 36e5, len = LUCK.every * H1;
+  for (let i = 0; i < LUCK.lanes; i++) {
+    const shift = len * i / LUCK.lanes, n = Math.floor((t + shift) / len), R = k => hash(n % 9973, i * 20 + k, 905); if (R(0) >= LUCK.odds) continue;
+    const last = (1 + R(1)) * H1, from = n * len - shift + R(2) * (len - last), to = from + last; if (t < from || t >= to) continue;
+    let q = R(3), k = LUCK.kinds.find(d => (q -= d[1]) < 0) || LUCK.kinds[0]; k = k[0]; if (k === 'holy' && !CLOCK.night((from + to) / 2)) k = 'alt';
+    const [x, y] = SHORE[Math.floor(R(4) * SHORE.length)]; out.push({ k, x, y, from, to, seed: R(5) * 6.28 });
+  }
+  return out;
+}
+const luckOf = (x, y, t = Date.now()) => luckSpots(t).filter(q => Math.hypot(q.x - x, q.y - y) < LUCK.r).map(q => q.k); // 這個水面現在容易釣到哪幾種
 /* ---------- 地面圖塊：走到哪裡才畫到哪裡 ---------- */
 const CHUNK = 128, chunks = new Map();
 function chunk(cx, cy) {
@@ -323,5 +340,5 @@ function map() { // 小地圖，1 格 1 像素
 }
 const PIERS = BRIDGES.slice(-4);
 const cold = (x, y) => at(COLD, Math.floor(x), Math.floor(y), 0) === 1;
-return { PYRAMID, BED, PATCHES, OLD, stony, PALACE, cold, IGLOO, XMAS, desert, SEABED, zoneAt, BOATS, FISHERY, FOOD, MATS, CASTLE, COWS, SHEEP, HENS, GARDENS, CAMP, BENCHES, X0, Y0, W, H, PIERS, setLots, inLot, cleared, buildable, placeable, LIGHT, reach, OLD_TREES, DECOR, LAMPS, COAST, EDGE, TYPE, within, index, inWorld, at, coast, tileType, onBridge, walkable, drawGround, map };
+return { SHORE, luckSpots, luckOf, PYRAMID, BED, PATCHES, OLD, stony, PALACE, cold, IGLOO, XMAS, desert, SEABED, zoneAt, BOATS, FISHERY, FOOD, MATS, CASTLE, COWS, SHEEP, HENS, GARDENS, CAMP, BENCHES, X0, Y0, W, H, PIERS, setLots, inLot, cleared, buildable, placeable, LIGHT, reach, OLD_TREES, DECOR, LAMPS, COAST, EDGE, TYPE, within, index, inWorld, at, coast, tileType, onBridge, walkable, drawGround, map };
 })();

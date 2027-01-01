@@ -85,7 +85,7 @@ function catchFish(zone, hour, lure, times = 1) {
 }
 
 /* ---------- 特別的魚：釣起來的時候決定。x 是價格幾倍，odds 是機率。背包裡的代號是「魚_種類」，例如 tuna_gold、tuna_big_gold ---------- */
-const GRADE = { big: { x: 2, odds: .1 }, gold: { x: 8, odds: .01 }, holy: { x: 16, odds: .002 }, alt: { x: 4, odds: .04 } }; // 體型大、金色、發白光、換了顏色。新的要加在最後面，舊存檔的代號才不會變
+const GRADE = { big: { x: 2, odds: .1 }, gold: { x: 8, odds: .02 }, holy: { x: 16, odds: .005 }, alt: { x: 4, odds: .08 } }; // 體型大、金色、發白光、換了顏色。新的要加在最後面，舊存檔的代號才不會變
 // 每種魚有自己的稱呼：[大的, 換顏色的, 金色的, 發白光的, 換成什麼色相]
 const WORDS = {
   sardine: [L('壯碩'), L('櫻花'), L('秋穗'), L('鱗光'), 340],
@@ -126,7 +126,7 @@ const WORDS = {
 };
 const word = (k, g) => WORDS[k][['big', 'alt', 'gold', 'holy'].indexOf(g)], ORDER = ['big', 'alt', 'gold', 'holy'], words = (k, g) => ORDER.filter(q => g.split('_').includes(q)).map(q => word(k, q));
 const MIXES = Object.keys(GRADE).reduce((all, g) => [...all, ...all.map(q => [...q, g])], [[]]).slice(1).sort((a, b) => a.length - b.length).map(q => q.join('_')), times = g => g.split('_').reduce((a, q) => a * GRADE[q].x, 1); // 可以疊加，價格把倍率相乘
-const grade = () => Object.keys(GRADE).filter(g => Math.random() < GRADE[g].odds).join('_'); // 每一種各自抽，都抽中就疊在一起
+const grade = (up = {}) => Object.keys(GRADE).filter(g => Math.random() < GRADE[g].odds * (up[g] || 1)).join('_'); // 每一種各自抽，都抽中就疊在一起
 const titled = (k, g, name) => EN ? `${words(k, g).join(' ')} ${name.toLowerCase()}` : words(k, g).join('') + name;
 const GRAND = Object.fromEntries(Object.entries(FISH).flatMap(([k, d]) => MIXES.map(g => [`${k}_${g}`, { name: titled(k, g, d.name), price: d.price * times(g), of: k, grade: g }])));
 const CATCH = { ...FISH, ...GRAND };
