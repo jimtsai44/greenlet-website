@@ -146,6 +146,7 @@ input[type=text], input[type=password], input[type=number] { width: 100%; min-he
 .say input { flex: 1; min-width: 0; }
 .fishcard { min-height: 76px; padding: 8px 12px; background: var(--paper); border: 3px solid var(--edge); box-shadow: inset 0 0 0 3px #d98b3e; }
 .fullbar { display: flex !important; align-items: center; gap: 8px; } .fullbar span { width: 96px; height: 12px; padding: 2px; background: #fff2d2; border: 2px solid var(--edge); } .fullbar i { display: block; height: 100%; min-width: 3px; } .fullrow { display: flex; align-items: center; gap: 10px; }
+.rank { display: grid; grid-template-columns: 1fr auto; gap: 0 10px; align-items: baseline; margin: 0 -6px; padding: 3px 6px; } .rank + .rank { border-top: 1px solid rgba(90, 47, 26, .25); } .rank.on { background: #ffe9a8; } .rank > :nth-child(even) { text-align: right; } .fishcard .rank small { margin-top: 0; }
 .fishcard b { display: block; } .fishcard small { display: block; margin-top: 2px; line-height: 1.35; }
 /* 魚缸放大時像走進水族館：視窗變成整個畫面 */
 #sheet[data-tank] { width: 100%; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; outline: 0; background: #0a1322; overflow: hidden; }
@@ -155,7 +156,10 @@ input[type=text], input[type=password], input[type=number] { width: 100%; min-he
 .tankview { position: absolute; inset: 0; width: 100%; height: 100%; cursor: pointer; touch-action: manipulation; }
 .tankpanel { position: absolute; left: 50%; bottom: calc(12px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(520px, calc(100% - 24px)); display: grid; gap: 10px; }
 .tankpanel .two { margin: 0; } .tankpanel .two button { padding-left: 6px; padding-right: 6px; } .tankpanel .two:empty { display: none; }
-@media (max-height: 499px) { .tankpanel { left: auto; right: calc(12px + env(safe-area-inset-right)); transform: none; width: 270px; } }
+@media (max-height: 499px) { .tankpanel { left: auto; right: calc(12px + env(safe-area-inset-right)); transform: none; width: 270px; } .tankpanel:has(.ranks) { width: 330px; } }
+.ranks { max-height: 56dvh; overflow-y: auto; } .ranks small { overflow-wrap: anywhere; } /* 展示魚缸的七名名單 */
+@media (max-height: 699px) { .rank { padding: 2px 6px; line-height: 1.2; } .rank b { font-size: 15px; } .fishcard .rank small { font-size: 13px; line-height: 1.2; } }
+@media (max-height: 499px) { .ranks { max-height: calc(100dvh - 84px); } }
 #sheet[data-tank=enter] .tankview { animation: tankin .9s ease-out; } #sheet[data-tank=enter] .tankpanel, #sheet[data-tank=enter] .sheet-head { animation: tankbar .5s .5s ease-out backwards; }
 @keyframes tankin { from { opacity: 0; transform: scale(.55); } 40% { opacity: 1; } } @keyframes tankbar { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { #sheet[data-tank] * { animation: none !important; } }

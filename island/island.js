@@ -1,7 +1,7 @@
 (() => {
 'use strict';
 /* 剛更新的幾分鐘，瀏覽器可能拿到舊網頁配新程式，遊戲會停在一片藍色。版本不一樣就重新拿一次最新的。每次更新要和 index.html 的 ?v= 一起改 */
-const BUILD = '92';
+const BUILD = '93';
 if ((/[?&]v=(\d+)/.exec((document.currentScript || {}).src || '') || [])[1] !== BUILD || typeof L === 'undefined' || typeof ROOM === 'undefined') {
   let again = false; try { again = sessionStorage.getItem('island-fresh') !== BUILD; sessionStorage.setItem('island-fresh', BUILD); } catch (e) { again = false; }
   if (again) { location.replace(`${location.pathname}?fresh=${Date.now()}`); return; }
@@ -3075,7 +3075,7 @@ function sealCall(dt) { // 走進來一下子，館長就會說他有賣魚缸�
 }
 function openCurator() {
   const list = seaList(), n = list.reduce((a, q) => a + q.n, 0), all = Object.keys(FISH).length; let line = !n ? L('歡迎。水族箱都擦乾淨了，就等第一條魚。你去釣，我在這裡等。') : n < all ? L`歡迎。你釣過 ${n} 種，都住在這裡了。空的水族箱我每天也擦。` : L('每個水族箱都有魚了。我擦了很多年，沒想過會有這一天。'); line += (EN ? ' ' : '') + L('我這裡也有賣魚缸，可以帶回家養魚。'); SFX.voice(SEAL.name, line);
-  open(SEAL.name, saying({ name: SEAL.name, kind: 'seal' }, line), button(L('買魚缸'), openTankShop, { className: 'wide' }), button(L('賣魚'), openSeaSell, { className: 'wide' }), ...list.flatMap(q => [el('h2', { textContent: `${q.name} ${q.n} / ${q.all.length}` }), meter(q.n, q.all.length)]), button(L('繼續參觀'), close, { className: 'wide' }));
+  open(SEAL.name, saying({ name: SEAL.name, kind: 'seal' }, line), button(L('買魚缸'), () => openTankShop(), { className: 'wide' }), button(L('賣魚'), openSeaSell, { className: 'wide' }), ...list.flatMap(q => [el('h2', { textContent: `${q.name} ${q.n} / ${q.all.length}` }), meter(q.n, q.all.length)]), button(L('繼續參觀'), close, { className: 'wide' }));
 }
 const soldAt = d => d.at === 'sea' ? L('水族研究所有賣') : d.at === 'stone' ? L('獅身人面像小店有賣') : L('燈塔有賣');
 function openTankShop(list = ['tankS'], back = openCurator) { // 魚缸：交材料和島幣。館長賣小型的，石爺爺賣中型和大型的
@@ -3393,12 +3393,12 @@ function openTank(k, tank, moves, owner) { // moves：擺在島上的才有，�
   const enter = !hall || hall.tank !== tank; if (!owner) { const q = newDay(k, tank, !enter); if (q.changed) { refreshLots(); save(); if (q.born.length) news(L`魚缸裡有 ${q.born.length} 隻小魚出生了：${swim(q.born)}。`); } } if (enter) { if (hall && !hall.owner) leftFood(hall.tank, true); hall = { tank, k, owner, hand: null, bits: [], falls: [], fx: [], pose: new Map(), sel: tank.f[0] }; if (!owner) leftFood(tank); }
   const h = hall, f = tank.f, show = owner && owner.show, nameIn = q => (show ? `${f.indexOf(q) + 1}. ` : '') + FRY.name(q); h.moves = moves; h.falls.forEach(d => h.bits.push(...newBits(d.o, d.x, d.y))); h.falls = []; if (!f.includes(h.sel)) h.sel = f[0]; if (h.hand && !handLeft(h.hand)) h.hand = null; // show：水族研究所外面的展示魚缸，名字前面有名次
   const cv = el('canvas', { className: 'tankview' }), card = el('div', { className: 'fishcard' }), tools = el('div', { className: 'two' }), panel = el('div', { className: 'tankpanel' }, card, tools), g = cv.getContext('2d');
-  cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', f.length ? swim(f) : show ? show.none : L('魚缸裡還沒有魚。')); card.setAttribute('aria-live', 'polite');
+  cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', f.length ? swim(f) : show ? show.none : L('魚缸裡還沒有魚。')); card.setAttribute('aria-live', show ? 'off' : 'polite');
   const line = text => el('small', { textContent: text });
   h.show = () => {
     if (h.set) { const n = (tank.deco && tank.deco.d || []).length, { hand, sel } = h.set; return card.replaceChildren(el('b', { textContent: hand ? REEF.ITEMS[hand].name : sel >= 0 ? REEF.ITEMS[tank.deco.d[sel][0]].name : L`裝飾 ${n} / ${REEF.MAX[k]}` }), line(hand ? L('點缸底想放的位置。') : sel >= 0 ? L('拖到喜歡的位置，或點別的地方搬過去。') : n ? L('點裝飾可以搬動或收起來。') : L('放了裝飾以後，原本的水草會收掉。'))); }
     if (h.hand) return card.replaceChildren(el('b', { textContent: `${foodName(h.hand.c)} × ${handLeft(h.hand)}` }), line(L('點魚缸裡想丟的位置，就會從上面丟下去。')), ...(f.every(q => !roomIn(q)) ? [line(L('魚都吃飽了，沒吃完的最多留 12 小時。'))] : []));
-    const q = h.sel; if (!q) return card.replaceChildren(line(show ? show.none : L('魚缸裡還沒有魚。'))); if (show) return card.replaceChildren(el('b', { textContent: nameIn(q) }), line(fishText(q)), line(L`平常賣 ${Math.round(FRY.price(q) * 1.2)}$`), line(q.r ? L`飼養者：${q.by}` : L`捕獲者：${q.by}`)); const d = FISH[LIFE.sort(q.k)];
+    const q = h.sel; if (!q) return card.replaceChildren(line(show ? show.none : L('魚缸裡還沒有魚。'))); if (show) { card.classList.add('ranks'); card.replaceChildren(...f.map(o => el('div', { className: o === q ? 'rank on' : 'rank' }, el('b', { textContent: nameIn(o) }), el('b', { textContent: `${Math.round(FRY.price(o) * 1.2)}$` }), line(o.r ? L`飼養者：${o.by}` : L`捕獲者：${o.by}`), line(o.w ? kg(FRY.mass(o)) : '')))); card.children[f.indexOf(q)].scrollIntoView({ block: 'nearest' }); return; } const d = FISH[LIFE.sort(q.k)];
     const young = !FRY.grown(q), days = young ? FRY.need(q) - (q.n || 0) : 0;
     card.replaceChildren(el('b', { textContent: FRY.name(q) }), line(fishText(q)), ...(owner ? [] : [fullBar([q])]), ...(young ? [line(FRY.quick(q) ? q.z ? L('吃飽以後，天黑或天亮就是成魚') : L('吃飽以後，天黑或天亮就會長大') : q.z ? L`再吃飽 ${days} 天就是成魚` : L`再吃飽 ${days} 天會長大`)] : S.found[q.k] || S.found[LIFE.sort(q.k)] ? [line(L`野外住在${homeOf(d)}${d.night ? L('，晚上才有') : ''}`)] : []));
   };
