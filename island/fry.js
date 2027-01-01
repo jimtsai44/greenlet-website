@@ -1,5 +1,5 @@
 /* 魚缸裡的小魚：出生、長大、詞條（突變）和詞條的樣子。要在 garden.js、fish.js、life.js 後面載入。
-   缸裡的一隻是 { k 種類, w 長大後的重量, e 今天吃的, z 長到哪裡（0 幼魚, 1 半大, 沒寫就是成魚）, n 這個階段吃飽幾天了, u 哪一天的天黑已經算過了（小型魚）, x [其他詞條], r 1 魚缸裡出生的 }。
+   缸裡的一隻是 { k 種類, w 長大後的重量, s 肚子裡的, d 哪一天吃飽過, z 長到哪裡（0 幼魚, 1 半大, 沒寫就是成魚）, n 這個階段吃飽幾天了, u 哪一天的天黑已經算過了（小型魚）, x [其他詞條], r 1 魚缸裡出生的 }。
    大隻、異色、金色、發白光寫在 k 裡（跟釣到的一樣，用魚自己的稱呼），其他詞條寫在 x。想調整機率和價格，改這裡就好 */
 const FRY = (() => {
 'use strict';
@@ -24,7 +24,7 @@ const WEIGH = { mini: [.35, .6], big: [2, 3], titan: [3.2, 4.2] }, SMALL = [.2, 
 const sort = LIFE.sort, traits = q => [...(LIFE.GRAND[q.k] ? LIFE.GRAND[q.k].grade.split('_') : []), ...(q.x || [])], grown = q => q.z === undefined, mass = q => (q.w || FISH[sort(q.k)].kg) * (grown(q) ? 1 : SMALL[q.z]), need = q => GROW[LIFE.sizeOf(q.k)][q.z ? 1 : 0], quick = q => q.z !== undefined && LIFE.sizeOf(q.k) === 'small'; // need：吃飽幾天會長到下一個階段。quick：小型魚天黑的時候也會長大
 const grow = q => { delete q.n; if (q.z) delete q.z; else q.z = 1; }; // 長到下一個階段
 const make = (s, list) => { const g = GRADES.filter(t => list.includes(t)).join('_'), x = list.filter(t => !GRADES.includes(t)); return { k: s + (g ? '_' + g : ''), ...(x.length ? { x } : {}) }; };
-const shareOf = (q, t) => { const e = q.e; return !e || !e[2] ? 0 : Math.min(1, Object.entries(e[2]).reduce((a, [c, n]) => a + (fromCrop(c) === t ? n : 0), 0) / e[1]); }; // 這一天吃的裡面，有這個特性的佔多少
+const shareOf = (q, t) => { const e = q.s; return !e || !e[2] ? 0 : Math.min(1, Object.entries(e[2]).reduce((a, [c, n]) => a + (fromCrop(c) === t ? n : 0), 0) / e[1]); }; // 肚子裡的作物，有這個特性的佔多少
 const chance = (a, b, t) => traits(a).includes(t) || traits(b).includes(t) ? heir(t) : 1 - (1 - ODDS[t][0] * (shareOf(a, t) + shareOf(b, t)) / 2) * (1 - (GRADES.includes(t) ? LIFE.GRADE[t].odds : 0));
 function baby(a, b) { // 生一隻。大小、顏色、形狀、金屬各留最值錢的一個，魔法可以都有
   const got = Object.keys(ODDS).filter(t => Math.random() < chance(a, b, t)), keep = got.filter(t => kindOf(t) === 'magic' || !got.some(o => o !== t && kindOf(o) === kindOf(t) && (ODDS[o][1] > ODDS[t][1] || ODDS[o][1] === ODDS[t][1] && pick(o) > pick(t)))), s = sort(a.k), size = keep.find(t => WEIGH[t]), [lo, hi] = size ? WEIGH[size] : [1, 1];
@@ -45,9 +45,13 @@ function name(q) { // 組合的名字 + 其他詞條 + 魚名。大隻、異色�
 const price = q => { const s = sort(q.k), full = traits(q).reduce((a, t) => a * ODDS[t][1], FISH[s].price); return Math.max(1, full * (q.r && FISH[s].price >= 100 ? .5 : 1) * (grown(q) ? 1 : SMALL[q.z])); }; // 養出來的賣半價，原本不到 100$ 的魚不打折；還沒長大的照體重少賣
 
 /* ---------- 過了一天：吃飽的長大，兩隻同種的成魚都吃飽就有機會生小魚 ---------- */
-function day(t, f, full) { // f 是同一天有吃東西的魚都還在裡面的整缸魚；full(q) 那一天有沒有吃飽。回傳出生的小魚
-  const born = [], fed = f.filter(full), adult = {}; fed.forEach(q => { if (grown(q)) return (adult[sort(q.k)] = adult[sort(q.k)] || []).push(q); q.n = (q.n || 0) + 1; if (q.n >= need(q)) grow(q); });
-  Object.entries(adult).forEach(([s, l]) => { for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } for (let i = 0; i + 1 < l.length; i += 2) if (Math.random() < BIRTH[LIFE.sizeOf(s)] && !LIFE.noRoom(t, f, s)) { const q = baby(l[i], l[i + 1]); f.push(q); born.push(q); } });
+function mates(t, f, n) { // 第 n 天吃飽過的成魚，同一種的兩隻一對。同一天怎麼算都是同樣的配對，所以頭上有愛心的就是會生的那一對
+  const adult = {}; f.forEach((q, i) => { if (q.d === n && grown(q)) (adult[sort(q.k)] = adult[sort(q.k)] || []).push([ART.hash(i, n % 9973, 43), q]); });
+  return Object.entries(adult).flatMap(([s, l]) => { if (LIFE.noRoom(t, f, s)) return []; l.sort((a, b) => a[0] - b[0]); return Array.from({ length: l.length >> 1 }, (_, i) => [l[i * 2][1], l[i * 2 + 1][1]]); });
+}
+function day(t, f, n) { // 第 n 天過完了。回傳出生的小魚
+  const born = [], pairs = mates(t, f, n); f.forEach(q => { if (q.d !== n || grown(q)) return; q.n = (q.n || 0) + 1; if (q.n >= need(q)) grow(q); });
+  pairs.forEach(([a, b]) => { const s = sort(a.k); if (Math.random() < BIRTH[LIFE.sizeOf(s)] && !LIFE.noRoom(t, f, s)) { const q = baby(a, b); f.push(q); born.push(q); } });
   return born;
 }
 
@@ -107,5 +111,5 @@ const plain = q => !q.x && !comboOf(q), pic = q => plain(q) ? LIFE.PICS[q.k] : k
 const fine = q => plain(q) ? LIFE.fine(q.k) : FINE.large(pic(q)), wide = q => plain(q) ? 1 : pic(q).width / LIFE.PICS[sort(q.k)].width; // 魚缸裡放大的圖；火焰和冰柱多出來的寬度是原圖的幾倍
 const mini = (q, w) => { if (plain(q)) return LIFE.mini(q.k, w); const g = traits(q).filter(t => kindOf(t) === 'magic'), n = keep2(`${q.k}|${q.x}|bare`, () => draw(sort(q.k), traits(q), true)); return LIFE.mini(`${q.k}|${q.x}`, w, n, g.length ? EDGE[g[0]](1, 1) : undefined); }; // 島上的小圖：只看得出顏色、形狀和邊
 const icon = q => { const im = pic(q); return keep2('url' + q.k + '|' + q.x, () => im.toDataURL()); };
-return { BIRTH, KINDS, ODDS, PETS, SMALL, traits, kindOf, grown, mass, need, quick, grow, chance, baby, clean, cleanPets, comboOf, name, price, day, scale, pic, fine, wide, mini, icon, draw };
+return { BIRTH, KINDS, ODDS, PETS, SMALL, traits, kindOf, grown, mass, need, quick, grow, chance, baby, clean, cleanPets, comboOf, name, price, day, mates, scale, pic, fine, wide, mini, icon, draw };
 })();

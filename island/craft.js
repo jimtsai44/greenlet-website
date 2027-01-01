@@ -146,13 +146,13 @@ const BREW = {
   deep:  { name: L('深海燈油'), cost: { angler: 1, glass: 1, icecrystal: 1 }, note: L('安康魚的燈光，可能變成聖光或寒冰') },
   elder: { name: L('遠古生長劑'), cost: { coelacanth: 1, egg: 2, glass: 1, sapphire: 1 }, note: L('腔棘魚活了四億年的力量，所有突變的機率變成 6 倍，可以和肥料一起用'), tonic: 2 },
   // 高級肥料：只能在自己的肥料熔煉爐裡做。每種用一種指定的中型魚，好釣的 2 條，難釣的 1 條
-  swift: { name: L('高級快長肥料'), cost: { octopus: 2, grow: 2, egg: 2, milk: 1, sand: 6 }, forge: true, note: L('剩下的生長時間減少 60%，也很容易變大、變色') },
-  golden: { name: L('高級黃金肥料'), cost: { gold: 1, shine: 2, egg: 3, corn: 3, ingot: 2 }, forge: true, note: L('很容易變成金或銀') },
+  swift: { name: L('高級快長肥料'), cost: { octopus: 2, grow: 2, egg: 2, milk: 1, sand: 6, sapphire: 1 }, forge: true, note: L('剩下的生長時間減少 60%，也很容易變大、變色') },
+  golden: { name: L('高級黃金肥料'), cost: { gold: 1, shine: 2, egg: 3, corn: 3, ingot: 2, sapphire: 1 }, forge: true, note: L('很容易變成金或銀') },
   prismatic: { name: L('高級彩虹肥料'), cost: { parrot: 2, dye: 2, milk: 3, strawberry: 3, blueberry: 3, glass: 3, sapphire: 1 }, forge: true, note: L('容易變成彩虹，也很容易變色') },
   sacred: { name: L('高級聖光肥料'), cost: { kingcrab: 1, tonic: 1, egg: 3, milk: 3, wool: 4, sunflower: 1, icecrystal: 3, sapphire: 1 }, forge: true, note: L('容易變成聖光，偶爾變成彩虹') },
-  inferno: { name: L('高級烈焰肥料'), cost: { lionfish: 2, ember: 2, egg: 2, pepper: 3, ingot: 2 }, forge: true, note: L('非常容易變成烈焰，偶爾變色') },
-  glacier: { name: L('高級寒冰肥料'), cost: { lobster: 1, frost: 2, milk: 3, blueberry: 3, icecrystal: 5 }, forge: true, note: L('非常容易變成寒冰，偶爾變成銀') },
-  wonder: { name: L('高級變形肥料'), cost: { nautilus: 1, puff: 2, egg: 3, wool: 2, pumpkin: 1 }, forge: true, note: L('非常容易變大、變小或變形，也容易變色') },
+  inferno: { name: L('高級烈焰肥料'), cost: { lionfish: 2, ember: 2, egg: 2, pepper: 3, ingot: 2, sapphire: 1 }, forge: true, note: L('非常容易變成烈焰，偶爾變色') },
+  glacier: { name: L('高級寒冰肥料'), cost: { lobster: 1, frost: 2, milk: 3, blueberry: 3, icecrystal: 5, sapphire: 1 }, forge: true, note: L('非常容易變成寒冰，偶爾變成銀') },
+  wonder: { name: L('高級變形肥料'), cost: { nautilus: 1, puff: 2, egg: 3, wool: 2, pumpkin: 1, sapphire: 1 }, forge: true, note: L('非常容易變大、變小或變形，也容易變色') },
 };
 const EXTRA = { wool: { name: L('羊毛'), from: L('綿羊牧場') } }; // 不是用採的材料
 const ALL = { ...RES, ...EXTRA }; Object.assign(ALL, BREW); Object.values(RECIPES).forEach(g => Object.assign(ALL, g.items));

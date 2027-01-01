@@ -1,7 +1,7 @@
 (() => {
 'use strict';
 /* 剛更新的幾分鐘，瀏覽器可能拿到舊網頁配新程式，遊戲會停在一片藍色。版本不一樣就重新拿一次最新的。每次更新要和 index.html 的 ?v= 一起改 */
-const BUILD = '99';
+const BUILD = '100';
 if ((/[?&]v=(\d+)/.exec((document.currentScript || {}).src || '') || [])[1] !== BUILD || typeof L === 'undefined' || typeof ROOM === 'undefined') {
   let again = false; try { again = sessionStorage.getItem('island-fresh') !== BUILD; sessionStorage.setItem('island-fresh', BUILD); } catch (e) { again = false; }
   if (again) { location.replace(`${location.pathname}?fresh=${Date.now()}`); return; }
@@ -2180,12 +2180,17 @@ function smelterRow() { // 肥料熔煉爐：要交材料和島幣，不限存�
   }, { disabled: full }); if (!full) tone(b, enough(d.cost, d.shop) && !matchOdd(d.odd, true).includes(-1)); b.setAttribute('aria-label', full ? L('買滿了') : L`買${d.name}，${d.shop} 島幣`);
   const r = row('smelter', d.name, d.note + (full ? '' : L`。需要${[needText(d.cost), ...oddLack(d.odd).map(q => `${q[1]} ${q[2]}`)].join(L('、'))}` + (oddUse(d.odd) ? L('。') + oddUse(d.odd) : '')), b); return full ? r : lockNote(r, d.cost, d.odd);
 }
+const GEM = 24000; // 燈塔的藍寶石一顆賣多少，不限存貨
+function gemRow() {
+  const name = nameOf('sapphire'), n = stock('sapphire'), b = tone(button(L`買 ${GEM}$`, () => { if (lacking(L`買${name}`, {}, GEM)) return; setCoins(S.coins - GEM); S.mats.sapphire = stock('sapphire') + 1; save(); SFX.play('buy'); openTower(); toast(L`買了 ${1} 個${name}。`); }), S.coins >= GEM);
+  b.setAttribute('aria-label', L`買${name}，${GEM} 島幣`); return row('sapphire', name, n ? L`有 ${n} 個` : '', b);
+}
 function openTower() {
   if (!S.light) return openLight(); const item = (k, cost, r, sub, box, max) => { const left = stockOf('l_' + k, r); return { key: 'l_' + k, pic: k, name: nameOf(k), sub, cost, left: max ? Math.min(left, Math.max(0, max - owns(k))) : left, own: box === S.bag ? S.bag[k] : max ? owns(k) : S.goods[k], add: n => { box[k] = (box[k] || 0) + n; } }; };
   const buy = [item('twinpot', GOODS.twinpot.shop, { odds: 1, lo: 1, hi: 2 }, GOODS.twinpot.note, S.goods, GOODS.twinpot.max),
     item('lanternpot', 900, { odds: 1, lo: 1, hi: 3 }, L`${EATS.lanternpot.boost.map(b => LIFE.BOOST[b]).join(L('、'))}，${EATS.lanternpot.mins} 分鐘`, S.bag), ...Object.entries(ITEMS).filter(([, d]) => d.rare > 3 && d.rare < 8).sort((a, b) => a[1].rare - b[1].rare || a[1].cost - b[1].cost).map(([k, d]) => seedLot(k, d, false, 'l_' + k, TOWER_SEEDS[d.rare]))];
   openStore(L('燈塔商店'), 'buy', [], openTower, buy, [], false);
-  $('restock').after(el('p', { textContent: L('這裡只賣神話以上的種子，稜彩和超凡的別家店沒有賣。') }), smelterRow());
+  $('restock').after(el('p', { textContent: L('這裡只賣神話以上的種子，稜彩和超凡的別家店沒有賣。') }), smelterRow()); $('sheetBody').append(gemRow());
 }
 function finale(i, back = close, gift = null) { // gift：第一次點燈的謝禮
   const F = STORY.FINALE, end = i === F.say.length - 1; open(L('燈塔'), el('p', { className: 'tale', textContent: fill(F.say[i]) }), ...(gift ? [el('h2', { textContent: L('收到的謝禮') }), ...giftRows(gift)] : []), el('div', { className: 'choices' }, button(end ? L('回到島上') : L('繼續'), () => end ? back() : finale(i + 1, back)))); }
@@ -2815,7 +2820,7 @@ const HELP = [ // 玩法：[分類, [[小標題, 說明], …]]。只寫怎麼�
     [L('賣魚'), L('漁港的漁市場價錢最好，每天還有一種魚特別貴。特別大、顏色不同或有其他特性的魚，要賣給水族研究所的海豹館長。')],
     [L('水族研究所'), L('在漁港東邊，走過石橋就到。小水族箱放你釣過的魚，大水槽放全家最值錢的 7 條。門口左邊的魚缸是最值錢的 7 隻小型魚，右邊是最值錢的 7 隻蝦子、梭子蟹和小龍蝦，走過去就能看。')],
     [L('魚缸'), L('跟水族研究所的海豹館長買，要交材料和島幣。可以擺在島上或家裡，點魚缸就會放大，可以放魚進去，淡水魚和海水魚可以一起養。按「餵食」選作物，再點想丟的位置，魚會游過來搶著吃。沒吃完的最多留 12 小時。按「佈置」可以放裝飾、換底沙和背景，小型魚缸放 3 個、中型 6 個、大型 12 個。')],
-    [L('養小魚'), L('兩隻同一種的成魚在同一天都吃飽，隔天天亮就有機會生小魚。島上的一天是 8 小時，天亮是 7 點、15 點和 23 點，天黑是 12 點、20 點和 4 點。小型魚吃飽以後，每次天黑和天亮都會長大一次，最快一天就是成魚。中型魚要吃飽 3 天，大型魚要 8 天。沒吃飽只是不長大，不會死掉。小魚可能有爸媽的特性，也可能有爸媽前一天吃的作物的特性，吃越多有機會越高。偶爾會有爸媽沒有的特性。養大的魚放在背包另外一區，可以賣給漁市場和食物店，有特性的只有水族研究所收。價錢是釣到的一半，原本不到 100$ 的魚不打折。')],
+    [L('養小魚'), L('兩隻同一種的成魚在同一天都吃飽，隔天天亮就有機會生小魚，這時候頭上偶爾會冒出小愛心。一天吃飽一次就算，不用一直餵。島上的一天是 8 小時，天亮是 7 點、15 點和 23 點，天黑是 12 點、20 點和 4 點。小型魚吃飽以後，每次天黑和天亮都會長大一次，最快一天就是成魚。中型魚要吃飽 3 天，大型魚要 8 天。沒吃飽只是不長大，不會死掉。小魚可能有爸媽的特性，也可能有爸媽前一天吃的作物的特性，吃越多有機會越高。偶爾會有爸媽沒有的特性。養大的魚放在背包另外一區，可以賣給漁市場和食物店，有特性的只有水族研究所收。價錢是釣到的一半，原本不到 100$ 的魚不打折。')],
   ]],
   [L('採集和合成'), [
     [L('採集'), L('點樹、仙人掌、石頭、沙堆和礦石，等圓圈跑滿就能拿到材料。草叢和枯草用手拔，會拿到 1 個木頭。採過的地方過一陣子會長回來。在小屋、農田、盆栽和攤位的範圍內，採掉就變成空地，把這些東西移走才會長回來。藍寶石一定會長回來。')],
@@ -3407,31 +3412,35 @@ function openFurnish(tab) {
   sheet.dataset.tab = furnTab; open(L('佈置房間'), homeTabs(false), button(L('移動家具'), () => startFix(), { className: 'wide' }), tabs, ...rows); showStock(); sheet.scrollTop = top;
 }
 /* ---------- 放大的魚缸：像走進水族館，隔著大玻璃看魚。魚隨意游，丟作物下去會搶著吃 ----------
-   魚的 e 是 [哪一天, 吃了幾公斤, { 作物的特性: 吃了幾公斤 }]，過了天亮就算長大和生小魚，再從頭吃起，飽不會留到隔天。其他欄位寫在 fry.js。
+   魚的 s 是 [哪一分鐘開始變餓, 肚子裡有幾公斤, { 作物的特性: 幾公斤 }]，d 是哪一天吃飽過，過了天亮就算長大和生小魚。其他欄位寫在 fry.js。
    魚缸的 food 是沒吃完的作物 [{ c 作物（突變的前面有 m:）, g 剩幾公斤, t 什麼時候丟的 }]，最多留 12 小時 */
 const FOODS = 12, STALE = 12 * 60 * MIN, CRUMB = .0002; // 缸底最多幾種作物、作物留多久、少於幾公斤就當作沒有
-const fullAt = q => Math.min(8, FRY.mass(q) * .3); // 一天吃自己體重的三成會飽，最多 8 公斤
-const LAP = CLOCK.LEN * 60, dayOf = t => Math.round(CLOCK.dawn(t) / MIN), ate = (q, day = dayOf(Date.now())) => q.e && q.e[0] === day ? q.e[1] : 0, roomIn = (q, day) => { const n = fullAt(q) - ate(q, day); return n < CRUMB ? 0 : n; }; // LAP：島上的一天是幾分鐘
-function bite(q, g, c2, past) { // 吃一口。作物的特性也照重量記下來，生小魚時照比例算機率
-  const day = past || dayOf(Date.now()); if (q.e && q.e[0] < day) return 0; // 昨天的還沒算完（newDay），先不吃
-  const a = Math.min(g, roomIn(q, day));
-  if (a && !past && FRY.quick(q) && CLOCK.night()) q.u = day; // 天黑以後才吃的，等天亮才算
-  const n = ate(q, day) + a, got = ate(q, day) ? { ...q.e[2] } : {}; if (!a) return 0; if (c2.startsWith('m:')) MUT.traits(c2.slice(2)).forEach(t => { got[t] = +((got[t] || 0) + a).toFixed(5); });
-  q.e = [day, +n.toFixed(5), ...(Object.keys(got).length ? [got] : [])]; return a;
+const HOLD = 120, EMPTY = 360; // 吃飽以後維持幾分鐘、再過幾分鐘肚子空了
+const fullAt = q => Math.min(8, FRY.mass(q) * .3); // 吃自己體重的三成會飽，最多 8 公斤
+const LAP = CLOCK.LEN * 60, dayOf = t => Math.round(CLOCK.dawn(t) / MIN), ate = (q, t = Date.now()) => q.s ? Math.max(0, q.s[1] - Math.max(0, t / MIN - q.s[0]) / EMPTY * fullAt(q)) : 0, roomIn = (q, t) => { const m = fullAt(q), n = m - ate(q, t); return n < Math.min(CRUMB, m * .01) ? 0 : n; }; // LAP：島上的一天是幾分鐘
+function bite(q, g, c2, past) { // 吃一口。作物的特性也照重量記下來，生小魚時照比例算機率。past：補算以前的時間
+  const at = past || Date.now(), day = dayOf(at); if (q.d && (q.d < day || past && q.d === day)) return 0; // 昨天的還沒算完（newDay），先不吃
+  const a = Math.min(g, roomIn(q, at)); if (!a) return 0;
+  const had = ate(q, at), n = had + a, got = {}, keep = had && q.s[2] ? had / q.s[1] : 0; if (keep) Object.entries(q.s[2]).forEach(([t, v]) => { const u = +(v * keep).toFixed(5); if (u) got[t] = u; });
+  if (c2.startsWith('m:')) MUT.traits(c2.slice(2)).forEach(t => { got[t] = +((got[t] || 0) + a).toFixed(5); });
+  q.s = [Math.floor(at / MIN), +n.toFixed(5), ...(Object.keys(got).length ? [got] : [])]; if (roomIn(q, q.s[0] * MIN)) return a;
+  q.s[0] += HOLD; if (FRY.quick(q) && CLOCK.night(at)) q.u = day; q.d = day; return a; // 吃飽了。天黑以後才吃飽的，等天亮才算
 }
 const lasts = (o, day) => o.t + STALE > (day - LAP) * MIN; // 這份作物放到島上的這一天，還沒過期
-function redate(tank) { // 日夜的時段改過以後，以前記的「哪一天」對不上，換成現在的時段；已經對得上的不動
-  const today = dayOf(Date.now()); let n = 0;
-  tank.f.forEach(q => { if (!q.e) return; const d = q.e[0], near = dayOf((d - 61) * MIN), day = Math.abs(near - d) <= 60 ? near : Math.min(today, dayOf(d * MIN)); if (day === d) return; if (q.u === d) q.u = day; else delete q.u; q.e[0] = day; n++; }); return n > 0;
+function redate(tank) { // 第 99 版以前，魚記的是 e：[哪一天, 那天吃了幾公斤, 特性]，換成現在的記法
+  const now = Math.floor(Date.now() / MIN), today = dayOf(Date.now()); let n = 0;
+  tank.f.forEach(q => { if (!q.e) return; const [d, g, got] = q.e, near = dayOf((d - 61) * MIN), day = Math.abs(near - d) <= 60 ? near : Math.min(today, dayOf(d * MIN)), full = fullAt(q) - g < CRUMB; if (q.u === d) q.u = day; else delete q.u;
+    if (!q.s) { q.s = [Math.min(now, day + LAP) + (full ? HOLD : 0), g, ...(got ? [got] : [])]; if (full) q.d = day; } delete q.e; n++; }); return n > 0;
 }
 function newDay(k, tank, seen2) { // 過了天亮：把前一天算完，吃飽的長大、生小魚；剩的作物隔天繼續吃。很久沒來也會一天一天補算。seen2：正在看這個魚缸，今天的讓牠們自己游過去吃
   const today = dayOf(Date.now()), born = []; let changed = redate(tank), from = 0;
-  const dusk = d => { if (Date.now() < CLOCK.dusk(d * MIN)) return; tank.f.forEach(q => { if (!FRY.quick(q) || !q.e || q.e[0] !== d || q.u === d || roomIn(q, d)) return; q.u = d; FRY.grow(q); changed = true; if (FRY.grown(q)) { delete q.u; joinPool(q); } }); }; // 天黑：天黑以前吃飽的小型魚長大
-  const share = day => { (tank.food || []).forEach(o => { if (dayOf(o.t) <= day && lasts(o, day)) for (const q of tank.f) { if (o.g < CRUMB) break; o.g -= bite(q, o.g, o.c, day); } }); if (tank.food) { tank.food = tank.food.filter(o => o.g >= CRUMB); if (!tank.food.length) delete tank.food; } };
+  const dusk = d => { if (Date.now() < CLOCK.dusk(d * MIN)) return; tank.f.forEach(q => { if (!FRY.quick(q) || q.d !== d || q.u === d) return; q.u = d; delete q.d; FRY.grow(q); changed = true; if (FRY.grown(q)) { delete q.u; joinPool(q); } }); }; // 天黑：天黑以前吃飽的小型魚長大
+  const share = (day, when) => { // when：那一天的什麼時候吃
+    (tank.food || []).forEach(o => { if (dayOf(o.t) <= day && lasts(o, day)) for (const q of tank.f) { if (o.g < CRUMB) break; o.g -= bite(q, o.g, o.c, Math.max(day * MIN, o.t, Math.min(when, o.t + STALE))); } }); if (tank.food) { tank.food = tank.food.filter(o => o.g >= CRUMB); if (!tank.food.length) delete tank.food; } };
   for (let i = 0; i < 40; i++) {
-    const d = Math.max(from, Math.min(...tank.f.filter(q => q.e).map(q => q.e[0]), ...(tank.food || []).map(o => dayOf(o.t)), today)), next = d + LAP; dusk(d); if (d >= today) break; changed = true; share(d);
-    const young = tank.f.filter(q => !FRY.grown(q)), was = q => !!q.e && q.e[0] === d, full = tank.f.filter(q => was(q) && !roomIn(q, d)); born.push(...FRY.day(k, tank.f, q => full.includes(q))); young.forEach(q => { if (FRY.grown(q)) { delete q.u; joinPool(q); } });
-    tank.f.forEach(q => { if (was(q)) delete q.e; }); if (next < today || next === today && !seen2) share(next); if (tank.food) { tank.food = tank.food.filter(o => lasts(o, next) && (next < today || Date.now() - o.t < STALE)); if (!tank.food.length) delete tank.food; }
+    const d = Math.max(from, Math.min(...tank.f.filter(q => q.d).map(q => q.d), ...(tank.food || []).map(o => dayOf(o.t)), today)), next = d + LAP; dusk(d); if (d >= today) break; changed = true; share(d, next * MIN - 1);
+    const young = tank.f.filter(q => !FRY.grown(q)), fed = tank.f.filter(q => q.d && q.d <= d); born.push(...FRY.day(k, tank.f, d)); young.forEach(q => { if (FRY.grown(q)) { delete q.u; joinPool(q); } });
+    fed.forEach(q => { delete q.d; }); if (next < today || next === today && !seen2) share(next, next * MIN); if (next === today && !seen2) share(next, Date.now()); if (tank.food) { tank.food = tank.food.filter(o => lasts(o, next) && (next < today || Date.now() - o.t < STALE)); if (!tank.food.length) delete tank.food; }
     if (next >= today) { dusk(today); break; } from = next;
   }
   return { changed, born };
@@ -3452,7 +3461,7 @@ function leftFood(tank, all) { // 沒在看的時候，缸裡剩的作物分給�
 }
 const sizeText = k => ({ big: L('大型魚'), mid: L('中型魚'), small: L('小型魚') })[LIFE.sizeOf(k)], fishText = q => sizeText(q.k) + (FRY.grown(q) ? '' : L('，') + (q.z ? L('半大') : L('幼魚'))) + (q.w ? L('，') + L`重 ${kg(FRY.mass(q))}` : '');
 const FULLCOL = ['#e8663c', '#f0b23a', '#5cb84a']; // 飽食條：餓、半飽、吃飽
-const fullLevel = f => { const n = f.reduce((a, q) => a + fullAt(q), 0); return !n || f.every(q => !roomIn(q)) ? 1 : Math.min(.96, f.reduce((a, q) => a + Math.min(ate(q), fullAt(q)), 0) / n); }, fullCol = n => FULLCOL[n >= 1 ? 2 : n >= .4 ? 1 : 0], fullWord = n => n >= 1 ? L('吃飽了') : n >= .4 ? L('半飽') : L('肚子餓');
+const fullLevel = f => { const n = f.reduce((a, q) => a + fullAt(q), 0); return !n || f.every(q => !roomIn(q)) ? 1 : Math.min(.99, f.reduce((a, q) => a + Math.min(ate(q), fullAt(q)), 0) / n); }, fullCol = n => FULLCOL[n >= 1 ? 2 : n >= .4 ? 1 : 0], fullWord = n => n >= 1 ? L('吃飽了') : n >= .4 ? L('半飽') : L('肚子餓');
 function fullBar(f) { const n = fullLevel(f), i = el('i'); i.style.width = `${Math.round(n * 100)}%`; i.style.background = fullCol(n); return el('small', { className: 'fullbar' }, el('span', {}, i), fullWord(n)); } // 不寫數字，看長度和顏色
 const cropOf = c2 => c2.startsWith('m:') ? { m: c2.slice(2) } : { i: c2 }, foodName = c2 => cropName(cropOf(c2));
 let hall = null; // 正在看的魚缸：{ tank, k, hand 手上要丟的作物, set 正在佈置 { hand 要放的裝飾, sel 選到第幾個 }, bits 水裡的碎塊, pose 每隻魚的位置 }
@@ -3474,7 +3483,7 @@ function openTank(k, tank, moves, owner) { // moves：擺在島上的才有，�
     if (h.set) { const n = (tank.deco && tank.deco.d || []).length, { hand, sel } = h.set; return card.replaceChildren(el('b', { textContent: hand ? REEF.ITEMS[hand].name : sel >= 0 ? REEF.ITEMS[tank.deco.d[sel][0]].name : L`裝飾 ${n} / ${REEF.MAX[k]}` }), line(hand ? L('點缸底想放的位置。') : sel >= 0 ? L('拖到喜歡的位置，或點別的地方搬過去。') : n ? L('點裝飾可以搬動或收起來。') : L('放了裝飾以後，原本的水草會收掉。'))); }
     if (h.hand) return card.replaceChildren(el('b', { textContent: `${foodName(h.hand.c)} × ${handLeft(h.hand)}` }), line(L('點魚缸裡想丟的位置，就會從上面丟下去。')), ...(f.every(q => !roomIn(q)) ? [line(L('魚都吃飽了，沒吃完的最多留 12 小時。'))] : []));
     const q = h.sel; if (!q) return card.replaceChildren(line(show ? show.none : L('魚缸裡還沒有魚。'))); if (show) { card.classList.add('ranks'); card.replaceChildren(...f.map(o => el('div', { className: o === q ? 'rank on' : 'rank' }, el('b', { textContent: nameIn(o) }), el('b', { textContent: `${Math.round(FRY.price(o) * 1.2)}$` }), line(o.r ? L`飼養者：${o.by}` : L`捕獲者：${o.by}`), line(o.w ? kg(FRY.mass(o)) : '')))); card.children[f.indexOf(q)].scrollIntoView({ block: 'nearest' }); return; } const d = FISH[LIFE.sort(q.k)];
-    const young = !FRY.grown(q), days = young ? FRY.need(q) - (q.n || 0) : 0;
+    h.bar = Math.round(fullLevel([q]) * 100); const young = !FRY.grown(q), days = young ? FRY.need(q) - (q.n || 0) : 0;
     card.replaceChildren(el('b', { textContent: FRY.name(q) }), line(fishText(q)), ...(owner ? [] : [fullBar([q])]), ...(young ? [line(FRY.quick(q) ? q.z ? L('吃飽以後，天黑或天亮就是成魚') : L('吃飽以後，天黑或天亮就會長大') : q.z ? L`再吃飽 ${days} 天就是成魚` : L`再吃飽 ${days} 天會長大`)] : S.found[q.k] || S.found[LIFE.sort(q.k)] ? [line(L`野外住在${homeOf(d)}${d.night ? L('，晚上才有') : ''}`)] : []));
   };
   const shut = () => { h.set = null; menu2(); }, decorated = () => { const d = tank.deco; if (d) { if (!d.d || !d.d.length) delete d.d; if (!Object.keys(d).length) delete tank.deco; } refreshLots(); save(); };
@@ -3558,12 +3567,14 @@ function openTank(k, tank, moves, owner) { // moves：擺在島上的才有，�
         if (m === 'fire') { g.fillStyle = i % 2 ? '#ffc94a' : '#ff7a2a'; g.fillRect(Math.round(px), Math.round(o.y - o.h * .3 - a * 26), 3, 3); } else if (m === 'ice') { g.fillStyle = '#e6f8ff'; g.fillRect(Math.round(px), Math.round(o.y + o.h * .3 + a * 22), 3, 3); } else if (m === 'bolt') { if (a < .22) { g.fillStyle = '#fff27a'; const y2 = o.y + (u > 0 ? -1 : 1) * o.h * .42; g.fillRect(Math.round(px), Math.round(y2 - 6), 3, 5); g.fillRect(Math.round(px) - 3, Math.round(y2 - 2), 5, 3); g.fillRect(Math.round(px) - 3, Math.round(y2 + 1), 3, 5); } } else { const n = Math.sin(a * Math.PI) * 5, y2 = o.y + (ART.hash(i, j + 3, 78) - .5) * o.h; g.fillStyle = '#fff8d0'; g.fillRect(Math.round(px - n), Math.round(y2), Math.round(n * 2) + 1, 1); g.fillRect(Math.round(px), Math.round(y2 - n), 1, Math.round(n * 2) + 1); } } g.globalAlpha = 1; }); });
     order.forEach(([q, o]) => { const s2 = nameIn(q); g.font = '700 12px "PingFang TC","Microsoft JhengHei",sans-serif'; const half = Math.min(130, g.measureText(s2).width) / 2 + 4; text(s2, Math.max(x + half, Math.min(r - half, o.x)), o.y - o.h / 2 - 3, 12, q === h.sel ? '#ffe27a' : '#ffffff', 130); if (t < (o.bar || 0)) { const n = fullLevel([q]), bx = Math.round(Math.max(x + 22, Math.min(r - 22, o.x)) - 20), by = Math.round(Math.min(b - 12, o.y + o.h / 2 + 5)); g.globalAlpha = Math.min(1, (o.bar - t) * 2); g.fillStyle = '#3a2030'; g.fillRect(bx - 2, by - 2, 44, 10); g.fillStyle = '#fff2d2'; g.fillRect(bx, by, 40, 6); g.fillStyle = fullCol(n); g.fillRect(bx, by, Math.max(3, Math.round(40 * n)), 6); g.fillStyle = 'rgba(255,255,255,.4)'; g.fillRect(bx, by, Math.max(3, Math.round(40 * n)), 2); g.globalAlpha = 1; } // 吃了東西，腳下出現飽食條
       if (t < (o.cheer || 0)) text(L('吃飽了！'), Math.max(x + 34, Math.min(r - 34, o.x)), o.y - o.h / 2 - 18 - (2.2 - o.cheer + t) * 8, 14, '#ffd76a'); });
+    if (!show) { if (t > (h.loveAt || 0)) { h.loveAt = t + 1; h.love = FRY.mates(k, f, dayOf(Date.now())); } // 正在配對的兩隻，頭上偶爾一起冒出半透明的小愛心，慢慢出現再慢慢消失
+      h.love.forEach((two, i) => { const u = ((t + i * 3.1) % 8) / 3; if (u >= 1) return; two.forEach(q => { const o = h.pose.get(q); if (!o || t < (o.cheer || 0)) return; const n = P.heart.width * 1.4, v = P.heart.height * 1.4; g.globalAlpha = Math.sin(u * Math.PI) * .6; g.drawImage(P.heart, Math.round(Math.max(x + n / 2, Math.min(r - n / 2, o.x)) - n / 2), Math.round(Math.max(y + 2, o.y - o.h / 2 - 19 - v - (calm ? 0 : u * 8))), n, v); }); }); g.globalAlpha = 1; }
     h.fx.forEach(p => { g.globalAlpha = Math.min(1, p.life * 3); g.fillStyle = p.col; g.fillRect(p.x, p.y, p.s, p.s); }); g.globalAlpha = 1; g.restore();
     const whole = (c2, a, d) => { const p = cropPic(cropOf(c2)), n = Math.min(2.2, 40 / Math.max(p.width, p.height)); g.drawImage(p, Math.round(a - p.width * n / 2), Math.round(d - p.height * n / 2), p.width * n, p.height * n); };
     h.falls.forEach(d => whole(d.o.c, d.x, d.y)); if (h.hand && !h.falls.length) { const a = h.aim === undefined ? x + w / 2 : h.aim; whole(h.hand.c, a, sea - 18 + (calm ? 0 : Math.sin(t * 3) * 3)); g.fillStyle = 'rgba(255,244,207,.55)'; for (let i = 0; i < 5; i++) g.fillRect(Math.round(a) - 1, sea + 12 + i * 12, 3, 6); }
     g.fillStyle = 'rgba(255,255,255,.08)'; g.beginPath(); g.moveTo(x + w * .06, y); g.lineTo(x + w * .15, y); g.lineTo(x + w * .02, y + z * .4); g.lineTo(x, y + z * .4); g.lineTo(x, y + z * .18); g.fill();
   };
-  const tick = ms => { if (!cv.isConnected || !sheet.open || hall !== h) return; const t = ms / 1000, dt = Math.min(.05, last ? t - last : 0); last = t; if (cv.clientWidth && (cv.clientWidth !== W || cv.clientHeight !== H)) { fit(); if (!owner && !h.bits.length && tank.food) tank.food.forEach(o => h.bits.push(...newBits(o, 0, 0).map(b => Object.assign(b, { x: R2(A.x + 20, A.r - 20), y: A.floor - 2 + b.at * 5, sit: true })))); } if (W) { step(dt, t); paint(t); } requestAnimationFrame(tick); };
+  const tick = ms => { if (!cv.isConnected || !sheet.open || hall !== h) return; const t = ms / 1000, dt = Math.min(.05, last ? t - last : 0); last = t; if (cv.clientWidth && (cv.clientWidth !== W || cv.clientHeight !== H)) { fit(); if (!owner && !h.bits.length && tank.food) tank.food.forEach(o => h.bits.push(...newBits(o, 0, 0).map(b => Object.assign(b, { x: R2(A.x + 20, A.r - 20), y: A.floor - 2 + b.at * 5, sit: true })))); } if (W) { step(dt, t); paint(t); } if (!owner && !h.set && !h.hand && h.sel && t > (h.barAt || 0)) { h.barAt = t + 5; if (Math.round(fullLevel([h.sel]) * 100) !== h.bar) h.show(); } requestAnimationFrame(tick); };
   const spot = e => { const b = cv.getBoundingClientRect(), n = b.width / cv.clientWidth; return [(e.clientX - b.left) / n, (e.clientY - b.top) / n]; }, aim2 = e => { h.aim = Math.max(A.x + 18, Math.min(A.r - 18, spot(e)[0])); };
   const setAt = (x, y) => [Math.round(within((x - A.x) / A.w * 100, 0, 100)), Math.round(within((y - A.bed - 6) / (A.b - 9 - A.bed) * 100, 0, 100))], hitSet = (x, y) => (tank.deco && tank.deco.d || []).map((q, i) => [q, i, placeOf(q)]).filter(([, , o]) => Math.abs(x - o.px) < Math.max(22, o.pw / 2 + 4) && y > o.py - Math.max(40, o.ph + 6) && y < o.py + 8).sort((a, b) => b[0][2] - a[0][2])[0]; // 點到哪一個裝飾
   let drag = null; cv.style.touchAction = 'none';
@@ -3586,7 +3597,7 @@ function openTank(k, tank, moves, owner) { // moves：擺在島上的才有，�
 function openFeed(k, tank, moves) { // 選一種作物拿在手上
   const h = hall, back = () => openTank(k, tank, moves), hold = q => { h.hand = q; h.aim = undefined; back(); }, pick = (r, q) => { r.querySelector('button').setAttribute('aria-label', L`拿${foodName(q.c)}來餵`); return r; };
   const plain2 = owned().filter(o => !locked(o)).map(o => pick(row(o, `${ITEMS[o].name} × ${S.bag[o]}`, L`一顆重 ${kg(MUT.STD[o])}`, button(L('拿來餵'), () => hold({ c: o }))), { c: o })), odd2 = S.special.filter(q => !q.l).map(q => pick(row('m:' + q.m, MUT.name(q.m), L`重 ${MUT.kilos(q.m, q.g)}`, button(L('拿來餵'), () => hold({ c: 'm:' + q.m, q }))), { c: 'm:' + q.m }));
-  open(L('要餵什麼？'), el('p', { textContent: L('魚一天吃自己體重的三成會飽，最多 8 公斤。沒吃完的最多留 12 小時。') }), el('p', { className: 'fullrow' }, L('這缸魚現在'), fullBar(tank.f)), ...(plain2.length ? [el('h2', { textContent: L('一般作物') }), ...plain2] : []), ...(odd2.length ? [el('h2', { textContent: L('特殊作物') }), ...odd2] : []), ...(plain2.length || odd2.length ? [] : [el('p', { textContent: L('背包裡沒有可以餵的作物，先去收成吧。') })])); backTo = back;
+  open(L('要餵什麼？'), el('p', { textContent: L('魚吃自己體重的三成會飽，最多 8 公斤。吃飽可以維持 2 小時，再過 6 小時肚子就空了。沒吃完的最多留 12 小時。') }), el('p', { className: 'fullrow' }, L('這缸魚現在'), fullBar(tank.f)), ...(plain2.length ? [el('h2', { textContent: L('一般作物') }), ...plain2] : []), ...(odd2.length ? [el('h2', { textContent: L('特殊作物') }), ...odd2] : []), ...(plain2.length || odd2.length ? [] : [el('p', { textContent: L('背包裡沒有可以餵的作物，先去收成吧。') })])); backTo = back;
 }
 const fitOut = () => { if (!hall.set) hall.set = { hand: null, sel: -1 }; };
 function openDecor(k, tank, moves) { // 選一個裝飾來放，沒有的可以做
