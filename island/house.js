@@ -188,6 +188,11 @@ function solid(style) { // 擋路的東西。門前那一直排永遠留給人�
   const d = dims(style), out = []; style.parts.forEach(q => { if (q.k === 'crop' || !PARTS[q.k].solid || q.y < -8) return; const w = pic(q, style).width / 2 - 5, ty = Math.min(d.h - 1, Math.floor(d.rows + (q.y - 4) / 16));
     for (let tx = Math.floor(d.w / 2 + (q.x - w) / 16); tx <= Math.floor(d.w / 2 + (q.x + w) / 16); tx++) if (tx >= 0 && tx < d.w && tx !== d.w >> 1) out.push([tx, ty]); }); return out;
 }
+function room(style) { // 房子周圍還空著的格子（第幾列 × 寬 + 第幾行），可以放一般的擺設。牆、落地的裝飾和門前那一直排不算
+  const d = dims(style), free = new Set(), take = (x, y) => free.delete(y * d.w + x); for (let y = 0; y < d.h; y++) for (let x = 0; x < d.w; x++) if (y < d.rows ? !x || x === d.w - 1 : x !== d.w >> 1) free.add(y * d.w + x); solid(style).forEach(q => take(...q));
+  style.parts.forEach(q => { if (q.y < -8) return; const im = pic(q, style), mid = d.w * 8 + q.x, a = mid - im.width / 2, b = mid + im.width / 2, row = n => Math.max(0, Math.min(d.h - 1, Math.floor(d.rows + n / 16))), end = row(q.y - 4), from = q.k !== 'crop' && PARTS[q.k].flat && q.y > GROUND ? Math.max(d.rows, row(q.y - im.height + 4)) : end;
+    for (let x = 0; x < d.w; x++) if (Math.min(b, x * 16 + 16) - Math.max(a, x * 16) > 8 || Math.floor(mid / 16) === x) for (let y = from; y <= end; y++) take(x, y); }); return free;
+}
 function paint(g, style, t, pickOne) { // 佈置畫面：把整間房子畫在 g 上，回傳每個零件的方框（照畫的順序）
   const d = dims(style), W = d.w * 16, H = d.top + YARD, base = d.top, out = [];
   g.fillStyle = '#8fd0ea'; g.fillRect(0, 0, W, H); g.fillStyle = '#c4ecf6'; for (const [x, y, w] of [[.1, .12, 26], [.62, .07, 34]]) { g.fillRect(x * W, y * H, w, 5); g.fillRect(x * W + 5, y * H - 3, w - 12, 3); }
@@ -200,5 +205,5 @@ function paint(g, style, t, pickOne) { // 佈置畫面：把整間房子畫在 g
 }
 const icon = (k, style) => { const q = PARTS[k], c = q.tint && firstOf(k); return memo(['icon', k, style.size, style.wall].join(), () => frames({ k, c }, style)[0].toDataURL()); };
 const spot = (k, style, n) => { const [x, y] = k === 'crop' ? [0, -2] : PARTS[k].at(dims(style)); return { x: x + (n % 5) * 5 * (x > 0 ? -1 : 1), y }; }; // 剛擺上去的位置，好幾個一樣的會錯開
-return { SIZES, COLORS, TABS, SETS, firstOf, tex, PARTS, MAX, YARD, GROUND, FIRST, dims, basic, clean, upgrade, resize, hold, pic, wall, solid, paint, icon, spot };
+return { SIZES, COLORS, TABS, SETS, firstOf, tex, PARTS, MAX, YARD, GROUND, FIRST, dims, basic, clean, upgrade, resize, hold, pic, wall, solid, room, paint, icon, spot };
 })();
