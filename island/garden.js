@@ -110,7 +110,7 @@ const SHAPE = {
   star:   { name: L('星形'), odds: 7, x: 9 },
 };
 const METAL = { silver: { name: L('銀色'), x: 5, pal: ['#55606e', '#8d9aa8', '#c6d2dc', '#ffffff'] }, gold: { name: L('金色'), x: 10, pal: ['#7a4a08', '#c98a12', '#f7c62f', '#fff3a0'] }, rainbow: { name: L('彩虹'), x: 25 } }; // 後面的會蓋過前面的
-const MAGIC = { ice: { name: L('寒冰'), x: 4 }, fire: { name: L('烈焰'), x: 4 }, holy: { name: L('聖光'), x: 14 }, bolt: { name: L('轟雷'), x: 10 } }; // 這四種可以同時有。轟雷只有被雷打中才會出現
+const MAGIC = { ice: { name: L('寒冰'), x: 4 }, fire: { name: L('烈焰'), x: 4 }, holy: { name: L('聖光'), x: 14 }, bolt: { name: L('轟雷'), x: 10 } }; // 這四種可以同時有。轟雷只有被雷打中，或月靈用轟雷能量工作時才會出現
 const TRAITS = { ...SIZE, ...COLOR, ...SHAPE, ...METAL, ...MAGIC };
 const TYPES = { color: L('變色'), shape: L('變形'), silver: L('銀'), gold: L('金'), rainbow: L('彩虹'), ice: L('寒冰'), fire: L('烈焰'), holy: L('聖光'), bolt: L('轟雷') };
 // 每種作物各有 21 種突變：8 種顏色、3 種大小、3 種形狀，加上銀、金、彩虹、寒冰、烈焰、聖光、轟雷
@@ -213,6 +213,14 @@ const FACTORS = {
   starlamp:   { name: L('星光燈'), tip: L('放在作物旁邊 1 格'), odds: { holy: .08 } },
   boltrod:    { name: L('避雷針'), tip: L('放在作物旁邊 1 格，打雷時會打中旁邊的作物'), odds: {} },
   hive:       { name: L('蜜蜂箱'), tip: L('放在作物周圍 3 格內，配種成功的機率變成 4 倍'), odds: {} },
+  // 月靈用這種能量工作的時候才有，跟突變道具差不多
+  moon_color: { name: L('月靈的能量'), moon: true, odds: { color: .2 } },
+  moon_shape: { name: L('月靈的能量'), moon: true, odds: { shape: .4 } },
+  moon_ice: { name: L('月靈的能量'), moon: true, odds: { ice: .3 } },
+  moon_fire: { name: L('月靈的能量'), moon: true, odds: { fire: .3 } },
+  moon_silver: { name: L('月靈的能量'), moon: true, odds: { silver: .2 } },
+  moon_gold: { name: L('月靈的能量'), moon: true, odds: { gold: .07 } },
+  moon_bolt: { name: L('月靈的能量'), moon: true, odds: { bolt: .07 } },
   long:  { name: L('長滿 24 小時'), tip: L('只有成長時間超過 24 小時的作物才有。長滿 24 小時的時候，有三成機會多一種突變'), odds: Object.fromEntries(Object.entries(LUCK).map(([t, q]) => [t, q.odds / 100])) },
   grow:  { name: L('快長肥料'), odds: { shape: .1 }, size: 'giant' },
   dye:   { name: L('彩色肥料'), odds: { color: .5, rainbow: .012 } },

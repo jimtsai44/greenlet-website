@@ -2,15 +2,15 @@
 const MOON = (() => {
 'use strict';
 const CAP = 20, HOURS = 5, PER = CAP / HOURS, SLOTS = 3, GAP = 3 * 60e3; // 每種能量充滿可以做 5 小時。GAP：離開超過 3 分鐘才算不在線上
-/* orb 是光的顏色（tower.js 的 HUES），res 是每小時帶回多少，fish 是每小時釣幾隻，grow 是作物多長幾成，water 是乾了就澆 */
+/* orb 是光的顏色（tower.js 的 HUES），res 是每小時帶回多少，fish 是每小時釣幾隻，grow 是作物多長幾成。每種能量工作的時候，作物也比較容易變成那一種（garden.js 的 FACTORS，moon_ 開頭） */
 const JOBS = {
   color:  { name: L('變色'), orb: 9, c: '#b58cf0', grow: .3 },
   shape:  { name: L('變形'), orb: 10, c: '#f58ab0', fish: 15 },
-  ice:    { name: L('寒冰'), orb: 6, c: '#6cc4f4', water: true },
+  ice:    { name: L('寒冰'), orb: 6, c: '#6cc4f4', res: { icecrystal: 8 } },
   fire:   { name: L('烈焰'), orb: 1, c: '#f2803a', res: { wood: 18 } },
   silver: { name: L('銀色'), orb: 13, c: '#9fb0c4', res: { stone: 18 } },
   gold:   { name: L('金色'), orb: 2, c: '#e8b02c', res: { metal: 9 } },
-  bolt:   { name: L('轟雷'), orb: 7, c: '#5a78e8', res: { icecrystal: 4.5, sapphire: .375 } },
+  bolt:   { name: L('轟雷'), orb: 7, c: '#5a78e8', res: { sapphire: 1 } },
 };
 const SIZES = { mini: 2, giant: 3, titan: 5 }, KINDS = Object.keys(JOBS), has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 const charge = id => { const o = {}, skip = []; GARDEN.traits(id).forEach(t => { const k = GARDEN.typeOf(t); if (!has(JOBS, k)) return skip.push(GARDEN.TRAITS[t].name); o[k] = Math.min(CAP, (o[k] || 0) + (t === 'bolt' ? CAP : SIZES[t] || GARDEN.TRAITS[t].x)); }); return { o, skip }; }; // 一顆能充哪幾種、各多少；skip 是第一階還吃不了的

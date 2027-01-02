@@ -1,7 +1,7 @@
 (() => {
 'use strict';
 /* 剛更新的幾分鐘，瀏覽器可能拿到舊網頁配新程式，遊戲會停在一片藍色。版本不一樣就重新拿一次最新的。每次更新要和 index.html 的 ?v= 一起改 */
-const BUILD = '112';
+const BUILD = '113';
 if ((/[?&]v=(\d+)/.exec((document.currentScript || {}).src || '') || [])[1] !== BUILD || typeof L === 'undefined' || typeof ROOM === 'undefined') {
   let again = false; try { again = sessionStorage.getItem('island-fresh') !== BUILD; sessionStorage.setItem('island-fresh', BUILD); } catch (e) { again = false; }
   if (again) { location.replace(`${location.pathname}?fresh=${Date.now()}`); return; }
@@ -787,13 +787,13 @@ function drawBolt(t) { // 從天上劈下來的閃電
   while (b < y) { const c2 = Math.min(y, b + 9 + ART.hash(n, b & 255, 713) * 9), k = (y - c2) / (y - top), d = x + (ART.hash(n, c2 & 255, 714) - .5) * 34 * k, steps = Math.max(1, Math.ceil(c2 - b)); for (let i = 0; i < steps; i++) { const px = Math.round(a + (d - a) * i / steps), py = Math.round(b + i); c.fillStyle = 'rgba(150,130,255,.55)'; c.fillRect(px - 2, py, 6, 1); c.fillStyle = '#fff8c0'; c.fillRect(px, py, 2, 1); } a = d; b = c2; }
   for (let i = 0; i < 10; i++) { const r = 4 + (t - bolt.t) / 40, w = i * Math.PI / 5; c.fillStyle = i % 2 ? '#ffe14a' : '#ffffff'; c.fillRect(Math.round(x + Math.cos(w) * r), Math.round(y + Math.sin(w) * r * .6), 2, 1); }
 }
-function natureTo(now, quick, hits) { // 算到 now 為止的突變。quick：月靈讓作物長得比較快的時候，突變的機會也跟著多，總共的機會才不會變少
+function natureTo(now, quick, hits, moon) { // 算到 now 為止的突變。quick：月靈讓作物長得比較快的時候，突變的機會也跟著多，總共的機會才不會變少。moon：月靈正在用哪一種能量，作物比較容易變成那一種
   const hot = fires(), aid = charms(); let rolled = false;
   const look = (p, wet, x, y) => {
     const many = multi(p); if (many) fruits(p); if (!p.e || p.e > now) { p.e = now; return; }
     const end = Math.min(now, ripeAt(p, wet)), was = many ? p.r : [p.m || ''], ids = [...was], why = was.map(() => '');
     for (let t = p.e; t < end;) {
-      const to = Math.min(end, t + 5 * MIN), mid = (t + to) / 2, list = factors(p, x, y, wet, mid, hot, aid), part = (to - t) * (mid < (wet || 0) ? 1 : .5) / need(p) * (many ? MUT.FEW : 1), boost = (p.t === 2 ? MUT.ELDER : p.t ? MUT.TONIC : 1) * (mid < (S.boost.mutate || 0) ? MUT.LUCKY : 1) * (1 + .1 * power('mutate')) * quick;
+      const to = Math.min(end, t + 5 * MIN), mid = (t + to) / 2, list = [...factors(p, x, y, wet, mid, hot, aid), ...(moon ? ['moon_' + moon] : [])], part = (to - t) * (mid < (wet || 0) ? 1 : .5) / need(p) * (many ? MUT.FEW : 1), boost = (p.t === 2 ? MUT.ELDER : p.t ? MUT.TONIC : 1) * (mid < (S.boost.mutate || 0) ? MUT.LUCKY : 1) * (1 + .1 * power('mutate')) * quick;
       ids.forEach((id, n) => { const r = MUT.nature(p.k, id, list, part, boost); ids[n] = r[0]; why[n] = r[1] || why[n]; }); t = to;
     }
     if (!many && !p.x && need(p) > MUT.LONG.after && grown(p, wet, now) >= MUT.LONG.after) { p.x = 1; rolled = true; const id = MUT.extra(p.k, ids[0]); if (id !== ids[0]) { ids[0] = id; why[0] = 'long'; } } // 長滿 24 小時，多抽一次。x 記下抽過了
@@ -1394,16 +1394,15 @@ function wander(id, f, dt) { // 離線的家人四處走動、採集。接了委
 const moonSpots = Object.keys(LIFE.ZONES);
 function moonWork(now, hits, sum) { // S.tower.seen 是上次還在線上的時間。沒工作就回傳 false
   const T = S.tower, from = T.seen; T.seen = now; if (T.c < 0 || !S.name || !from || now - from < MOON.GAP || !MOON.rest(T)) return false;
-  const got = {}, give = (k, n) => { got[k] = (got[k] || 0) + n; }, whole = (k, n) => { const v = (T.part[k] || 0) + n, w = Math.floor(v + 1e-6); T.part[k] = Math.max(0, v - w); return w; }; let sped = false, watered = false;
-  const all = () => [...beds().map(f => [f, f.plots.filter(Boolean)]), ...S.trees.map(p => [p, [p]])].filter(q => q[1].length), to = (t, quick) => { boltTo(t, sum); natureTo(t, quick, hits); };
+  const got = {}, give = (k, n) => { got[k] = (got[k] || 0) + n; }, whole = (k, n) => { const v = (T.part[k] || 0) + n, w = Math.floor(v + 1e-6); T.part[k] = Math.max(0, v - w); return w; }; let sped = false;
+  const all = () => [...beds().map(f => [f, f.plots.filter(Boolean)]), ...S.trees.map(p => [p, [p]])].filter(q => q[1].length), to = (t, quick, k) => { boltTo(t, sum); natureTo(t, quick, hits, k); };
   MOON.run(T, (now - from) / HOUR, (k, h, at, fresh) => {
     const d = MOON.JOBS[k], t0 = from + at * HOUR, t1 = Math.min(now, t0 + h * HOUR); for (const o in d.res || {}) { const n = whole(o, d.res[o] * h); if (n) give(o, n); }
     if (d.fish) { if (fresh || !moonSpots.includes(T.zone)) T.zone = one(moonSpots.filter(z => z !== T.zone)); for (let n = whole('fish', d.fish * h), i = 0; i < n; i++) { let f = 'ancient'; while (f === 'ancient') f = LIFE.catchFish(T.zone, CLOCK.hour(t0 + (t1 - t0) * (i + .5) / n), false, 1, Math.random() < .5 ? 'river' : 'lake'); give(f, 1); } } // 一般的釣竿，不會釣到古腔棘魚，也沒有特別的魚
-    if (d.water) { to(t0, 1); all().forEach(([f, list]) => { if (f.auto || f.wet >= t1) return; watered = true; if (f.wet >= t0) { f.wet += WET; return; } list.forEach(p => settle(p, f.wet, Math.max(t0, p.at))); f.wet = t0 + WET; }); }
-    if (d.grow) { to(t0, 1); for (let t = t0; t < t1 - 1;) { const t2 = Math.min(t1, t + 10 * MIN), more = all().flatMap(([f, list]) => list.filter(p => p.at <= t && grown(p, f.wet, t) < need(p)).map(p => [p, (grown(p, f.wet, t2) - grown(p, f.wet, t)) * d.grow])); to(t2, 1 + d.grow); more.forEach(([p, n]) => { p.done += n; sped = true; }); t = t2; } }
+    to(t0, 1); if (!d.grow) return to(t1, 1, k); for (let t = t0; t < t1 - 1;) { const t2 = Math.min(t1, t + 10 * MIN), more = all().flatMap(([f, list]) => list.filter(p => p.at <= t && grown(p, f.wet, t) < need(p)).map(p => [p, (grown(p, f.wet, t2) - grown(p, f.wet, t)) * d.grow])); to(t2, 1 + d.grow, k); more.forEach(([p, n]) => { p.done += n; sped = true; }); t = t2; }
   });
   Object.entries(got).forEach(([k, n]) => { put(k, n); if (has(FISH, k)) S.found[k] = (S.found[k] || 0) + n; });
-  if (!haul) haul = { ms: 0, got: {} }; const m = haul.moon || (haul.moon = { got: {} }); Object.entries(got).forEach(([k, n]) => { m.got[k] = (m.got[k] || 0) + n; }); m.sped = m.sped || sped; m.watered = m.watered || watered; return true;
+  if (!haul) haul = { ms: 0, got: {} }; const m = haul.moon || (haul.moon = { got: {} }); Object.entries(got).forEach(([k, n]) => { m.got[k] = (m.got[k] || 0) + n; }); m.sped = m.sped || sped; return true;
 }
 let haul = null; // 離線時採集到、還沒給玩家看的東西
 function tickAway() { // 上線時補算離線採集；玩的時候每分鐘記下時間
@@ -1418,7 +1417,7 @@ function tickAway() { // 上線時補算離線採集；玩的時候每分鐘記�
 }
 function showHaul() {
   if (!haul || !S.name || sheet.open || yard || mooning || me.fish || me.work || !chatBar.hidden || lackBox.open) return; const { ms, got, moon: m } = haul, list = Object.entries(got).sort((a, b) => b[1] - a[1]), cost = k => has(FISH, k) ? FISH[k].price : 0, most = m ? Object.entries(m.got).sort((a, b) => cost(a[0]) - cost(b[0])) : []; haul = null;
-  const extra2 = !m ? [] : [...(list.length ? [el('h2', { textContent: petName() })] : []), ...(most.length ? [el('p', { textContent: L`${petName()}帶回 ${most.reduce((a, q) => a + q[1], 0)} 個東西，都放進背包了。` })] : []), ...(m.sped ? [el('p', { textContent: L`${petName()}讓你的作物長得比較快。` })] : []), ...(m.watered ? [el('p', { textContent: L`${petName()}幫你的作物澆水了。` })] : []), ...(most.length ? [el('div', { className: 'moongot' }, ...most.map(([k, n]) => el('div', {}, el('img', { src: icons[k], alt: '' }), el('b', { textContent: `× ${n}` }), el('small', { textContent: nameOf(k) }))))] : [])];
+  const extra2 = !m ? [] : [...(list.length ? [el('h2', { textContent: petName() })] : []), ...(most.length ? [el('p', { textContent: L`${petName()}帶回 ${most.reduce((a, q) => a + q[1], 0)} 個東西，都放進背包了。` })] : []), ...(m.sped ? [el('p', { textContent: L`${petName()}讓你的作物長得比較快。` })] : []), ...(most.length ? [el('div', { className: 'moongot' }, ...most.map(([k, n]) => el('div', {}, el('img', { src: icons[k], alt: '' }), el('b', { textContent: `× ${n}` }), el('small', { textContent: nameOf(k) }))))] : [])];
   if (m && !list.length && extra2.length === 0) return; if (!list.length) { open(L('你不在的時候'), ...extra2, button(L('知道了'), close, { className: 'wide' })); return SFX.play('done'); }
   open(L('你不在的時候'), el('p', { textContent: L`你離開了 ${duration(ms)}，角色白天在島上慢慢採集，一共拿到 ${list.reduce((a, q) => a + q[1], 0)} 個東西，都放進背包了。${ms > AWAY.max ? L('最多算 24 小時。') : ''}` }), ...list.map(([k, n]) => row(k, `${nameOf(k)} +${n}`, L`現在有 ${stock(k)} 個`)), ...extra2, button(L('知道了'), close, { className: 'wide' })); SFX.play('done');
 }
@@ -2490,7 +2489,7 @@ function moonTask(f, id, t) { // 現在在哪裡做什麼。每 40 秒換一個�
   if (d.fish) { const w = waterBy({ x: at[0], y: at[1] }); if (w) task.fish = { x: at[0] + (w.x - at[0]) * 1.15, y: at[1] + (w.y - at[1]) * 1.15, tug: 3000, seed: 1, bite: t + 6000 + Math.random() * 6000 }; if (task.fish && !isWater(task.fish.x, task.fish.y)) Object.assign(task.fish, { x: w.x, y: w.y }); }
   return task;
 }
-const moonMove = (q, t) => { const u = calm ? 0 : t / 1000, d = MOON.JOBS[q.k], b = Math.abs(Math.sin(u * 4)); return d.fish ? [q.at[0], q.at[1] - .6 + Math.sin(u * 1.9) * .08] : d.res ? [q.at[0] - b * .3, q.at[1] - (1 - b) * .5] : d.water ? [q.at[0] + Math.sin(u * .8) * .5, q.at[1] - 1.2] : [q.at[0], q.at[1] - .4 - Math.abs(Math.sin(u * 5)) * .4]; };
+const moonMove = (q, t) => { const u = calm ? 0 : t / 1000, d = MOON.JOBS[q.k], b = Math.abs(Math.sin(u * 4)); return d.fish ? [q.at[0], q.at[1] - .6 + Math.sin(u * 1.9) * .08] : d.res ? [q.at[0] - b * .3, q.at[1] - (1 - b) * .5] : [q.at[0], q.at[1] - .4 - Math.abs(Math.sin(u * 5)) * .4]; };
 function drawMoonRod(f, id, t) { // 月靈釣魚，動作跟村民一樣
   const q = moonTask(f, id, t), o = f.orb; if (!q || !q.fish || !o || Math.hypot(o.x - q.at[0], o.y - q.at[1]) > 1.6) return; const e = q.fish; if (t > e.bite + 900) { q.show = { k: LIFE.catchFish(WORLD.zoneAt(e.x, e.y), CLOCK.hour(), false, 1, WORLD.waterAt(e.x, e.y)), until: t + 2600 }; e.bite = t + 9000 + Math.random() * 9000; }
   drawRod({ x: o.x, y: o.y + .3 }, e, t); if (q.show && q.show.until > t) stamp(LIFE.mini(q.show.k), o.x, o.y - .8);
@@ -2932,7 +2931,7 @@ function openDex(k) { // 一種作物的 21 種突變
   const at = sheet.scrollTop, back = () => openDeeds('crops', at), list = MUT.LIST[k], found = list.filter(t => S.dex[`${k}|${t}`]).length;
   open(L`${ITEMS[k].name}的突變 ${found} / ${list.length}`, el('p', { textContent: L('同一株可以疊加好幾種突變，收成時每一種都會記下來。問號是還沒種出過的，種出來才看得到。') }),
     el('div', { className: 'dex' }, ...list.map(t => { const n = S.dex[`${k}|${t}`], c2 = n ? el('div', { className: t }, el('img', { src: MUT.icon(MUT.only(k, t)), alt: '' }), el('b', { textContent: MUT.TRAITS[t].name }), el('small', { textContent: L`收成 ${n} 個` })) : el('div', {}, mystery(), el('b', { textContent: L('？？？') }), el('small', { textContent: L('還沒種出過') })); return c2; })),
-    el('h2', { textContent: L('怎麼突變') }), ...Object.values(MUT.FACTORS).map(d => plain(d.name, `${d.tip ? d.tip + L('。') : ''}${Object.keys(d.odds).length ? L`可能變成：${Object.keys(d.odds).map(t => MUT.TYPES[t]).join(L('、'))}` : ''}`)), plain(L('被雷打中'), L('下雨時偶爾會打雷。被打中的作物變成：轟雷，旁邊 1 格以內很可能變成：烈焰')), button(L('回到成就'), back, { className: 'wide owned' })); backTo = back;
+    el('h2', { textContent: L('怎麼突變') }), ...Object.values(MUT.FACTORS).filter(d => !d.moon).map(d => plain(d.name, `${d.tip ? d.tip + L('。') : ''}${Object.keys(d.odds).length ? L`可能變成：${Object.keys(d.odds).map(t => MUT.TYPES[t]).join(L('、'))}` : ''}`)), plain(L('被雷打中'), L('下雨時偶爾會打雷。被打中的作物變成：轟雷，旁邊 1 格以內很可能變成：烈焰')), ...(S.tower.c >= 0 ? [plain(L('月靈的能量'), L('你不在線上的時候，牠正在用哪一種能量，作物就比較容易變成那一種'))] : []), button(L('回到成就'), back, { className: 'wide owned' })); backTo = back;
 }
 function openMap() {
   if (!st$('map')) { bump('map'); save(); }
@@ -3043,7 +3042,7 @@ const HELP = [ // 玩法：[分類, [[小標題, 說明], …]]。只寫怎麼�
     [L('每天的任務'), L('村民頭上有放大鏡，就是今天的任務還沒完成。每個人一天一個。')],
     [L('第三部故事'), L('第二部說完、天亮以後，石爺爺會在金字塔旁邊開店。跟他學會合成古遺跡印記，就能走進金字塔。塔裡不用趕時間，也不會答錯。')],
     [L('光球'), L('走完金字塔，光球會變成一種顏色，跟著你走。顏色和你在塔裡怎麼做、怎麼回答有關，只是好玩，不是正式的心理測驗。每種顏色有自己的習慣和能力，點光球可以看，也可以摸摸牠、改名字。')],
-    [L('光球的能量'), L('點光球，畫面下面會出現三個圓瓶。點一個圓瓶，就能餵牠那一種突變作物，補充能量。你不在線上的時候，牠會用能量去工作，一次做一件，每小時換一種。在「狀態」裡可以更換能量。')],
+    [L('光球的能量'), L('點光球，畫面下面會出現三個圓瓶。點一個圓瓶，就能餵牠那一種突變作物，補充能量。你不在線上的時候，牠會用能量去工作，一次做一件，每小時換一種。牠正在用哪一種能量，作物就比較容易變成那一種。在「狀態」裡可以更換能量。')],
     [L('光球的表情'), L`光球不會說話，只會冒出圓圓的表情：${TOWER.MOODS.map(q => q[1]).join(L('、'))}。摸牠的時候也會有不同的表情。`],
     [L('第二部故事'), L('點亮燈塔後開始。每聽完一章，要等島上天亮，才會有新的故事。')],
     [L('任務清單'), L('點左邊的卷軸圖示，可以看現在要做什麼、要找誰，也能重看聽過的故事。')],
