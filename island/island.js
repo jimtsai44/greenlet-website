@@ -1,7 +1,7 @@
 (() => {
 'use strict';
 /* 剛更新的幾分鐘，瀏覽器可能拿到舊網頁配新程式，遊戲會停在一片藍色。版本不一樣就重新拿一次最新的。每次更新要和 index.html 的 ?v= 一起改 */
-const BUILD = '110';
+const BUILD = '111';
 if ((/[?&]v=(\d+)/.exec((document.currentScript || {}).src || '') || [])[1] !== BUILD || typeof L === 'undefined' || typeof ROOM === 'undefined') {
   let again = false; try { again = sessionStorage.getItem('island-fresh') !== BUILD; sessionStorage.setItem('island-fresh', BUILD); } catch (e) { again = false; }
   if (again) { location.replace(`${location.pathname}?fresh=${Date.now()}`); return; }
@@ -1097,7 +1097,7 @@ async function takeLost(own, q) { // own 是主人的帳號，自己的東西就
   if (taking) return; if (USER && (NET.state !== 'on' || !shop)) return toast(L('連線中，等一下再試。')); const d = GOODS[q.k], name = thingName(q);
   if (q.m && S.special.length >= MAX_SPECIAL) return toast(L`特殊作物最多放 ${MAX_SPECIAL} 個，先拿去研究所賣吧。`);
   if (own && d.max && owns(q.k) >= d.max) return toast(L`${name}每人最多 ${d.max} 個，你已經有了。`);
-  if (USER) { taking = true; let ok; try { ok = await NET.grab(lostKey(own || NET.id, q), MUT.block(), S.name); } catch (e) { ok = null; } taking = false; if (!ok) { dropTaken(); return toast(ok === null ? L('沒有成功，等一下再試。') : L('慢了一步，已經被別人拿走了。')); } }
+  if (USER) { taking = true; let ok; try { ok = await NET.grab(lostKey(own || NET.id, q), MUT.tick(), S.name); } catch (e) { ok = null; } taking = false; if (!ok) { dropTaken(); return toast(ok === null ? L('沒有成功，等一下再試。') : L('慢了一步，已經被別人拿走了。')); } }
   if (!own) { const i = S.things.indexOf(q); if (i < 0) return; tickNature(); S.things.splice(i, 1); giveBack(q.on); }
   keepThing(own && q.m && !q.b ? { ...q, b: (friends.get(own) || {}).name } : q); refreshLots(); save(); if (USER) NET.flush(true).catch(() => {}); if (yard && !build) drawShelf(); SFX.play('pickup'); toast(L`拿到${name}了，放在背包裡。`);
 }
@@ -1833,13 +1833,22 @@ function plantTree(k, m) { if (S.trees.length >= MAX_TREES) return toast(L`最�
 const owned = () => Object.keys(ITEMS).filter(k => S.bag[k] > 0);
 
 /* ---------- 園藝店、食物店、材料店：都分成「買」和「賣」兩頁 ---------- */
-// 每 5 分鐘補貨一次；S.bought 記下這次補貨後買走的數量
+// 每 30 分鐘補貨一次；S.bought 記下這次補貨後買走的數量
 const bought = () => { const b = MUT.block(); if (S.bought.b !== b) S.bought = { b, n: {} }; return S.bought.n; };
 // 登入以後，存貨是全島共用的：shop 是資料庫裡大家買走的數量。null 是資料庫還沒有商店的規則，先各算各的
-let shop = {}, shopBusy = false; const shared = () => !!USER && !!shop, soldAll = key => { const q = shop[key]; return q && q.b === MUT.block() ? int(q.n, 0, 1e4, 0) : 0; };
+let shop = {}, shopBusy = false; const shared = () => !!USER && !!shop;
+// 資料庫的規則只認得 5 分鐘一段（MUT.tick），所以一次補貨分成 6 段記，再加起來
+const slotKey = (key, t) => `${key}_${t % MUT.SLOTS}`, soldIn = (key, t) => { const q = shop[slotKey(key, t)]; return q && q.b === t ? int(q.n, 0, 1e4, 0) : 0; }, soldAll = key => { let n = 0; for (let i = 0, t = MUT.block() * MUT.SLOTS; i < MUT.SLOTS; i++) n += soldIn(key, t + i); return n; };
+async function takeStock(key, n, cost) { // 從存貨拿走 n 個；沒拿到就說明原因，回傳 false
+  if (shopBusy) return false; if (MUT.block() !== storeBlock) { storeAgain(); toast(L('剛剛補貨了，再選一次吧。')); return false; }
+  if (!cost) return true; if (!shared()) { bought()[key] = (bought()[key] || 0) + n; return true; }
+  if (NET.state !== 'on') { toast(L('連線中，等一下再試。')); return false; } shopBusy = true; let ok = true; const t = MUT.tick();
+  try { await NET.buy(slotKey(key, t), t, soldIn(key, t), n); } catch (e) { ok = false; } shopBusy = false;
+  if (ok && S.coins >= cost) return true; if (sheet.open && $('restock')) storeAgain(); toast(L('沒有買到，剛好有人先買了。存貨更新了，再選一次。')); return false;
+}
 const stockOf = (key, r) => Math.max(0, MUT.stock(key, r) - (shared() ? soldAll(key) : bought()[key] || 0));
-let lostSeen = ''; setInterval(tickLost, 2000);
-function gotShop(all) { shop = all && typeof all === 'object' ? all : null; const seen2 = Object.keys(shop || {}).filter(k => k.startsWith('L_')).join(); if (seen2 !== lostSeen) { lostSeen = seen2; dropTaken(); refreshLots(); } if (sheet.open && $('restock') && storeAgain && !shopBusy) storeAgain(); } // 有人買了東西，正在看的貨架馬上更新
+let lostSeen = '', soldSeen = ''; setInterval(tickLost, 2000);
+function gotShop(all) { shop = all && typeof all === 'object' ? all : null; const seen2 = Object.keys(shop || {}).filter(k => k.startsWith('L_')).join(); if (seen2 !== lostSeen) { lostSeen = seen2; dropTaken(); refreshLots(); } const sold = Object.entries(shop || {}).filter(([k]) => !k.startsWith('L_')).map(([k, q]) => `${k}:${q.b}:${q.n}`).join(), same = sold === soldSeen; soldSeen = sold; if (!same && sheet.open && $('restock') && storeAgain && !shopBusy) storeAgain(); } // 有人買了東西，正在看的貨架馬上更新；數字沒變就不重畫
 const restockText = () => { const s = Math.ceil(((MUT.block() + 1) * MUT.RESTOCK - NET.serverNow()) / 1000); return L`下次補貨：${Math.floor(s / 60)} 分 ${String(s % 60).padStart(2, '0')} 秒`; };
 let storeAgain = null, storeBlock = 0;
 setInterval(() => { const p = $('restock'); if (!sheet.open || !p) return; if (MUT.block() !== storeBlock && storeAgain) { storeAgain(); toast(L('補貨了！')); } else p.textContent = restockText(); }, 1000);
@@ -1849,12 +1858,7 @@ function openStore(title, tab, words, again, buy, sell, sellAll) {
   const same = sheet.open && $('sheetTitle').textContent === title && sheet.dataset.tab === tab, top = same ? sheet.scrollTop : 0;
   const tabs = title === storeOf('snowlab') ? labTabs('snowlab', 'buy') : !words ? el('div', { className: 'tabs', hidden: true }) : !words.length ? el('div', { className: 'tabs' }, ...[[L('買入'), again], [L('燈塔'), openLight]].map(([t, act], i) => { const b = button(t, () => act()); b.setAttribute('aria-pressed', !i); return b; })) : el('div', { className: 'tabs' }, ...['buy', 'sell'].map((q, i) => { const b = button(words[i], () => again(q)); b.setAttribute('aria-pressed', q === tab); return b; }), chatTab(title));
   const spend = async (d, n) => {
-    if (shopBusy) return; if (MUT.block() !== storeBlock) { again('buy'); return toast(L('剛剛補貨了，再選一次吧。')); }
-    if (d.cost && shared()) {
-      if (NET.state !== 'on') return toast(L('連線中，等一下再試。')); shopBusy = true; let ok = true;
-      try { await NET.buy(d.key, storeBlock, soldAll(d.key), n); } catch (e) { ok = false; } shopBusy = false;
-      if (!ok || S.coins < d.cost * n) { if (sheet.open && $('restock')) storeAgain(); return toast(L('沒有買到，剛好有人先買了。存貨更新了，再選一次。')); }
-    } else if (d.cost) bought()[d.key] = (bought()[d.key] || 0) + n;
+    if (!await takeStock(d.key, n, d.cost * n)) return;
     setCoins(S.coins - d.cost * n); d.add(n); if (d.pic.startsWith('seed_')) bump('seed'); save(); if (sheet.open && $('restock')) storeAgain(); SFX.play('buy'); toast(L`買了 ${n} 個${d.name}。`);
   };
   const cash = list => { bump('sell', list.length); const got = list.reduce((a, [d, n]) => a + d.price * n, 0); list.forEach(([d, n]) => d.take(n)); setCoins(S.coins + got); save(); again('sell'); SFX.play('coin'); toast(L`賣出，得到 ${got}$。`); };
@@ -2208,14 +2212,16 @@ function smelterRow() { // 肥料熔煉爐：要交材料和島幣，不限存�
   }, { disabled: full }); if (!full) tone(b, enough(d.cost, d.shop) && !matchOdd(d.odd, true).includes(-1)); b.setAttribute('aria-label', full ? L('買滿了') : L`買${d.name}，${d.shop} 島幣`);
   const r = row('smelter', d.name, d.note + (full ? '' : L`。需要${[needText(d.cost), ...oddLack(d.odd).map(q => `${q[1]} ${q[2]}`)].join(L('、'))}` + (oddUse(d.odd) ? L('。') + oddUse(d.odd) : '')), b); return full ? r : lockNote(r, d.cost, d.odd);
 }
-const GEM = 24000; // 燈塔的藍寶石一顆賣多少，不限存貨
+const GEM = 24000, GEMS = { odds: 1, lo: 15, hi: 15, exact: true }, gemLeft = () => stockOf('l_sapphire', GEMS); // 燈塔的藍寶石一顆賣多少，每次進貨幾顆
 function gemRow() { // 買了只改數字，不重畫整頁，畫面才不會跳
-  const name = nameOf('sapphire'), r = row('sapphire', name, '', el('div', { className: 'pair' }, ...[1, 5].map(n => {
-    const b = button(L`買 ${n} 個 ${GEM * n}$`, () => { if (lacking(L`買${name}`, {}, GEM * n)) return; setCoins(S.coins - GEM * n); S.mats.sapphire = stock('sapphire') + n; save(); SFX.play('buy'); towerPaid(); toast(L`買了 ${n} 個${name}。`); });
-    b.price = GEM * n; b.setAttribute('aria-label', L`買 ${n} 個${name}，${GEM * n} 島幣`); return b;
-  }))); r.id = 'gemrow'; return r;
+  const name = nameOf('sapphire'), r = row('sapphire', name, '', el('div', { className: 'pair' }, ...[1, 5].map(() => {
+    const b = button('', async () => { const n = b.n; if (lacking(L`買${name}`, {}, GEM * n) || !await takeStock('l_sapphire', n, GEM * n)) return; setCoins(S.coins - GEM * n); S.mats.sapphire = stock('sapphire') + n; save(); SFX.play('buy'); if (sheet.open && $('gemrow')) towerPaid(); toast(L`買了 ${n} 個${name}。`); }); return b;
+  }))); r.id = 'gemrow'; r.querySelector('small').className = 'stock'; return r;
 }
-function paintGem() { const r = $('gemrow'), n = stock('sapphire'); r.querySelector('small').textContent = n ? L`有 ${n} 個` : ''; r.querySelectorAll('button').forEach(b => tone(b, S.coins >= b.price)); }
+function paintGem() { // 剩不到 5 個的時候，第二個按鈕就是剩下的全部
+  const r = $('gemrow'), left = gemLeft(), own = stock('sapphire'), name = nameOf('sapphire'); r.classList.toggle('sold', !left); r.querySelector('small').textContent = (left ? L`存貨 ${left} 個` : L('目前沒有貨')) + (own ? L`，你有 ${own} 個` : '');
+  r.querySelectorAll('button').forEach((b, i) => { const n = b.n = i ? Math.min(5, left) : 1; b.hidden = i > 0 && left < 2; b.disabled = !left; b.textContent = left ? L`買 ${n} 個 ${GEM * n}$` : L('等補貨'); b.setAttribute('aria-label', left ? L`買 ${n} 個${name}，${GEM * n} 島幣` : L`${name}，等補貨`); tone(b, !left || S.coins >= GEM * n); });
+}
 function toolRow(k, again) { // 店裡賣的工具：交材料、突變作物和島幣，一種一把
   const d = GOODS[k], own = !!S.tools[k], b = button(own ? L('已經有了') : L`買 ${d.shop}$`, () => {
     if (S.tools[k]) return; useAll(L`買${d.name}`, d.cost, d.shop, d.odd, () => { pay(d.cost); setCoins(S.coins - d.shop); S.tools[k] = 1; save(); SFX.play('buy'); again(); toast(L`買了${d.name}！`); });
@@ -2290,7 +2296,7 @@ function openAlloy() { // 石爺爺賣的合金工具
   const top = sheet.open && $('sheetTitle').textContent === L('合金工具') ? sheet.scrollTop : 0;
   open(L('合金工具'), ...toolsAt('stone').map(k => toolRow(k, openAlloy)), button(L`回到${STONE.name}`, () => openStone(), { className: 'wide owned' })); showStock(); sheet.scrollTop = top;
 }
-function openDreams() { // 夢幻果實的種子，每 5 分鐘補貨，全島共用存貨
+function openDreams() { // 夢幻果實的種子，全島共用存貨
   openStore(L('夢幻果實種子'), 'buy', null, openDreams, Object.entries(ITEMS).filter(([, d]) => d.rare === 8).sort((a, b) => a[1].cost - b[1].cost).map(([k, d]) => seedLot(k, d, false, 'z_' + k)), [], false);
   $('restock').after(el('p', { textContent: L('這五種果實，別的店沒有賣。要種三天以上才會熟。') })); body.append(button(L`回到${STONE.name}`, () => openStone(), { className: 'wide owned' }));
 }
@@ -2896,7 +2902,7 @@ const HELP = [ // 玩法：[分類, [[小標題, 說明], …]]。只寫怎麼�
   ]],
   [L('商店和賺錢'), [
     [L('賺島幣'), L('賣掉收成、魚、雞蛋和牛奶，或完成村民每天的任務，都能賺島幣。')],
-    [L('園藝店'), L('賣普通到傳說的種子和樹苗，也收購一般作物。每 5 分鐘補貨，存貨是全家共用的。')],
+    [L('園藝店'), L('賣普通到傳說的種子和樹苗，也收購一般作物。每 30 分鐘補貨，存貨是全家共用的。')],
     [L('食物店和材料店'), L('食物店賣吃了有幫助的食物，也收購雞蛋、牛奶和魚。材料店可以買賣木頭、羊毛等材料。')],
     [L('擺攤'), L('在「建造」做一個攤位擺在島上，最多放 20 份東西，自己訂價錢。你不在線上，家人也能買。')],
     [L('旅行商人'), L('沙沙白天會來島上賣突變種子，也會跟你買，天黑就離開。打開地圖就能找到。')],

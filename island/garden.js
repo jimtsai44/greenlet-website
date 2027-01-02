@@ -15,7 +15,7 @@ const RARITY = [
   { name: L('超凡'), col: '#23233f', odds: .007, lo: 1, hi: 1 },
   { name: L('夢幻'), col: '#0f6a78', odds: .5, lo: 1, hi: 1 }, // 只有獅身人面像小店賣
 ];
-const RESTOCK = 5 * MIN; // 多久補貨一次
+const RESTOCK = 30 * MIN, MORE = 3, TICK = 5 * MIN; // 多久補貨一次；每次進貨是下面寫的幾倍。TICK 是資料庫安全規則認得的時間，跟 database.rules.json 一樣，不能自己改
 
 /* ---------- 作物：rare 稀有度, cost 種子價, grow 成長時間（土是濕的時候）, again 有寫的收成後會繼續結果, n 每次數量, times 最多可以採收幾次, price 單顆賣價, base 調整前的賣價（成就獎金照這個算）, was 改成單次採收前的價值（旅行商人的種子照這個算） ---------- */
 const CROPS = {
@@ -65,8 +65,10 @@ const TREES = {
 };
 const ALL = { ...CROPS, ...TREES };
 const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
-const block = () => Math.floor((typeof NET === 'undefined' ? Date.now() : NET.serverNow()) / RESTOCK); // 用伺服器的時間，手機時間不準也會一起補貨
-function stock(k, { odds, lo, hi }) { // 用時間算出來的，所以家人同一時間看到的進貨一樣
+const tick = () => Math.floor((typeof NET === 'undefined' ? Date.now() : NET.serverNow()) / TICK), SLOTS = RESTOCK / TICK, block = () => Math.floor(tick() / SLOTS); // 用伺服器的時間，手機時間不準也會一起補貨
+function stock(k, { odds, lo, hi, exact }) { // exact：就是這個數量，不用再乘
+  if (!exact) { lo *= MORE; hi *= MORE; }
+  // 用時間算出來的，所以家人同一時間看到的進貨一樣
   let s = 0; for (const ch of k) s = (s * 31 + ch.charCodeAt(0)) | 0;
   const b = block(); return ART.hash(b, s, 501) < odds ? lo + Math.floor(ART.hash(b, s, 502) * (hi - lo + 1)) : 0;
 }
@@ -346,5 +348,5 @@ const pic = id => keep('p' + id, () => { const { k, s, c, f, m, g } = parse(id);
 const icon = id => keep('i' + id, () => { const { k, c, f, m, g } = parse(id); return crown(magic(tint(shaped(k, f), c, m), g), id).toDataURL(); });
 const plant = (id, stage) => keep('c' + id + stage, () => { const { k, s, c, m, g } = parse(id); return magic(zoom(tint(ART.crop(k, Math.min(3, stage)), c, m), stage < 2 ? 1 : s === 'mini' ? .75 : s ? 1.25 : 1), stage < 4 ? g : []); });
 const fruit = id => keep('f' + id, () => { const im = pic(id), { s } = parse(id); return zoom(im, Math.min(1, ({ mini: 10, giant: 21, titan: 25 }[s] || 16) / Math.max(im.width, im.height))); }); // 掛在樹上或植株上的突變果實
-return { STD, fruit, LONG, extra, FEW, CROSS, COMMON, HIVE, TWIN, mix, COMBOS, combo, comboOf, sample, RARITY, RESTOCK, CROPS, TREES, block, stock, DROP, INHERIT, FACTORS, RATE, TONIC, ELDER, LUCKY, FAST, SWIFT, NEAR, SIZE, COLOR, SHAPE, METAL, MAGIC, TRAITS, TYPES, LIST, has, parse, fix, traits, types, typeOf, only, add, nature, roll, weigh, name, value, times, kilos, pic, icon, plant, PAL };
+return { STD, fruit, LONG, extra, FEW, CROSS, COMMON, HIVE, TWIN, mix, COMBOS, combo, comboOf, sample, RARITY, RESTOCK, CROPS, TREES, block, tick, SLOTS, stock, DROP, INHERIT, FACTORS, RATE, TONIC, ELDER, LUCKY, FAST, SWIFT, NEAR, SIZE, COLOR, SHAPE, METAL, MAGIC, TRAITS, TYPES, LIST, has, parse, fix, traits, types, typeOf, only, add, nature, roll, weigh, name, value, times, kilos, pic, icon, plant, PAL };
 })();
