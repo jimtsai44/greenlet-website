@@ -3,7 +3,7 @@ const SFX = (() => {
 'use strict';
 const VOLUME = .5, KEY = 'family-island-sound';
 const NAMES = { sfx: L('動作音效'), nature: L('動物和大自然'), music: L('背景音樂') }; // 音量 0–100，50 是預設
-let ctx = null, noiseBuf = null, bus = null, level = 1, last = {}, sea = null, rain = null, fire = null, ember = 0, nextBar = 0, bar = 0;
+let ctx = null, noiseBuf = null, bus = null, level = 1, last = {}, sea = null, rain = null, fires = {}, ember = {};
 const vol = { sfx: 50, nature: 50, music: 50 }, buses = {};
 try {
   const raw = localStorage.getItem(KEY);
@@ -62,46 +62,80 @@ function startRain() { // 雨聲：細的是小雨，加上低沉的是大雨
 }
 function setRain(light, heavy) { if (rain) [light * .035 + heavy * .075, heavy * .11].forEach((v, i) => rain[i].setTargetAtTime(v, ctx.currentTime, 1.5)); }
 
-// 營火：低低的燃燒聲，加上木頭偶爾爆開的劈啪聲。v 是 0–1，離營火越近越大
+// 火：一直有的燃燒聲，加上木頭偶爾爆開的聲音。音量是 0–1，離火越近越大
+// camp 營火：明亮、劈啪多。hearth 壁爐：悶一點、慢一點。forge 熔煉爐：呼、呼地送風，鍋子咕嚕咕嚕
+const FIRES = { camp: { freq: 320, q: .5, sway: 2.3, deep: .25, loud: .16, pops: .42 }, hearth: { freq: 230, q: .7, sway: .8, deep: .3, loud: .2, pops: .2 }, forge: { freq: 420, q: .9, sway: .3, deep: .55, loud: .15, pops: .3 } };
 function startFire() {
-  const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), sway = ctx.createGain(), lfo = ctx.createOscillator(), deep = ctx.createGain(); fire = ctx.createGain(); fire.gain.value = 0;
-  s.buffer = noiseBuf; s.loop = true; f.type = 'bandpass'; f.frequency.value = 320; f.Q.value = .5; sway.gain.value = .7; lfo.frequency.value = 2.3; deep.gain.value = .25;
-  lfo.connect(deep); deep.connect(sway.gain); s.connect(f); f.connect(sway); sway.connect(fire); fire.connect(buses.nature); s.start(); lfo.start(); setInterval(pop, 130);
+  for (const k in FIRES) {
+    const d = FIRES[k], s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), sway = ctx.createGain(), lfo = ctx.createOscillator(), deep = ctx.createGain(), v = fires[k] = ctx.createGain(); v.gain.value = 0;
+    s.buffer = noiseBuf; s.loop = true; f.type = 'bandpass'; f.frequency.value = d.freq; f.Q.value = d.q; sway.gain.value = .7; lfo.frequency.value = d.sway; deep.gain.value = d.deep;
+    lfo.connect(deep); deep.connect(sway.gain); s.connect(f); f.connect(sway); sway.connect(v); v.connect(buses.nature); s.start(0, Math.random() * 4); lfo.start();
+  }
+  setInterval(() => { for (const k in FIRES) pop(k); }, 130);
 }
-function setFire(v) { ember = v; if (fire) fire.gain.setTargetAtTime(v * .16, ctx.currentTime, .4); }
-function pop() { // 一下一下的劈啪，間隔不固定才像真的
-  if (ember < .03 || !ready('nature') || Math.random() > .42) return;
-  bus = buses.nature; level = ember; const big = Math.random() < .15, n = big ? 3 : 1 + Math.floor(Math.random() * 2);
-  for (let i = 0; i < n; i++) hiss(big ? .05 : .018, { freq: 1400 + Math.random() * 3600, q: 1.6, vol: big ? .5 : .28 + Math.random() * .2, at: i * (.02 + Math.random() * .05) });
-  if (big) tone(190, .07, { to: 80, vol: .16 }); bus = buses.sfx; level = 1;
+function setFire(v) { ember = v; for (const k in fires) fires[k].gain.setTargetAtTime((v[k] || 0) * FIRES[k].loud, ctx.currentTime, .4); }
+function pop(k) { // 一下一下的聲音，間隔不固定才像真的
+  const v = ember[k] || 0; if (v < .03 || !ready('nature') || Math.random() > FIRES[k].pops) return;
+  bus = buses.nature; level = v; const big = Math.random() < .15, n = big ? 3 : 1 + Math.floor(Math.random() * 2);
+  if (k === 'camp') { for (let i = 0; i < n; i++) hiss(big ? .05 : .018, { freq: 1400 + Math.random() * 3600, q: 1.6, vol: big ? .5 : .28 + Math.random() * .2, at: i * (.02 + Math.random() * .05) }); if (big) tone(190, .07, { to: 80, vol: .16 }); }
+  else if (k === 'hearth') { for (let i = 0; i < n; i++) hiss(big ? .07 : .03, { freq: 700 + Math.random() * 1100, q: 1.3, vol: big ? .42 : .22 + Math.random() * .14, at: i * (.04 + Math.random() * .08) }); if (big) { tone(150, .12, { to: 85, vol: .18 }); hiss(.5, { freq: 900, to: 400, q: .6, vol: .07, at: .1 }); } }
+  else { const f = 240 + Math.random() * 200; tone(f, .07, { to: f * 1.7, type: 'sine', vol: .07 + Math.random() * .05 }); if (big) hiss(.03, { freq: 2600, q: 2, vol: .16, at: .06 }); }
+  bus = buses.sfx; level = 1;
 }
 
-/* ---------- 背景音樂：慢慢的搖籃曲，白天和晚上不一樣 ---------- */
+/* ---------- 背景音樂：島上是慢慢的搖籃曲，白天和晚上不一樣；金字塔裡是另一首 ---------- */
 // 一段八小節。chords 是和弦，tune 是每小節的旋律 [第幾拍, 音高]，60 是中央 C
 const CHORDS = { C: [48, 55, 64, 67], Am: [45, 52, 60, 67], F: [41, 53, 60, 64], G: [43, 55, 59, 62], Em: [40, 52, 59, 67] };
 const PART_A = { chords: ['C', 'Am', 'F', 'G', 'C', 'Am', 'F', 'C'], tune: [[[0, 76], [2, 79]], [[0, 76], [1.5, 74], [2, 72]], [[0, 69], [2, 72]], [[0, 74]], [[0, 76], [2, 79]], [[0, 81], [2, 79]], [[0, 76], [1.5, 74], [2, 69]], [[0, 72]]] };
 const PART_B = { chords: ['F', 'G', 'Em', 'Am', 'F', 'G', 'C', 'C'], tune: [[[0, 81], [2, 79]], [[0, 74], [2, 79]], [[0, 76], [2, 71]], [[0, 72], [2, 76]], [[0, 69], [1, 72], [2, 76]], [[0, 74], [2, 71]], [[0, 72]], []] };
 const REST = { chords: ['C', 'Am', 'F', 'G', 'C', 'Am', 'F', 'C'], tune: [[], [], [], [], [], [], [], []] };
 const SONG = [PART_A, PART_A, PART_B, PART_A, REST], hz = n => 440 * 2 ** ((n - 69) / 12);
-let room = null, warm = null;
+// 金字塔：同一個低音一直鋪著，笛子慢慢吹，豎琴一顆一顆撥。pad 是鋪底的音，harp 是撥的音
+const SAND = { D: { pad: [50, 57, 62], harp: [62, 69, 74, 78] }, G: { pad: [50, 55, 62], harp: [62, 67, 74, 79] }, E: { pad: [51, 58, 63], harp: [63, 67, 70, 75] }, C: { pad: [48, 55, 63], harp: [60, 67, 72, 75] } };
+const TOMB = [
+  { chords: 'DDEDGCED', tune: [[[0, 74], [3, 75]], [[0, 78], [2, 75], [3, 74]], [[0, 75], [2, 72]], [[0, 74]], [[0, 79], [2.5, 78]], [[0, 75], [2, 72]], [[0, 70], [1.5, 72], [3, 75]], [[0, 74]]] },
+  { chords: 'DDGDDDED', tune: [[], [], [], [], [], [], [], []] },
+  { chords: 'GDCDGDED', tune: [[[0, 79], [2, 82]], [[0, 81], [1.5, 79], [2.5, 78]], [[0, 79], [2, 75]], [[0, 74]], [[0, 79], [3, 78]], [[0, 81], [2, 78]], [[0, 75], [1, 79], [2.5, 75]], [[0, 74]]] },
+  { chords: 'DDDEDDDD', tune: [[], [], [[2, 69]], [[0, 70], [2, 67]], [[0, 69]], [], [], []] },
+];
+// 兩首各有自己的音量，換的時候一首慢慢淡出、另一首慢慢淡入
+let song = 'isle'; const songs = {};
 function startMusic() {
-  room = ctx.createGain(); warm = ctx.createBiquadFilter(); warm.type = 'lowpass'; warm.frequency.value = 900; warm.connect(room); room.connect(buses.music);
   const echo = ctx.createConvolver(), wet = ctx.createGain(), n = Math.floor(ctx.sampleRate * 2.6), b = ctx.createBuffer(2, n, ctx.sampleRate); // 房間的迴音，聽起來比較柔和
   for (let ch = 0; ch < 2; ch++) { const d = b.getChannelData(ch); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 3; }
-  echo.buffer = b; wet.gain.value = .5; room.connect(echo); echo.connect(wet); wet.connect(buses.music);
+  echo.buffer = b; wet.gain.value = .5; echo.connect(wet); wet.connect(buses.music);
+  for (const k of ['isle', 'tower']) { const room = ctx.createGain(), warm = ctx.createBiquadFilter(); room.gain.value = k === song ? 1 : 0; warm.type = 'lowpass'; warm.frequency.value = 900; warm.connect(room); room.connect(buses.music); room.connect(echo); songs[k] = { room, warm, next: 0, bar: 0, quiet: 0 }; }
   setInterval(playMusic, 400);
 }
-function note(n, t, dur, v, attack, to) { const g = ctx.createGain(), o = ctx.createOscillator(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + attack); g.gain.setTargetAtTime(0, t + attack, (dur - attack) / 4); o.type = to === warm ? 'triangle' : 'sine'; o.frequency.value = hz(n); o.connect(g); g.connect(to); o.start(t); o.stop(t + dur + .3); }
-function playMusic() { // 提早一點排好下一小節，才不會斷掉
-  if (!vol.music || ctx.state !== 'running') return;
-  if (nextBar < ctx.currentTime) nextBar = ctx.currentTime + .3;
-  while (nextBar < ctx.currentTime + 1.5) {
+function setSong(k) {
+  if (k === song) return; const old = songs[song], now = songs[k]; song = k; if (!now) return; const t = ctx.currentTime;
+  old.room.gain.cancelScheduledValues(t); old.room.gain.setTargetAtTime(0, t, 1.3); old.quiet = t + 6; // 舊的還會再彈一下，等聽不到了才停
+  now.room.gain.cancelScheduledValues(t); now.room.gain.setTargetAtTime(1, t + 1.5, 1.6); if (now.next < t) { now.bar = 0; now.next = t + 1.5; }
+}
+function note(n, t, dur, v, attack, to, type = 'sine') { const g = ctx.createGain(), o = ctx.createOscillator(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + attack); g.gain.setTargetAtTime(0, t + attack, (dur - attack) / 4); o.type = type; o.frequency.value = hz(n); o.connect(g); g.connect(to); o.start(t); o.stop(t + dur + .3); return o; }
+function flute(n, t, dur, to) { // 笛子：慢慢吹響，後面帶一點抖音和氣音
+  const o = note(n, t, dur, .05, .35, to, 'triangle'), l = ctx.createOscillator(), d = ctx.createGain(), s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); l.frequency.value = 4.6; d.gain.setValueAtTime(0, t); d.gain.linearRampToValueAtTime(hz(n) * .006, t + 1.2); l.connect(d); d.connect(o.frequency); l.start(t); l.stop(t + dur + .3);
+  s.buffer = noiseBuf; f.type = 'bandpass'; f.frequency.value = hz(n) * 2; f.Q.value = 3; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.011, t + .25); g.gain.setTargetAtTime(0, t + .3, dur / 5); s.connect(f); f.connect(g); g.connect(to); s.start(t, Math.random()); s.stop(t + Math.min(dur, 3.5));
+}
+const BARS = {
+  isle({ room, warm }, at, bar) {
     const night = CLOCK.night(), beat = night ? 1.3 : 1.05, key = night ? -5 : 0, part = SONG[Math.floor(bar / 8) % SONG.length], i = bar % 8, chord = CHORDS[part.chords[i]];
-    chord.forEach(n => note(n + key, nextBar, beat * 5.2, .045, beat * 1.3, warm));
-    if (!night) [1, 2, 3].forEach(b => note(chord[b] + 12, nextBar + (b + .5) * beat, 1.8, .014, .02, room));
-    if (!(night && i % 2 && Math.random() < .5)) part.tune[i].forEach(([b, n]) => { const t = nextBar + b * beat; note(n + key, t, 3.2, .07, .03, room); note(n + key + 12, t, 1.4, .012, .02, room); });
-    nextBar += beat * 4; bar++;
-  }
+    chord.forEach(n => note(n + key, at, beat * 5.2, .045, beat * 1.3, warm, 'triangle'));
+    if (!night) [1, 2, 3].forEach(b => note(chord[b] + 12, at + (b + .5) * beat, 1.8, .014, .02, room));
+    if (!(night && i % 2 && Math.random() < .5)) part.tune[i].forEach(([b, n]) => { const t = at + b * beat; note(n + key, t, 3.2, .07, .03, room); note(n + key + 12, t, 1.4, .012, .02, room); });
+    return beat * 4;
+  },
+  tower({ room, warm }, at, bar) {
+    const beat = 1.35, part = TOMB[Math.floor(bar / 8) % TOMB.length], i = bar % 8, { pad, harp } = SAND[part.chords[i]];
+    pad.forEach(n => note(n, at, beat * 5.4, .055, beat * 1.5, warm, 'triangle'));
+    [[.5, 0], [1, 1], [1.5, 2], [2.5, 3], [3, 2]].forEach(([b, j]) => { if (Math.random() < .2) return; const t = at + b * beat + Math.random() * .03; note(harp[j], t, 2.6, .026, .012, room); note(harp[j] + 12, t, .9, .006, .008, room); });
+    part.tune[i].forEach(([b, n], j, all) => flute(n, at + b * beat, ((j + 1 < all.length ? all[j + 1][0] : 4) - b) * beat + 1.2, room));
+    return beat * 4;
+  },
+};
+function playMusic() { // 提早一點排好下一小節，才不會斷掉
+  if (!vol.music || ctx.state !== 'running') return; const now = ctx.currentTime;
+  for (const k in songs) { const q = songs[k]; if (k !== song && now > q.quiet) continue; if (q.next < now) q.next = now + .3; while (q.next < now + 1.5) q.next += BARS[k](q, q.next, q.bar++); }
 }
 function env(loud, at, dur) { const v = ctx.createGain(), t = ctx.currentTime + at; v.gain.setValueAtTime(.0001, t); v.gain.linearRampToValueAtTime(Math.max(.0002, loud * level), t + Math.min(.012, dur / 4)); v.gain.exponentialRampToValueAtTime(.0001, t + dur); v.connect(bus); return [v, t]; }
 function tone(freq, dur, { to = freq, type = 'triangle', vol = .3, at = 0 } = {}) { const [v, t] = env(vol, at, dur), o = ctx.createOscillator(); o.type = type; o.frequency.setValueAtTime(freq, t); o.frequency.exponentialRampToValueAtTime(to, t + dur); o.connect(v); o.start(t); o.stop(t + dur + .02); }
@@ -178,5 +212,5 @@ function setVolume(k, v) {
   vol[k] = v; try { localStorage.setItem(KEY, JSON.stringify(vol)); } catch (e) { /* 這次有效，下次再設定 */ }
   wake(); if (ctx) buses[k].gain.setTargetAtTime(v / 50, ctx.currentTime, .05);
 }
-return { play, voice, setFire, setSea, setRain, setVolume, volume: k => vol[k], silent, NAMES, LIST, state: () => ctx ? ctx.state : 'none' };
+return { play, voice, setFire, setSong, setSea, setRain, setVolume, volume: k => vol[k], silent, NAMES, LIST, state: () => ctx ? ctx.state : 'none' };
 })();

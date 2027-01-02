@@ -1,7 +1,7 @@
 (() => {
 'use strict';
 /* 剛更新的幾分鐘，瀏覽器可能拿到舊網頁配新程式，遊戲會停在一片藍色。版本不一樣就重新拿一次最新的。每次更新要和 index.html 的 ?v= 一起改 */
-const BUILD = '107';
+const BUILD = '108';
 if ((/[?&]v=(\d+)/.exec((document.currentScript || {}).src || '') || [])[1] !== BUILD || typeof L === 'undefined' || typeof ROOM === 'undefined') {
   let again = false; try { again = sessionStorage.getItem('island-fresh') !== BUILD; sessionStorage.setItem('island-fresh', BUILD); } catch (e) { again = false; }
   if (again) { location.replace(`${location.pathname}?fresh=${Date.now()}`); return; }
@@ -263,6 +263,13 @@ function blaze(x, y, t, s) { // 塔裡的火把和火台，s 是大小。每一�
   const cx = Math.round(x * 16) - ox, by = Math.round(y * 16) - oy, seed = Math.round(x * 7), f = calm ? 0 : Math.floor(t / 90) + seed * 3, n = Math.round(4 * s), u = calm ? 0 : t;
   for (let i = -n; i <= n; i++) { const k = 1 - Math.abs(i) / (n + 1), h = Math.round((3 + 11 * k) * s * (.65 + ART.hash(f >> (i & 1), i + 9, 96) * .6)), lean = Math.sin(u / 300 + seed) * s; ['#e8602c', '#ffa83a', '#fff0a0'].forEach((col, j) => { const g = Math.round(h * [1, .68, .36][j]); if (g < 1 || j && Math.abs(i) > n - j) return; c.fillStyle = col; const top = Math.ceil(g / 2); c.fillRect(cx + i, by - g + top, 1, g - top); c.fillRect(cx + i + Math.round(lean), by - g, 1, top); }); }
   if (!calm) for (let i = 0; i < 3; i++) { const a = (t / 1500 + i / 3 + seed * .13) % 1, m = Math.floor(t / 1500 + i / 3 + seed * .13); c.fillStyle = a < .5 ? '#ffd86a' : '#e8602c'; c.fillRect(cx + Math.round(((ART.hash(m, i, 97) - .5) * 10 + Math.sin(a * 6 + i) * 2) * s), by - Math.round((8 + a * 18) * s), 1, 1); } // 往上飄的火星
+}
+const FORGE = [5, 4, 10, '#3a1c1a']; // 熔煉爐的爐口
+function hearth(x, y, t, [half, up, high, back, bar]) { // 壁爐和爐子裡的火：底部離 y 幾點、火有多寬多高。圖上本來就有火的，先用 back 蓋掉；bar 是爐門的直條在哪裡
+  const cx = Math.round(x * 16) - ox, by = Math.round(y * 16) - oy - up, seed = Math.round(x * 7), u = calm ? 0 : t, f = Math.floor(u / 120) + seed * 3; if (back) { c.fillStyle = back; c.fillRect(cx - half, by - high, half * 2 + 1, high); }
+  for (let i = -half; i <= half; i++) { const k = 1 - (i / (half + 1)) ** 2, h = Math.min(high, Math.round(high * k * (.5 + ART.hash((f + i * 5) >> 1, i + 9, 96) * .38 + Math.sin(u / 210 + i * 1.3 + seed) * .16))); ['#e8602c', '#ffa83a', '#fff0a0'].forEach((col, j) => { const g = Math.round(h * [1, .66, .32][j]); if (g < 1 || j && Math.abs(i) > half - j) return; c.fillStyle = col; c.fillRect(cx + i, by - g, 1, g); }); }
+  if (!calm) for (let i = 0; i < 2; i++) { const a = (t / 1700 + i / 2 + seed * .13) % 1, m = Math.floor(t / 1700 + i / 2 + seed * .13); c.fillStyle = a < .5 ? '#ffd86a' : '#e8602c'; c.fillRect(cx + Math.round((ART.hash(m, i, 97) - .5) * half * 1.4), by - Math.round(high * (.35 + a * .65)), 1, 1); } // 爐子裡的火星
+  if (bar !== undefined) { c.fillStyle = back; c.fillRect(cx + bar, by - high, 1, high); }
 }
 function flames(x, y, t) { // 營火的火焰，底部在 y
   if (calm) return; const f = Math.floor(t / 90), cx = Math.round(x * 16) - ox, by = Math.round(y * 16) - oy - 6;
@@ -3089,8 +3096,11 @@ function listen() {
   }
 }
 setInterval(listen, 1000);
-setInterval(() => { // 營火的聲音，走近才聽得到
-  const all = [...fires(), ...[...friends.values()].flatMap(f => f.things.filter(q => q.item === 'campfire' && !q.hidden).map(q => [q.x + .5, q.y + .5]))], d = Math.min(...(inside ? inner().items.filter(q => ROOM.def(q).fire || ROOM.def(q).blaze).map(q => Math.hypot(q.x + ROOM.def(q).w / 2 - ro.x, Math.max(0, q.y) + .5 - ro.y) * (inside.tower ? .75 : 1)) : all.map(q => Math.hypot(q[0] - me.x, q[1] - me.y)))); SFX.setFire(Math.max(0, 1 - d / 7) ** 1.4);
+setInterval(() => { // 火的聲音，走近才聽得到：營火和火把、壁爐、熔煉爐各有一種。進金字塔換一首音樂
+  const loud = list => Math.max(0, 1 - Math.min(...list) / 7) ** 1.4, v = { camp: 0, hearth: 0, forge: 0 }, tower = !!inside && !!inside.tower;
+  if (inside) { const far = k => inner().items.filter(q => ROOM.def(q)[k]).map(q => Math.hypot(q.x + ROOM.def(q).w / 2 - ro.x, Math.max(0, q.y) + .5 - ro.y) * (tower ? .75 : 1)); v.camp = loud(far('blaze')); v.hearth = loud(far('fire')); }
+  else { const far = (x, y) => Math.hypot(x - me.x, y - me.y), all = k => [...S.things.filter(q => q.k === k && !isLost(q)), ...[...friends.values()].flatMap(f => f.things.filter(q => q.item === k && !q.hidden))]; v.camp = loud([far(...CAMPFIRE), ...all('campfire').map(q => far(q.x + .5, q.y + .5))]); v.forge = loud(all('smelter').map(q => far(q.x + 1, q.y + .5) * 1.3)); }
+  SFX.setFire(v); SFX.setSong(tower ? 'tower' : 'isle');
 }, 400);
 document.addEventListener('click', e => { if (e.target.closest('button')) SFX.play('click'); }, true);
 $('btnBag').onclick = openBag;
@@ -3309,7 +3319,7 @@ function drawItem(q, list, t) {
   if (q.k === 'ocean') { PORT.tank(c, q.x * 16 - ox, q.y * 16 - oy + 1, t, calm, prizes().map(({ k }) => ({ im: LIFE.mini(k), flip: k.startsWith('seahorse') }))); return; }
   if (q.s) { drawAqua(q, list, t); return; }
   const b = drawBox(q, list), im = ROOM.pic(q, isNight()), x = (b[0] + b[2]) / 2, y = b[3], d = ROOM.def(q), layer = ROOM.layer(q); if (layer === 'solid') shadow(x, y - .12, Math.max(4, im.width / 2 - 1), 2); stamp(im, x, y);
-  if (q.m) aura(q.m, x, y - .4, 1); if (d.fire) flames(x, y - .02, t); if (d.blaze) blaze(x, y - d.blaze[0] / 16, t, d.blaze[1]);
+  if (q.m) aura(q.m, x, y - .4, 1); if (d.fire) hearth(x, y, t, d.fire); if (d.blaze) blaze(x, y - d.blaze[0] / 16, t, d.blaze[1]);
   if (d.candle && !calm) { c.fillStyle = '#ffd86a'; for (const i of [-6, 0, 6]) c.fillRect(Math.round(x * 16) - ox + i, Math.round((y - 2) * 16) - oy - 1 - Math.floor(t / 160 + i) % 2, 1, 3); }
   if (d.clock) { const h = CLOCK.hour(), cx = Math.round(x * 16) - ox - 1, cy = Math.round(y * 16) - oy - 9, hand = (a, len, col) => { c.fillStyle = col; for (let i = 0; i <= len; i++) c.fillRect(Math.round(cx + Math.sin(a) * i), Math.round(cy - Math.cos(a) * i), 1, 1); }; hand(h % 1 * Math.PI * 2, 4, '#2a1a1f'); hand(h / 6 * Math.PI, 3, '#c2483f'); }
   if (d.tank) drawSwim(q.k, q, x, y, t);
@@ -3861,7 +3871,7 @@ function draw(t) {
   const placed = (yard ? [] : S.things.map(thingLot)).concat(...[...friends.values()].map(f => f.things)).filter(near);
   const wallsOf = list => { const walls = new Map(); list.forEach(q => { if (MANOR.BLOCKS.has(q.item)) for (let i = 0; i < q.w; i++) walls.set(`${q.x + i},${q.y}`, q.item); }); return walls; }; // 建材要看旁邊接了什麼
   const flow = MANOR.FOUNT[calm ? 0 : Math.floor(t / 160) % 3], look = (q, walls) => q.item === 'fountain' ? flow : MANOR.BLOCKS.has(q.item) ? MANOR.joined(q.item, q.x, q.y, walls) : picOf(q.item, q.m);
-  const putThings = (list, things, walls = wallsOf(list)) => list.forEach(q => { const w = GOODS[q.item].w || 1; if (GOODS[q.item].flat) stamp(PICS[q.item], q.x + w / 2, q.y + 1); else things.push([q.y + .95, () => { if (q.m) shadow(q.x + .5, q.y + .85, Math.round(MUT.pic(q.m).width / 2.6), 2); stamp(look(q, walls), q.x + w / 2, q.y + 1); if (q.f) drawSwim(q.item, q, q.x + w / 2, q.y + 1, t); if (q.on) { const y = q.y + 1 - (ROOM.ITEMS[q.item].on + 2) / 16; stamp(cropPic(q.on), q.x + .5, y); if (q.on.t) drawSwim(q.on.t, q.on, q.x + .5, y, t); if (q.on.m) aura(q.on.m, q.x + .5, y - .4, 1); } if (q.pot) q.pot.plots.forEach((p, i) => { if (p) drawCrop(p, q.pot.wet, q.x + i, q.y - .62); }); if (q.m) aura(q.m, q.x + .5, q.y + .4, 1.2); if (q.item === 'campfire') flames(q.x + .5, q.y + 1, t); if (q.item === 'brazier') flames(q.x + .5, q.y + .52, t); if (q.item === 'boltrod' || q.item === 'moonmirror' || q.item === 'prism') twinkle(q.x + .5, q.y - .4, .7); if (q.item === 'stall') forSale(q.own).slice(0, 3).forEach(([, l], i) => stamp(lotPic(l), q.x + .55 + i * .95, q.y + 1, 17)); }]); });
+  const putThings = (list, things, walls = wallsOf(list)) => list.forEach(q => { const w = GOODS[q.item].w || 1; if (GOODS[q.item].flat) stamp(PICS[q.item], q.x + w / 2, q.y + 1); else things.push([q.y + .95, () => { if (q.m) shadow(q.x + .5, q.y + .85, Math.round(MUT.pic(q.m).width / 2.6), 2); stamp(look(q, walls), q.x + w / 2, q.y + 1); if (q.f) drawSwim(q.item, q, q.x + w / 2, q.y + 1, t); if (q.on) { const y = q.y + 1 - (ROOM.ITEMS[q.item].on + 2) / 16; stamp(cropPic(q.on), q.x + .5, y); if (q.on.t) drawSwim(q.on.t, q.on, q.x + .5, y, t); if (q.on.m) aura(q.on.m, q.x + .5, y - .4, 1); } if (q.pot) q.pot.plots.forEach((p, i) => { if (p) drawCrop(p, q.pot.wet, q.x + i, q.y - .62); }); if (q.m) aura(q.m, q.x + .5, q.y + .4, 1.2); if (q.item === 'campfire') flames(q.x + .5, q.y + 1, t); if (q.item === 'smelter') hearth(q.x + 1, q.y + 1, t, FORGE); if (q.item === 'brazier') flames(q.x + .5, q.y + .52, t); if (q.item === 'boltrod' || q.item === 'moonmirror' || q.item === 'prism') twinkle(q.x + .5, q.y - .4, .7); if (q.item === 'stall') forSale(q.own).slice(0, 3).forEach(([, l], i) => stamp(lotPic(l), q.x + .55 + i * .95, q.y + 1, 17)); }]); });
   putThings(placed, things);
   friends.forEach(f => f.inn || things.push([f.y + (f.sit ? -.45 : .35), () => { if (f.sit) return stamp(ART.sitting(f), f.x, f.y - .35); if (f.fish && Math.hypot(f.fish.x - f.x, f.fish.y - f.y) < 5) drawRod(f, f.fish, t); shadow(f.x, f.y + .3, 6, 2); stamp(ART.person(f, f.dir, f.phase ? Math.floor(f.phase) % 4 : 0), f.x, f.y + .4); if (f.work) stamp(CRAFT.ACTS[f.work] || LIFE.ACTS[f.work], f.x + .85, f.y + .4, calm || Math.floor(t / 500) % 2 ? 2 : 0); if (f.heart > t) stamp(P.heart, f.x, f.y - 1.9); }]));
   things.push([me.y + (sitting(me) ? -.45 : .35), () => { drawPerson(); if (me.fish) drawRod(me, me.fish, t); if (me.splash) drawSplash(me.splash, t); if (me.heart > t) stamp(P.heart, me.x, me.y - 1.9); }]);
@@ -3893,7 +3903,7 @@ function draw(t) {
   if (sky.v) { main.fillStyle = `rgba(38,52,92,${(sky.kind === 'heavy' ? .26 : .12) * sky.v * (chilly() ? .4 : 1)})`; main.fillRect(0, 0, vw, vh); }
   if (dark) { main.fillStyle = `rgba(20,24,84,${dark})`; main.fillRect(0, 0, vw, vh); }
   main.globalCompositeOperation = 'lighter'; // 光：[x, y, 半徑, 種類]。營火白天也有一點光，營火和路燈會輕輕晃動
-  for (const [x, y, r, kind] of [[...CAMPFIRE, 3.2, 'fire'], ...(boosted('glow') ? [[me.x, me.y - .5, 4.2, 'lamp']] : []), ...placed.filter(q => GOODS[q.item].light).map(q => q.item === 'campfire' ? [q.x + .5, q.y + .4, 3.2, 'fire'] : [q.x + .5, q.y - .4, GOODS[q.item].light, 'lamp']), ...(!dark ? [] : [...LAMPS.map(o => [o.x, o.y - 1.6, 2.6, 'lamp']), [WORLD.XMAS[0], WORLD.XMAS[1] - 3.6, 5.6, 'lamp'], [WORLD.XMAS[0], WORLD.XMAS[1] - 7.9, 2.4, 'lamp'], ...(S.light ? [[lx + 1.5, ly - 3.8, 9]] : []), ...[[79.4, 0], [89.9, 0], [81.4, -1.6], [87.7, -1.6], [80.5, 7.2], [88.5, 7.2], [41.5, 8.5], [48.5, 8.5], [91.3, 40.3], [75.7, 40.3], [79.7, 39.8], [96.2, 38.8]].map(q => [...q, 1.7]), ...homes.flatMap(houseLights), ...S.fields.concat(...[...friends.values()].map(f => f.fields)).filter(near).concat(placed.filter(q => q.pot).map(q => q.pot)).flatMap(shroomLights)])]) {
+  for (const [x, y, r, kind] of [[...CAMPFIRE, 3.2, 'fire'], ...(boosted('glow') ? [[me.x, me.y - .5, 4.2, 'lamp']] : []), ...placed.filter(q => GOODS[q.item].light).map(q => q.item === 'campfire' ? [q.x + .5, q.y + .4, 3.2, 'fire'] : q.item === 'smelter' ? [q.x + 1, q.y + .5, 2.2, 'fire'] : [q.x + .5, q.y - .4, GOODS[q.item].light, 'lamp']), ...(!dark ? [] : [...LAMPS.map(o => [o.x, o.y - 1.6, 2.6, 'lamp']), [WORLD.XMAS[0], WORLD.XMAS[1] - 3.6, 5.6, 'lamp'], [WORLD.XMAS[0], WORLD.XMAS[1] - 7.9, 2.4, 'lamp'], ...(S.light ? [[lx + 1.5, ly - 3.8, 9]] : []), ...[[79.4, 0], [89.9, 0], [81.4, -1.6], [87.7, -1.6], [80.5, 7.2], [88.5, 7.2], [41.5, 8.5], [48.5, 8.5], [91.3, 40.3], [75.7, 40.3], [79.7, 39.8], [96.2, 38.8]].map(q => [...q, 1.7]), ...homes.flatMap(houseLights), ...S.fields.concat(...[...friends.values()].map(f => f.fields)).filter(near).concat(placed.filter(q => q.pot).map(q => q.pot)).flatMap(shroomLights)])]) {
     const w = waver(kind, x, t), a = (kind === 'fire' ? Math.max(.13, dark * 1.2) : dark) * (kind ? 1 + (w - 1) * 2.4 : 1); if (!a) continue;
     const [sx, sy] = toScreen(x + (kind === 'fire' && !calm ? Math.sin(t / 130 + x) * .05 : 0), y), q = r * scale * w; if (sx < -q || sy < -q || sx > vw + q || sy > vh + q) continue;
     const gr = main.createRadialGradient(sx, sy, 0, sx, sy, q); gr.addColorStop(0, kind === 'fire' ? `rgba(255,165,70,${Math.min(1, a * 1.3)})` : kind === 'shroom' ? `rgba(70,255,190,${Math.min(1, a * 1.1)})` : `rgba(255,190,90,${Math.min(1, a * 1.3)})`); gr.addColorStop(1, kind === 'shroom' ? 'rgba(40,220,170,0)' : 'rgba(255,150,60,0)');
