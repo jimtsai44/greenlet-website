@@ -1,7 +1,7 @@
 (() => {
 'use strict';
 /* 剛更新的幾分鐘，瀏覽器可能拿到舊網頁配新程式，遊戲會停在一片藍色。版本不一樣就重新拿一次最新的。每次更新要和 index.html 的 ?v= 一起改 */
-const BUILD = '111';
+const BUILD = '112';
 if ((/[?&]v=(\d+)/.exec((document.currentScript || {}).src || '') || [])[1] !== BUILD || typeof L === 'undefined' || typeof ROOM === 'undefined') {
   let again = false; try { again = sessionStorage.getItem('island-fresh') !== BUILD; sessionStorage.setItem('island-fresh', BUILD); } catch (e) { again = false; }
   if (again) { location.replace(`${location.pathname}?fresh=${Date.now()}`); return; }
@@ -103,7 +103,7 @@ const counts = (d, ok, max = 1e9) => { const o = {}; if (d && typeof d === 'obje
 function cleanTale(d) { // 每個人的故事進度：ch 聽到第幾章, p 每章的選擇, went 這章要去的地方去過沒, n 這章釣了幾條, paid 東西交出去了, bond 聊過幾天, done 第二部上一章是什麼時候聽完的。main 是第二部的主線。m 他反過來問的那一題怎麼回答（-1 還沒回答, 3 先不說）, mt 什麼時候回答, me 過了一晚提起過了；只存在自己的進度裡，家人看不到
   const o = {}; [...TELLERS.map(v => [v.key, v.tale.length]), ['main', STORY.MAIN.length], ['tower', STORY.TOWER.tale.length]].forEach(([key, max]) => { const q = (d && d[key]) || {}; o[key] = { ch: int(q.ch, 0, max, 0), p: Array.isArray(q.p) ? q.p.slice(0, 9) : [], went: q.went === true, n: int(q.n, 0, 1e6, 0), paid: q.paid === true, bond: int(q.bond, 0, 1e6, 0), met: String(q.met || ''), done: Math.min(int(q.done, 0, 1e15, 0), Date.now()), m: int(q.m, -1, 3, -1), mt: int(q.mt, 0, 1e15, 0), me: q.me === true }; }); const c = d && d.main && d.main.c; STORY.TURNS.forEach(({ id }) => { const q = c && typeof c === 'object' && has(c, id) ? c[id] : null; if (Array.isArray(q) && (q[0] === 0 || q[0] === 1)) (o.main.c = o.main.c || {})[id] = [q[0], int(q[1], 0, 1e15, 0), q[2] ? 1 : 0]; }); return o;
 }
-const cleanTower = d => { const q = d && typeof d === 'object' ? d : {}, fl = int(q.fl, 0, 3, 0); return { tab: q.tab === true, fl, rm: fl > 2 ? 0 : int(q.rm, 0, fl === 2 ? 5 : 3, 0), t0: int(q.t0, 0, 1e15, 0), at: Math.min(int(q.at, 0, 1e15, 0), Date.now()), old: int(q.old, 0, 2, 0), c: fl > 2 ? int(q.c, 0, 15, 0) : -1, n: typeof q.n === 'string' ? plainText(q.n, 10) : '', st: int(q.st, 1, 3, 1), way: [0, 1].map(i => Array.isArray(q.way) ? int(q.way[i], 0, 1, 0) : 0) }; }; // 金字塔：tab 做好古遺跡印記, fl 走完幾層, rm 這一層走到第幾間, t0 聽完第一章和 at 走完上一層的時間, old 這段時間釣到幾條古腔棘魚；寵物：c 顏色, n 名字, st 第幾階, way 每次長大走哪一邊
+const cleanTower = d => { const q = d && typeof d === 'object' ? d : {}, fl = int(q.fl, 0, 3, 0); return { tab: q.tab === true, fl, rm: fl > 2 ? 0 : int(q.rm, 0, fl === 2 ? 5 : 3, 0), t0: int(q.t0, 0, 1e15, 0), at: Math.min(int(q.at, 0, 1e15, 0), Date.now()), old: int(q.old, 0, 2, 0), c: fl > 2 ? int(q.c, 0, 15, 0) : -1, n: typeof q.n === 'string' ? plainText(q.n, 10) : '', st: int(q.st, 1, 3, 1), way: [0, 1].map(i => Array.isArray(q.way) ? int(q.way[i], 0, 1, 0) : 0), ...MOON.clean(q) }; }; // 金字塔：tab 做好古遺跡印記, fl 走完幾層, rm 這一層走到第幾間, t0 聽完第一章和 at 走完上一層的時間, old 這段時間釣到幾條古腔棘魚；寵物：c 顏色, n 名字, st 第幾階, way 每次長大走哪一邊
 const unnamed = n => !n || n === '島民' || n === 'Islander'; // 還沒有自己取名字
 const cleanLook = d => Object.fromEntries(Object.entries(ART.LOOK).map(([k, q]) => [k, int(d[k], 0, (q.colors || q.names).length - 1, 0)])); // 外型
 const cleanTook = d => (Array.isArray(d) ? d : []).filter(q => q && typeof q === 'object' && typeof q.o === 'string' && q.o.length < 129 && typeof q.c === 'string').map(q => ({ o: q.o, f: int(q.f, 0, MAX_FIELDS - 1, 0), i: int(q.i, 0, 39, 0), c: q.c.slice(0, 20), at: num(q.at, 0, 1e15, 0), day: int(q.day, 0, 1e6, 0) })).slice(-60); // 偷摘過誰的哪一株
@@ -190,12 +190,12 @@ const multi = p => !!ITEMS[p.k].again; // 一次結好幾顆
 const fruits = p => { const n = ITEMS[p.k].n; if (!Array.isArray(p.r) || p.r.length !== n) { p.r = Array(n).fill(''); p.r[0] = p.m || ''; } return p.r; }; // 突變種子長出來的，每一輪第一顆會是那種突變
 const oddOnes = p => multi(p) ? fruits(p).filter(Boolean) : p.m ? [p.m] : [];
 const plantName = p => { if (!multi(p)) return p.m ? MUT.name(p.m) : ITEMS[p.k].name; const n = oddOnes(p).length; return ITEMS[p.k].name + (has(TREES, p.k) ? L('樹') : '') + (n ? L`（${n} 顆突變）` : ''); };
-function grown(p, wet) { const now = Date.now(), all = Math.max(0, now - p.at), damp = Math.max(0, Math.min(now, wet || 0) - p.at); return p.done + damp + (all - damp) / 2; }
+function grown(p, wet, now = Date.now()) { const all = Math.max(0, now - p.at), damp = Math.max(0, Math.min(now, wet || 0) - p.at); return p.done + damp + (all - damp) / 2; }
 const progress = (p, wet) => Math.min(1, grown(p, wet) / need(p));
 const ripe = (p, wet) => grown(p, wet) >= need(p);
 const isWet = wet => Date.now() < (wet || 0);
 function timeLeft(p, wet) { const left = Math.max(0, need(p) - grown(p, wet)), damp = Math.max(0, (wet || 0) - Date.now()); return left <= damp ? left : damp + (left - damp) * 2; }
-const settle = (p, wet) => { p.done = grown(p, wet); p.at = Date.now(); };
+const settle = (p, wet, now = Date.now()) => { p.done = grown(p, wet, now); p.at = now; };
 const plotAt = (f, i) => [f.x + i % f.w, f.y + Math.floor(i / f.w)];
 const beds = () => [...S.fields, ...S.things.filter(q => potty(q.k))]; // 可以種作物的地方：農田和花盆
 const hasBed = f => S.fields.includes(f) || S.things.includes(f), isPot = f => potty(f.k);
@@ -766,16 +766,18 @@ function charge(p, type) { // 加上一種突變；一次結好幾顆的，只�
   if (!multi(p)) { const id = MUT.add(p.k, p.m || '', type); if (id === (p.m || '')) return ''; p.m = id; return id; }
   const free = fruits(p).map((id, i) => [i, MUT.add(p.k, id, type)]).filter(([i, id]) => id !== p.r[i]); if (!free.length) return ''; const [i, id] = one(free); p.r[i] = id; return id;
 }
-function tickBolt(away) {
-  const now = Date.now(); if (!S.bolt || S.bolt > now) { S.bolt = now; return; } const from = Math.max(S.bolt, now - BOLT.back); S.bolt = now; let hit = 0, burnt = 0, last = null;
+function boltTo(now, sum) { // 算到 now 為止打過的雷，加進 sum
+  if (!S.bolt || S.bolt > now) { S.bolt = now; return; } const from = Math.max(S.bolt, Date.now() - BOLT.back); S.bolt = now;
   for (let n = Math.floor(from / BOLT.every); n <= Math.floor(now / BOLT.every); n++) {
     const t = boltTime(n); if (!t || t <= from || t > now) continue;
     const all = growing().filter(q => q.p.e && q.p.e <= t), sky2 = all.filter(q => !WORLD.cold(q.x + q.w / 2, q.y + q.w / 2)), rods = charms().filter(q => q.k === 'boltrod'), drawn = sky2.filter(q => rods.some(o => gap(o, q) <= 1)), open2 = drawn.length ? drawn : sky2; if (!open2.length) continue; // 有避雷針就先打它旁邊的作物
     const q = one(open2), id = charge(q.p, 'bolt'); let near = 0;
     all.forEach(o => { if (o !== q && gap(o, q) <= 1 && Math.random() < BOLT.fire && charge(o.p, 'fire')) { near++; if (now - t < 20e3) float(o.x + o.w / 2, o.y - .3, L('烈焰！')); } });
-    hit++; burnt += near; last = { q, id, near, t };
+    sum.hit++; sum.burnt += near; sum.last = { q, id, near, t };
   }
-  if (!last) return; save(); const { q, id, near, t } = last, name = ITEMS[q.p.k].name + (has(TREES, q.p.k) ? L('樹') : '');
+}
+function tellBolt({ hit, burnt, last }, away) {
+  if (!last) return; const now = Date.now(); save(); const { q, id, near, t } = last, name = ITEMS[q.p.k].name + (has(TREES, q.p.k) ? L('樹') : '');
   if (now - t < 20e3 && !away) { bolt = { x: q.x + q.w / 2, y: q.y + q.w * .6, t: performance.now() }; flash = bolt.t; SFX.play('thunder', 1, 'nature'); float(bolt.x, q.y - .9, L('轟雷！')); }
   if (away || hit > 1) news(L`你不在的時候，雷打中你的作物 ${hit} 次，還讓旁邊的 ${burnt} 株變成烈焰。去看看吧。`);
   else news(L`打雷了！雷打中你的${name}${id ? L`，${multi(q.p) ? L('一顆') : ''}變成${MUT.name(id)}` : ''}！${near ? L`旁邊有 ${near} 株變成烈焰。` : ''}`);
@@ -785,19 +787,22 @@ function drawBolt(t) { // 從天上劈下來的閃電
   while (b < y) { const c2 = Math.min(y, b + 9 + ART.hash(n, b & 255, 713) * 9), k = (y - c2) / (y - top), d = x + (ART.hash(n, c2 & 255, 714) - .5) * 34 * k, steps = Math.max(1, Math.ceil(c2 - b)); for (let i = 0; i < steps; i++) { const px = Math.round(a + (d - a) * i / steps), py = Math.round(b + i); c.fillStyle = 'rgba(150,130,255,.55)'; c.fillRect(px - 2, py, 6, 1); c.fillStyle = '#fff8c0'; c.fillRect(px, py, 2, 1); } a = d; b = c2; }
   for (let i = 0; i < 10; i++) { const r = 4 + (t - bolt.t) / 40, w = i * Math.PI / 5; c.fillStyle = i % 2 ? '#ffe14a' : '#ffffff'; c.fillRect(Math.round(x + Math.cos(w) * r), Math.round(y + Math.sin(w) * r * .6), 2, 1); }
 }
-function tickNature(away) {
-  if (NET.gone || held) return; tickBolt(away); const now = Date.now(), hot = fires(), aid = charms(), hits = []; let rolled = false;
+function natureTo(now, quick, hits) { // 算到 now 為止的突變。quick：月靈讓作物長得比較快的時候，突變的機會也跟著多，總共的機會才不會變少
+  const hot = fires(), aid = charms(); let rolled = false;
   const look = (p, wet, x, y) => {
     const many = multi(p); if (many) fruits(p); if (!p.e || p.e > now) { p.e = now; return; }
     const end = Math.min(now, ripeAt(p, wet)), was = many ? p.r : [p.m || ''], ids = [...was], why = was.map(() => '');
     for (let t = p.e; t < end;) {
-      const to = Math.min(end, t + 5 * MIN), mid = (t + to) / 2, list = factors(p, x, y, wet, mid, hot, aid), part = (to - t) * (mid < (wet || 0) ? 1 : .5) / need(p) * (many ? MUT.FEW : 1), boost = (p.t === 2 ? MUT.ELDER : p.t ? MUT.TONIC : 1) * (mid < (S.boost.mutate || 0) ? MUT.LUCKY : 1) * (1 + .1 * power('mutate'));
+      const to = Math.min(end, t + 5 * MIN), mid = (t + to) / 2, list = factors(p, x, y, wet, mid, hot, aid), part = (to - t) * (mid < (wet || 0) ? 1 : .5) / need(p) * (many ? MUT.FEW : 1), boost = (p.t === 2 ? MUT.ELDER : p.t ? MUT.TONIC : 1) * (mid < (S.boost.mutate || 0) ? MUT.LUCKY : 1) * (1 + .1 * power('mutate')) * quick;
       ids.forEach((id, n) => { const r = MUT.nature(p.k, id, list, part, boost); ids[n] = r[0]; why[n] = r[1] || why[n]; }); t = to;
     }
-    if (!many && !p.x && need(p) > MUT.LONG.after && grown(p, wet) >= MUT.LONG.after) { p.x = 1; rolled = true; const id = MUT.extra(p.k, ids[0]); if (id !== ids[0]) { ids[0] = id; why[0] = 'long'; } } // 長滿 24 小時，多抽一次。x 記下抽過了
+    if (!many && !p.x && need(p) > MUT.LONG.after && grown(p, wet, now) >= MUT.LONG.after) { p.x = 1; rolled = true; const id = MUT.extra(p.k, ids[0]); if (id !== ids[0]) { ids[0] = id; why[0] = 'long'; } } // 長滿 24 小時，多抽一次。x 記下抽過了
     p.e = now; ids.forEach((id, n) => { if (id !== was[n]) hits.push([p, id, why[n], x, y]); }); if (many) p.r = ids; else if (ids[0]) p.m = ids[0];
   };
-  beds().forEach(f => f.plots.forEach((p, i) => { if (p) { const [x, y] = plotAt(f, i); look(p, f.wet, x + .5, y + .5); } })); S.trees.forEach(p => look(p, p.wet, p.x + 1.5, p.y + 1.5));
+  beds().forEach(f => f.plots.forEach((p, i) => { if (p) { const [x, y] = plotAt(f, i); look(p, f.wet, x + .5, y + .5); } })); S.trees.forEach(p => look(p, p.wet, p.x + 1.5, p.y + 1.5)); return rolled;
+}
+function tickNature(away) {
+  if (NET.gone || held) return; const now = Date.now(), hits = [], sum = { hit: 0, burnt: 0, last: null }, worked = moonWork(now, hits, sum); away = away || worked; boltTo(now, sum); tellBolt(sum, away); const rolled = natureTo(now, 1, hits) || worked;
   if (!hits.length) { if (rolled) save(); return; } save(); if (!away) { hits.forEach(([, , , x, y]) => float(x, y - .9, L('突變！'))); SFX.play('sparkle'); }
   if (hits.length > 1 || away) news(L`${away ? L('你不在的時候，') : ''}有 ${hits.length} 個作物突變了！去看看吧。`); else { const [p, id, why] = hits[0]; news(L`因為「${MUT.FACTORS[why].name}」，${multi(p) ? L('一顆') : ''}${ITEMS[p.k].name}變成${MUT.name(id)}了！`); }
 }
@@ -1313,7 +1318,7 @@ const friends = new Map(), chatLog = []; // friends: 帳號 → { name, shirt…
 let helloTimer, told = '';
 function announce(now) { // 名字、外型、房子或田有變的時候才傳
   if (!USER || !S.name) return; clearTimeout(helloTimer);
-  helloTimer = setTimeout(() => { const same = JSON.stringify([S.name, cleanLook(S), S.house, S.style, S.fields, S.things, S.trees, S.bare, S.took, S.inner, S.lab, S.prize, S.pools, S.tower.c, S.tower.n, deedCount()], (k, v) => k === 'e' ? undefined : v); if (same !== told && NET.send('person', hello())) told = same; }, now === true ? 0 : 1500);
+  helloTimer = setTimeout(() => { const same = JSON.stringify([S.name, cleanLook(S), S.house, S.style, S.fields, S.things, S.trees, S.bare, S.took, S.inner, S.lab, S.prize, S.pools, S.tower.c, S.tower.n, S.tower.slots.map(q => [q.k, Math.ceil(q.e)]), deedCount()], (k, v) => k === 'e' ? undefined : v); if (same !== told && NET.send('person', hello())) told = same; }, now === true ? 0 : 1500);
 }
 const odds = p => multi(p) && fruits(p).some(Boolean) ? { r: p.r } : {};
 function sharedLab(size) { // 傳給家人的圖鑑紀錄，從貴的開始。資料庫一筆最多 6 萬字，真的放不下時才少傳。自己看的也是這一份，總數和排行才會跟家人一樣
@@ -1325,14 +1330,14 @@ function hello() {
 const packBed = (f, now) => ({ wet: Math.max(0, Math.min(WET, f.wet - now)), plots: f.plots.map(p => p ? { k: p.k, done: Math.round(grown(p, f.wet)), ...(p.old ? { old: true } : {}), ...(p.c ? { c: p.c } : {}), ...(p.m ? { m: p.m } : {}), ...odds(p) } : 0) });
 function helloBase() { // 傳給朋友的資料：名字、外型、小屋和農田。時間用「還剩多久」，兩邊時鐘不同也沒關係
   const now = Date.now();
-  return { gift: 1, alt: 1, ...(S.tower.c >= 0 ? { pet: { c: S.tower.c, n: S.tower.n } } : {}), prize: S.prize || [], pools: S.pools || {}, name: S.name, was: S.was, ...cleanLook(S), x: me.x, y: me.y, house: S.house, style: S.style, inner: S.inner, deed: deedCount(), fields: S.fields.map(f => ({ x: f.x, y: f.y, w: f.w, h: f.h, auto: !!f.auto, ...packBed(f, now) })), things: S.things.map(q => potty(q.k) ? { k: q.k, x: q.x, y: q.y, ...(q.auto ? { auto: true } : {}), ...packBed(q, now) } : q), took: S.took, bare: S.bare, trees: S.trees.map(p => ({ k: p.k, x: p.x, y: p.y, done: Math.round(grown(p, p.wet)), wet: Math.max(0, Math.min(WET, (p.wet || 0) - now)), ...(p.old ? { old: true } : {}), ...(p.c ? { c: p.c } : {}), ...(p.m ? { m: p.m } : {}), ...odds(p) })) };
+  return { gift: 1, alt: 1, ...(S.tower.c >= 0 ? { pet: { c: S.tower.c, n: S.tower.n, slots: S.tower.slots.map(q => ({ k: q.k, e: +q.e.toFixed(2) })), turn: S.tower.turn } } : {}), prize: S.prize || [], pools: S.pools || {}, name: S.name, was: S.was, ...cleanLook(S), x: me.x, y: me.y, house: S.house, style: S.style, inner: S.inner, deed: deedCount(), fields: S.fields.map(f => ({ x: f.x, y: f.y, w: f.w, h: f.h, auto: !!f.auto, ...packBed(f, now) })), things: S.things.map(q => potty(q.k) ? { k: q.k, x: q.x, y: q.y, ...(q.auto ? { auto: true } : {}), ...packBed(q, now) } : q), took: S.took, bare: S.bare, trees: S.trees.map(p => ({ k: p.k, x: p.x, y: p.y, done: Math.round(grown(p, p.wet)), wet: Math.max(0, Math.min(WET, (p.wet || 0) - now)), ...(p.old ? { old: true } : {}), ...(p.c ? { c: p.c } : {}), ...(p.m ? { m: p.m } : {}), ...odds(p) })) };
 }
 const online = new Set(), places = new Map(); let jobs = {};
 function meet(id, d, t = Date.now()) { // 別人傳來的資料一律檢查過才用；t 是他存這份資料的時間
   if (!d || typeof d !== 'object' || (!friends.has(id) && friends.size >= MAX_PEOPLE)) return;
   const now = Math.min(Date.now(), num(t, 0, 1e15, Date.now())), old = friends.get(id), f = old || { phase: 0, dir: 'down', on: online.has(id) };
   Object.assign(f, { seen: now, saved: now, gone: new Set(), took: cleanTook(d.took), gift: d.gift === 1, alt: d.alt === 1, name: plainText(d.name || '', 10) || L('島民'), ...cleanLook(d), style: HOUSE.clean(d.style), house: spot(d.house) ? { x: d.house.x, y: d.house.y } : null });
-  f.pet = d.pet && typeof d.pet === 'object' && int(d.pet.c, 0, 15, -1) >= 0 ? { c: d.pet.c, n: plainText(d.pet.n || '', 10) } : null;
+  f.pet = d.pet && typeof d.pet === 'object' && int(d.pet.c, 0, 15, -1) >= 0 ? { c: d.pet.c, n: plainText(d.pet.n || '', 10), ...(Array.isArray(d.pet.slots) ? { moon: MOON.clean(d.pet) } : {}) } : null; f.task = null;
   f.deed = int(d.deed, 0, 9999, 0); f.inner = d.inner && typeof d.inner === 'object' ? ROOM.clean(d.inner) : null; if (f.inner) f.inner.items = ROOM.split(f.inner.items, ROOM.dims(f.style.size))[0];
   f.prize = cleanPrize(d.prize); f.pools = cleanPools(d.pools); f.was = cleanWas(d.was); f.lab = cleanLab(d.lab, MAX_LAB); museum = null; topsNew = true; const book = JSON.stringify([f.name, f.was, d.lab]); if (f.book !== book) { f.book = book; freshLab(); }
   f.fields = (Array.isArray(d.fields) ? d.fields.slice(0, MAX_FIELDS) : []).map(q => { const n = cleanField(q); if (n) { n.wet = n.auto ? Date.now() + WET : now + num(q.wet, 0, WET, 0); n.plots.forEach(p => { if (p) p.at = now; }); } return n; }).filter(Boolean);
@@ -1385,6 +1390,21 @@ function wander(id, f, dt) { // 離線的家人四處走動、採集。接了委
   if (r.k !== 'fish') { f.work = has(TOOL, r.k) ? TOOL[r.k] : CHORES[r.k][1]; return; }
   const w = waterBy(f); if (w) { const a = w.x - f.x, b = w.y - f.y; f.fish = { x: w.x, y: w.y }; f.dir = Math.abs(a) > Math.abs(b) ? (a < 0 ? 'left' : 'right') : (b < 0 ? 'up' : 'down'); }
 }
+/* ---------- 月靈的工作：玩家不在線上才做，一次一件，每小時換下一種能量（moon.js）。回來的時候一次補算 ---------- */
+const moonSpots = Object.keys(LIFE.ZONES);
+function moonWork(now, hits, sum) { // S.tower.seen 是上次還在線上的時間。沒工作就回傳 false
+  const T = S.tower, from = T.seen; T.seen = now; if (T.c < 0 || !S.name || !from || now - from < MOON.GAP || !MOON.rest(T)) return false;
+  const got = {}, give = (k, n) => { got[k] = (got[k] || 0) + n; }, whole = (k, n) => { const v = (T.part[k] || 0) + n, w = Math.floor(v + 1e-6); T.part[k] = Math.max(0, v - w); return w; }; let sped = false, watered = false;
+  const all = () => [...beds().map(f => [f, f.plots.filter(Boolean)]), ...S.trees.map(p => [p, [p]])].filter(q => q[1].length), to = (t, quick) => { boltTo(t, sum); natureTo(t, quick, hits); };
+  MOON.run(T, (now - from) / HOUR, (k, h, at, fresh) => {
+    const d = MOON.JOBS[k], t0 = from + at * HOUR, t1 = Math.min(now, t0 + h * HOUR); for (const o in d.res || {}) { const n = whole(o, d.res[o] * h); if (n) give(o, n); }
+    if (d.fish) { if (fresh || !moonSpots.includes(T.zone)) T.zone = one(moonSpots.filter(z => z !== T.zone)); for (let n = whole('fish', d.fish * h), i = 0; i < n; i++) { let f = 'ancient'; while (f === 'ancient') f = LIFE.catchFish(T.zone, CLOCK.hour(t0 + (t1 - t0) * (i + .5) / n), false, 1, Math.random() < .5 ? 'river' : 'lake'); give(f, 1); } } // 一般的釣竿，不會釣到古腔棘魚，也沒有特別的魚
+    if (d.water) { to(t0, 1); all().forEach(([f, list]) => { if (f.auto || f.wet >= t1) return; watered = true; if (f.wet >= t0) { f.wet += WET; return; } list.forEach(p => settle(p, f.wet, Math.max(t0, p.at))); f.wet = t0 + WET; }); }
+    if (d.grow) { to(t0, 1); for (let t = t0; t < t1 - 1;) { const t2 = Math.min(t1, t + 10 * MIN), more = all().flatMap(([f, list]) => list.filter(p => p.at <= t && grown(p, f.wet, t) < need(p)).map(p => [p, (grown(p, f.wet, t2) - grown(p, f.wet, t)) * d.grow])); to(t2, 1 + d.grow); more.forEach(([p, n]) => { p.done += n; sped = true; }); t = t2; } }
+  });
+  Object.entries(got).forEach(([k, n]) => { put(k, n); if (has(FISH, k)) S.found[k] = (S.found[k] || 0) + n; });
+  if (!haul) haul = { ms: 0, got: {} }; const m = haul.moon || (haul.moon = { got: {} }); Object.entries(got).forEach(([k, n]) => { m.got[k] = (m.got[k] || 0) + n; }); m.sped = m.sped || sped; m.watered = m.watered || watered; return true;
+}
 let haul = null; // 離線時採集到、還沒給玩家看的東西
 function tickAway() { // 上線時補算離線採集；玩的時候每分鐘記下時間
   if (!S.name || held || NET.gone || (USER && NET.state !== 'on')) return;
@@ -1397,8 +1417,10 @@ function tickAway() { // 上線時補算離線採集；玩的時候每分鐘記�
   if (!haul) haul = { ms: 0, got: {} }; haul.ms += now - from; list.forEach(([k, n]) => { haul.got[k] = (haul.got[k] || 0) + n; });
 }
 function showHaul() {
-  if (!haul || sheet.open || yard || me.fish || me.work || !chatBar.hidden || lackBox.open) return; const { ms, got } = haul, list = Object.entries(got).sort((a, b) => b[1] - a[1]); haul = null;
-  open(L('你不在的時候'), el('p', { textContent: L`你離開了 ${duration(ms)}，角色白天在島上慢慢採集，一共拿到 ${list.reduce((a, q) => a + q[1], 0)} 個東西，都放進背包了。${ms > AWAY.max ? L('最多算 24 小時。') : ''}` }), ...list.map(([k, n]) => row(k, `${nameOf(k)} +${n}`, L`現在有 ${stock(k)} 個`)), button(L('知道了'), close, { className: 'wide' })); SFX.play('done');
+  if (!haul || !S.name || sheet.open || yard || mooning || me.fish || me.work || !chatBar.hidden || lackBox.open) return; const { ms, got, moon: m } = haul, list = Object.entries(got).sort((a, b) => b[1] - a[1]), cost = k => has(FISH, k) ? FISH[k].price : 0, most = m ? Object.entries(m.got).sort((a, b) => cost(a[0]) - cost(b[0])) : []; haul = null;
+  const extra2 = !m ? [] : [...(list.length ? [el('h2', { textContent: petName() })] : []), ...(most.length ? [el('p', { textContent: L`${petName()}帶回 ${most.reduce((a, q) => a + q[1], 0)} 個東西，都放進背包了。` })] : []), ...(m.sped ? [el('p', { textContent: L`${petName()}讓你的作物長得比較快。` })] : []), ...(m.watered ? [el('p', { textContent: L`${petName()}幫你的作物澆水了。` })] : []), ...(most.length ? [el('div', { className: 'moongot' }, ...most.map(([k, n]) => el('div', {}, el('img', { src: icons[k], alt: '' }), el('b', { textContent: `× ${n}` }), el('small', { textContent: nameOf(k) }))))] : [])];
+  if (m && !list.length && extra2.length === 0) return; if (!list.length) { open(L('你不在的時候'), ...extra2, button(L('知道了'), close, { className: 'wide' })); return SFX.play('done'); }
+  open(L('你不在的時候'), el('p', { textContent: L`你離開了 ${duration(ms)}，角色白天在島上慢慢採集，一共拿到 ${list.reduce((a, q) => a + q[1], 0)} 個東西，都放進背包了。${ms > AWAY.max ? L('最多算 24 小時。') : ''}` }), ...list.map(([k, n]) => row(k, `${nameOf(k)} +${n}`, L`現在有 ${stock(k)} 個`)), ...extra2, button(L('知道了'), close, { className: 'wide' })); SFX.play('done');
 }
 setInterval(showHaul, 1000); let hereSaved = 0;
 setInterval(() => { tickAway(); if (Date.now() - hereSaved > 3 * MIN && S.name) { hereSaved = Date.now(); save(); } }, 30000);
@@ -2385,9 +2407,94 @@ function nameOrb(more, title) {
   open(title, orbPic(), ...more, el('form', { onsubmit: e => { e.preventDefault(); const n = plainText(input.value, 10); if (!n) return toast(L('先輸入名字。')); S.tower.n = n; save(); announce(); close(); SFX.play('done'); toast(L`牠叫「${n}」。牠會跟著你走。`); } }, el('label', { className: 'field', htmlFor: 'petname', textContent: L('名字') }), input, el('button', { type: 'submit', className: 'wide', textContent: L('就叫這個名字') })));
 }
 let pats = []; const patted = () => { const t = Date.now(); pats = pats.filter(q => t - q < 8000).concat(t); return pats.length > 7 ? 'dizzy' : pats.length > 5 ? one(['laugh', 'naughty']) : isNight() && Math.random() < .3 ? 'yawn' : one(['love', 'love', 'shy', 'wink', 'laugh', 'proud']); }; // 摸太多下會頭暈
-function openPet(k) { // 寵物不說話，只有表情符號
-  if (k) { feel(k, true); SFX.play('sparkle'); } else SFX.play('pickup'); const now = k ? feelNo[k] : feeling.until > performance.now() ? feeling.k : feelNo.happy, q = el('img', { src: TOWER.mood(now).toDataURL(), alt: TOWER.MOODS[now][1], className: 'big' });
-  open(petName(), el('div', { className: 'petface' }, orbPic(), q), el('p', { textContent: L`習慣：${TOWER.HABITS[S.tower.c].text}` }), el('p', { textContent: L`能力：${TOWER.powers(S.tower).map(q => q[1]).join(L('、'))}` }), button(L('摸摸牠'), () => openPet(patted()), { className: 'wide' }), button(L('改名字'), () => nameOrb([], L('改名字')), { className: 'wide owned' })); }
+/* ---------- 月靈的狀態列：點月靈就從畫面下面出現。左邊三個圓瓶是能量，點了拉出能餵的作物；右邊的狀態會跳出視窗 ---------- */
+let mooning = null; // { ring 打開第幾個圓瓶（-1 沒有）, pick 拿著哪一種作物, eat 正在吃, drag 正在拖, hearts }
+const moonBar = $('moonbar'), moonFood = $('moonFood'), moonLevel = [0, 0, 0], energy = k => MOON.JOBS[k].name, typed = k => S.tower.slots.find(q => q.k === k), moonLow = () => mooning ? moonBar.offsetHeight : 0;
+const moonText = e => e <= 0 ? L('空的') : e > MOON.CAP - .5 ? L('滿了') : e > 12 ? L('還有很多') : e > 5 ? L('還有一些') : L('快沒了'), moonAdd = (k, e) => e >= MOON.CAP ? L`${energy(k)}一次裝滿` : e >= 9 ? L`${energy(k)}加很多` : e >= 4 ? L`${energy(k)}加一些` : L`${energy(k)}加一點`;
+const EAT = { color: L('你現在沒有顏色特別的作物'), shape: L('你現在沒有形狀或大小特別的作物'), ice: L('你現在沒有寒冰作物'), fire: L('你現在沒有烈焰作物'), silver: L('你現在沒有銀色作物'), gold: L('你現在沒有金色作物'), bolt: L('你現在沒有轟雷作物') };
+function moonFoods(k) { // 這種能量能吃的作物，便宜的在前面。同一種疊在一起，鎖著的另外放
+  const all = new Map(); S.special.forEach(q => { const key = q.m + (q.l ? '#' : ''), o = all.get(key); if (o) o.n++; else if (MOON.charge(q.m).o[k]) all.set(key, { key, m: q.m, lock: !!q.l, n: 1 }); }); return [...all.values()].sort((a, b) => MUT.value(a.m, 1) - MUT.value(b.m, 1));
+}
+function moonPlan(id) { // good 是能裝進去的，why 是會浪費的
+  const { o, skip } = MOON.charge(id), ks = Object.keys(o), good = ks.filter(k => typed(k) && typed(k).e <= MOON.CAP - .5), full = ks.filter(k => typed(k) && !good.includes(k)), none = ks.filter(k => !typed(k)), names = list => list.map(energy).join(L('、'));
+  return { o, good, why: [full.length && L`${names(full)}已經滿了`, none.length && L`沒有裝${names(none)}的圓瓶`, skip.length && L`${petName()}還太小，吸收不了${skip.join(L('、'))}`].filter(Boolean) };
+}
+const moonBottle = i => { const cv = el('canvas', { width: MOON.FW, height: MOON.FH, className: 'bottle' }); cv.dataset.i = i; MOON.flask(cv, S.tower.slots[i].k, moonLevel[i], calm ? 0 : performance.now() / 1000); return cv; };
+const moonWords = (b, ...more) => el('div', { className: 'info' }, el('b', { textContent: b }), ...more.filter(Boolean).map(q => typeof q === 'string' ? el('small', { textContent: q }) : q)), moonBad = textContent => el('small', { className: 'no', textContent });
+function moonShow(on) {
+  if (on && (!has2() || me.fish || me.work || yard || fix || inside && inside.tower)) return; if (!on && !mooning) return;
+  if (mooning && mooning.drag) $('moonGhost').hidden = true; mooning = on ? { ring: -1, pick: '', eat: null, drag: null, hearts: [], key: '' } : null; moonBar.hidden = !on; document.body.classList.toggle('mooning', on); keys.clear(); freeStick();
+  if (on) { const p = inside ? ro : me; p.path = []; p.then = null; if (!p.sit) p.dir = 'right'; if (!menu.hidden) openMain(false); $('moonbar').setAttribute('aria-label', petName()); feel('happy', true); S.tower.slots.forEach((q, i) => { moonLevel[i] = q.e; }); moonDraw(); }
+}
+function moonDraw() {
+  if (!mooning) return; const M = mooning, slots = S.tower.slots;
+  $('moonRings').replaceChildren(...slots.map((q, i) => { const b = button('', () => { SFX.play('click'); M.pick = ''; M.ring = M.ring === i ? -1 : i; moonDraw(); $('moonRings').children[i].focus({ preventScroll: true }); }, { className: 'ring' }); b.setAttribute('aria-label', L`${energy(q.k)}能量，${moonText(q.e)}`); b.setAttribute('aria-pressed', M.ring === i); b.append(moonBottle(i), el('span', { textContent: energy(q.k) })); return b; }));
+  const old = moonFood.querySelector('.shelf'), same = M.key === M.ring, left = old && same ? old.scrollLeft : 0; M.key = M.ring; moonFood.hidden = M.ring < 0; if (M.ring < 0) return moonFood.replaceChildren();
+  const k = slots[M.ring].k, list = moonFoods(k); let top;
+  if (M.eat) top = [moonWords(L`${petName()}正在吃…`)];
+  else if (M.pick) { const { o, good, why } = moonPlan(M.pick), yes = good.includes(k); top = [moonWords(MUT.name(M.pick), yes ? good.map(q => moonAdd(q, o[q])).join(L('，')) : '', ...why.map(q => moonBad(yes ? L`${q}，這部分會浪費。` : q + L('。')))), ...(yes ? [button(why.length ? L('還是餵') : L('餵牠'), () => moonFeed(M.pick))] : [])]; }
+  else top = [moonWords(L`${energy(k)}能量：${moonText(slots[M.ring].e)}`, list.length ? L`點一個作物，或拖到${petName()}身上` : EAT[k])];
+  const shelf = el('div', { className: 'shelf' }, ...list.map(q => { const on = !q.lock && M.pick === q.m, b = button('', () => { if (b.dragged) { b.dragged = false; return; } moonTake(q); }, { className: 'food' + (q.lock ? ' lock' : '') }); b.setAttribute('aria-pressed', on); b.append(el('img', { src: MUT.icon(q.m), alt: '', draggable: false }), el('span', { textContent: MUT.name(q.m) }), el('small', { textContent: `× ${q.n}` })); if (q.lock) b.append(el('i', { textContent: L('鎖著') })); else moonGrab(b, q.m); return b; }));
+  moonFood.replaceChildren(el('div', { className: 'moontell' }, ...top), ...(list.length ? [shelf] : [])); shelf.scrollLeft = left; if (!same) { moonFood.classList.remove('up'); void moonFood.offsetWidth; moonFood.classList.add('up'); }
+}
+function moonTake(q) { const M = mooning; if (!M || M.eat) return; if (q.lock) return toast(L('這個鎖著。先到背包解鎖，才能餵。')); M.pick = M.pick === q.m ? '' : q.m; SFX.play('pickup'); if (M.pick) feel(moonPlan(q.m).good.length ? 'curious' : 'sulk', true); moonDraw(); }
+const overMoon = (x, y, more = 0) => { const [sx, sy] = toScreen(orbAt.x, orbAt.y); return Math.hypot(x - sx, y - sy) < Math.max(34, scale * .9) + more; };
+function moonGrab(b, m) { // 拖曳：手指往上拉就拿起來，左右滑還是捲動
+  let from = null, M = null; const ghost = $('moonGhost');
+  b.onpointerdown = e => { if (e.button || !mooning || mooning.eat) return; M = mooning; from = [e.clientX, e.clientY]; b.dragged = false; if (e.pointerType === 'mouse') b.setPointerCapture(e.pointerId); };
+  b.onpointermove = e => { if (!from || M !== mooning) return; const dx = e.clientX - from[0], dy = e.clientY - from[1]; if (!M.drag && (e.pointerType === 'mouse' ? Math.hypot(dx, dy) > 8 : dy < -10 && -dy > Math.abs(dx))) { b.setPointerCapture(e.pointerId); b.dragged = true; M.drag = { x: 0, y: 0 }; M.pick = m; ghost.src = MUT.icon(m); ghost.hidden = false; feel('curious', true); SFX.play('pickup'); } if (M.drag) { M.drag.x = e.clientX; M.drag.y = e.clientY; ghost.style.transform = `translate(${e.clientX - 32}px,${e.clientY - 44}px)`; } };
+  b.onpointerup = b.onpointercancel = e => { from = null; if (!M || M !== mooning || !M.drag) return; const { x, y } = M.drag, hit = e.type === 'pointerup' && overMoon(x, y, 20), q = moonPlan(m); M.drag = null; ghost.hidden = true; if (hit && q.good.includes(S.tower.slots[M.ring].k) && !q.why.length) return moonFeed(m, [x, y]); if (hit) feel('sulk', true); moonDraw(); }; // 會浪費的話先停下來，看清楚再決定
+}
+function moonFeed(m, from) { // 吃掉一顆，先吃最輕的。一吃就存好，動畫只是給人看的
+  const M = mooning, { o, good } = moonPlan(m), i = S.special.reduce((a, q, n) => q.m === m && !q.l && (a < 0 || q.g < S.special[a].g) ? n : a, -1); if (!M || M.eat || !good.length || i < 0) return;
+  S.special.splice(i, 1); good.forEach(k => { const q = typed(k); q.e = Math.min(MOON.CAP, q.e + o[k]); }); save(); announce(); const p = inside ? ro : me, a = from || toScreen(p.x, p.y - 2.4);
+  M.eat = { m, t: performance.now(), from: [(a[0] - vw / 2) / scale + cam.x, (a[1] - vh / 2) / scale + cam.y], good, bites: 0, done: false }; M.pick = ''; feeling.until = 0; SFX.play('pickup'); moonDraw();
+}
+function moonTap(x, y) { // 點月靈是摸摸牠，手上拿著作物就餵牠；點別的地方就收起來
+  const M = mooning; if (Math.hypot(x - orbAt.x, y - orbAt.y) > Math.max(.9, 34 / scale)) return moonShow(false); if (M.eat) return;
+  if (M.pick) { const q = moonPlan(M.pick); if (q.good.includes(S.tower.slots[M.ring].k) && !q.why.length) return moonFeed(M.pick); return feel('sulk', true); }
+  feel(patted(), true); SFX.play('sparkle'); const t = performance.now(); for (let i = 0; i < 3; i++) M.hearts.push({ t: t + i * 180, x: (i - 1) * .55 });
+}
+function drawMoon(t) { // 拿著的作物、吃東西、愛心，畫在最上面
+  const M = mooning, k = scale / 16, p = inside ? ro : me, pic = (im, x, y, size) => { const z = size * k / Math.max(im.width, im.height); main.drawImage(im, Math.round(x - im.width * z / 2), Math.round(y - im.height * z / 2), im.width * z, im.height * z); }, [mx, my] = toScreen(orbAt.x, orbAt.y); main.imageSmoothingEnabled = false;
+  if (M.pick && !M.drag && !M.eat) { const [x, y] = toScreen(p.x, p.y - 2.5); pic(MUT.pic(M.pick), x, y + (calm ? 0 : Math.sin(t / 250) * k), 18); }
+  const e = M.eat; if (e) { // 飛過去 → 一口一口咬 → 發光
+    const u = (t - e.t) / 1000, bites = u < .55 ? 0 : Math.min(4, Math.floor((u - .55) / .38) + 1); if (bites > e.bites) { e.bites = bites; SFX.play('munch'); }
+    if (!e.done) { const h = Math.max(0, Math.min(1, u / .5)), q = 1 - (1 - h) * (1 - h), a = toScreen(...e.from), x = a[0] + (mx - 9 * k - a[0]) * q, y = a[1] + (my + 2 * k - a[1]) * q - Math.sin(h * Math.PI) * 12 * k, im = MUT.pic(e.m), z = 18 * k / Math.max(im.width, im.height), keep = 1 - e.bites / 4; if (keep > 0) main.drawImage(im, 0, 0, Math.max(1, Math.round(im.width * keep)), im.height, x - im.width * z / 2, y - im.height * z / 2, im.width * z * keep, im.height * z); }
+    if (u > 2.1 && !e.done) { e.done = true; SFX.play('sparkle'); feel('happy', true); toast(L('真好吃！')); }
+    if (e.done) { const v = Math.min(1, (u - 2.1) / .6); main.globalCompositeOperation = 'lighter'; e.good.forEach((q, i) => { const R = (14 + v * 26 + i * 6) * k, g = main.createRadialGradient(mx, my, 0, mx, my, R), c2 = MOON.JOBS[q].c; g.addColorStop(0, c2); g.addColorStop(1, c2 + '00'); main.globalAlpha = .7 * (1 - v); main.fillStyle = g; main.fillRect(mx - R, my - R, R * 2, R * 2); }); main.globalAlpha = 1; main.globalCompositeOperation = 'source-over'; if (v >= 1) { M.eat = null; moonDraw(); } }
+  }
+  M.hearts = M.hearts.filter(q => t - q.t < 1200); M.hearts.forEach(q => { const u = (t - q.t) / 1000; if (u < 0) return; main.globalAlpha = Math.min(1, 2.4 - u * 2); pic(P.heart, mx + q.x * scale, my - (8 + u * 20) * k, 9); main.globalAlpha = 1; });
+}
+let moonTick = 0; function moonFlasks(t, dt) { // 水面慢慢升上來、輕輕晃
+  const e = mooning && mooning.eat; S.tower.slots.forEach((q, i) => { if (!(e && !e.done && e.good.includes(q.k))) moonLevel[i] += (q.e - moonLevel[i]) * (1 - Math.exp(-dt * .003)); }); if (t - moonTick < 110) return; moonTick = t;
+  document.querySelectorAll('.bottle').forEach(cv => MOON.flask(cv, S.tower.slots[cv.dataset.i].k, moonLevel[cv.dataset.i], calm ? 0 : t / 1000));
+}
+function openMoon() { // 月靈的狀態
+  const T = S.tower; open(petName(), el('div', { className: 'moontell' }, el('img', { src: TOWER.orb(T.c).toDataURL(), alt: '', className: 'moonpic' }), moonWords(L('第一階'), ...TOWER.powers(T).map(q => q[1]))), el('p', { textContent: L`習慣：${TOWER.HABITS[T.c].text}` }), el('p', { textContent: L`你不在線上的時候，${petName()}會輪流用下面的能量去工作，一小時換一種。` }),
+    ...T.slots.map((q, i) => { const b = button(L('更換'), () => swapMoon(i)); b.setAttribute('aria-label', L`更換${energy(q.k)}`); return el('div', { className: 'moontell line' }, moonBottle(i), moonWords(energy(q.k), moonText(q.e)), b); }), button(L('改名字'), () => nameOrb([], L('改名字')), { className: 'wide owned' }));
+}
+function swapMoon(i, to) { // 換一種能量。還沒用完的會消失，要先問
+  const q = S.tower.slots[i], go = k => { q.k = k; q.e = 0; moonLevel[i] = 0; if (mooning) { mooning.pick = ''; moonDraw(); } save(); announce(); SFX.play('done'); openMoon(); };
+  if (to) { open(L('更換能量'), moonWords(L`把${energy(q.k)}換成${energy(to)}？`, moonBad(L`${energy(q.k)}能量還沒用完，換掉就會消失。`)), el('div', { className: 'moontwo' }, button(L('不要'), () => swapMoon(i), { className: 'owned' }), button(L('換掉'), () => go(to)))); backTo = () => swapMoon(i); return; }
+  open(L('更換能量'), moonWords(L`${energy(q.k)}要換成哪一種？`), el('div', { className: 'moonkinds' }, ...MOON.KINDS.map(k => { const used = !!typed(k), b = button('', () => q.e > 0 ? swapMoon(i, k) : go(k), { disabled: used }); b.append(el('img', { src: TOWER.orb(MOON.JOBS[k].orb).toDataURL(), alt: '' }), el('b', { textContent: energy(k) }), ...(used ? [el('small', { textContent: L('使用中') })] : [])); return b; })), button(L('返回'), () => openMoon(), { className: 'wide owned' })); backTo = () => openMoon();
+}
+$('moonState').onclick = () => { if (mooning && !mooning.eat) openMoon(); }; $('moonNo').onclick = () => { SFX.play('click'); moonShow(false); };
+const openPet = () => { SFX.play('pickup'); moonShow(true); };
+/* ---------- 家人離線時，他的月靈在島上工作 ---------- */
+function moonTask(f, id, t) { // 現在在哪裡做什麼。每 40 秒換一個地方，每小時換一區
+  const m = f.pet && f.pet.moon; if (f.on || !m) return null; const now = Date.now(), n = Math.floor(now / 40e3); if (f.task && f.task.n === n) return f.task.k ? f.task : null;
+  const k = MOON.jobAt(m, Math.max(0, now - f.seen) / HOUR), seed = seedOf(id) + 31, hour = Math.floor(now / HOUR), d = MOON.JOBS[k] || {}, res = Object.keys(d.res || {})[0]; let list = [];
+  if (d.fish) list = choreSpots('fish', seed, hour); else if (res) { const all = NEARBY.nodes.filter(p => p.res === res && !WORLD.cleared(p.o)), o = all[Math.floor(ART.hash(seed, hour % 9973, 751) * all.length)]; list = o ? all.filter(p => Math.hypot(p.x - o.x, p.y - o.y) < 10).map(p => [p.x + .8, p.y - .9]) : []; } else if (k) list = [...f.fields.filter(q => q && !q.hidden), ...f.trees.filter(q => !q.hidden).map(q => ({ x: q.x, y: q.y, w: 3, h: 3 }))].map((q, i) => [q.x + .5 + ART.hash(seed + i, n % 9973, 752) * (q.w - 1), q.y + ART.hash(seed + i, n % 9973, 753) * (q.h - 1)]);
+  const at = list.length ? list[Math.floor(ART.hash(seed, n % 9973, 754) * list.length)] : null, task = f.task = { n, k: at ? k : '', at, fish: null, show: null }; if (!at) return null;
+  if (d.fish) { const w = waterBy({ x: at[0], y: at[1] }); if (w) task.fish = { x: at[0] + (w.x - at[0]) * 1.15, y: at[1] + (w.y - at[1]) * 1.15, tug: 3000, seed: 1, bite: t + 6000 + Math.random() * 6000 }; if (task.fish && !isWater(task.fish.x, task.fish.y)) Object.assign(task.fish, { x: w.x, y: w.y }); }
+  return task;
+}
+const moonMove = (q, t) => { const u = calm ? 0 : t / 1000, d = MOON.JOBS[q.k], b = Math.abs(Math.sin(u * 4)); return d.fish ? [q.at[0], q.at[1] - .6 + Math.sin(u * 1.9) * .08] : d.res ? [q.at[0] - b * .3, q.at[1] - (1 - b) * .5] : d.water ? [q.at[0] + Math.sin(u * .8) * .5, q.at[1] - 1.2] : [q.at[0], q.at[1] - .4 - Math.abs(Math.sin(u * 5)) * .4]; };
+function drawMoonRod(f, id, t) { // 月靈釣魚，動作跟村民一樣
+  const q = moonTask(f, id, t), o = f.orb; if (!q || !q.fish || !o || Math.hypot(o.x - q.at[0], o.y - q.at[1]) > 1.6) return; const e = q.fish; if (t > e.bite + 900) { q.show = { k: LIFE.catchFish(WORLD.zoneAt(e.x, e.y), CLOCK.hour(), false, 1, WORLD.waterAt(e.x, e.y)), until: t + 2600 }; e.bite = t + 9000 + Math.random() * 9000; }
+  drawRod({ x: o.x, y: o.y + .3 }, e, t); if (q.show && q.show.until > t) stamp(LIFE.mini(q.show.k), o.x, o.y - .8);
+}
 const orbShown = () => !!inside && inside.tower ? !(tw.i === 2 && !tw.done) : S.tower.c >= 0; // 第三間：燈亮以前，光球躲在角落
 /* ---------- 寵物：習慣、表情和能力 ---------- */
 const has2 = () => S.tower.c >= 0, power = k => TOWER.powers(S.tower).filter(q => q[0] === k).length, extra = (k, p, n = 1) => Math.random() < p * power(k) ? n : 0; // 有幾階給了這種能力；有時候多幾個
@@ -2414,15 +2521,15 @@ function drawPet(o, p, c, f, t, seed = 0) { // o 記牠飄到哪裡，p 是主�
   const [sx, sy] = toScreen(o.x, o.y), r = scale * 1.3; if (sx < -r || sy < -r || sx > vw + r || sy > vh + r) return; const im = TOWER.orb(c), z = scale / 16 * .55, c2 = TOWER.glow(c), lit = calm ? .9 : .54 + .46 * Math.sin(t / 900 + seed), g = (inside ? .3 : isNight() ? .34 : .1) * lit; // 跟螢火蟲一樣慢慢亮、慢慢暗
   main.globalCompositeOperation = 'lighter'; const gr = main.createRadialGradient(sx, sy, 0, sx, sy, r); gr.addColorStop(0, c2(g)); gr.addColorStop(1, c2(0)); main.fillStyle = gr; main.fillRect(sx - r, sy - r, r * 2, r * 2); main.globalCompositeOperation = 'source-over'; main.imageSmoothingEnabled = false; main.globalAlpha = lit; main.drawImage(im, sx - 13 * z, sy - 13 * z, 26 * z, 26 * z); main.globalAlpha = 1;
   if (f && f.until > t) { // 表情小小的，有一點透明。圖先放大再縮小，線條才不會斷掉
-    const q = TOWER.moodBig(f.k), v = Math.max(1.4, scale / 16 * .6) / 2, up = calm ? 1 : Math.min(1, (f.until - t) / 200, (t - f.until + 2800) / 200), w = q.width / 4 * v, h2 = q.height / 4 * v * up; main.globalAlpha = .8; main.imageSmoothingEnabled = true; main.imageSmoothingQuality = 'high'; main.drawImage(q, sx - w / 2, sy - 7 * z - h2, w, h2); main.imageSmoothingEnabled = false; main.globalAlpha = 1;
+    const q = TOWER.moodBig(f.k), v = Math.max(1.4, scale / 16 * .6) * .35, up = calm ? 1 : Math.min(1, (f.until - t) / 200, (t - f.until + 2800) / 200), w = q.width / 4 * v, h2 = q.height / 4 * v * up; main.globalAlpha = .8; main.imageSmoothingEnabled = true; main.imageSmoothingQuality = 'high'; main.drawImage(q, sx - w / 2, sy - 7 * z - h2, w, h2); main.imageSmoothingEnabled = false; main.globalAlpha = 1;
   }
 }
 function drawOrb(t) { // 自己的光球，畫在最上面，晚上會照亮四周
-  if (!orbShown()) return; const p = inside ? ro : me; orbAt.goal = inside && inside.tower && tw.i === 13 && S.tower.fl < 3 && ro.y < 6 ? [7, 2.6] : null; drawPet(orbAt, p, S.tower.c, feeling, t);
+  if (!orbShown()) return; const p = inside ? ro : me; orbAt.goal = mooning ? [p.x + (mooning.pick || mooning.eat ? 1.5 : 1.9), p.y - .9 - (calm ? 0 : mooning.pick && !mooning.eat ? Math.abs(Math.sin(t / 170)) * .25 : Math.sin(t / 530) * .12)] : inside && inside.tower && tw.i === 13 && S.tower.fl < 3 && ro.y < 6 ? [7, 2.6] : null; drawPet(orbAt, p, S.tower.c, feeling, t); if (mooning) drawMoon(t);
 }
 function drawPets(t) { // 家人的光球：不在線上、在島上走動的也有
-  if (inside) { if (!inside.tower) mates().forEach(({ id, f, p }) => { if (f.pet) drawPet(f.orb || (f.orb = {}), p, f.pet.c, f.feel, t, seedOf(id) % 60); }); return; }
-  friends.forEach((f, id) => { if (f.pet && !f.inn && !f.abed && Math.abs(f.x - cam.x) < 40 && Math.abs(f.y - cam.y) < 40) drawPet(f.orb || (f.orb = {}), f, f.pet.c, f.feel, t, seedOf(id) % 60); });
+  if (inside) { if (!inside.tower) mates().forEach(({ id, f, p }) => { if (f.pet && !moonTask(f, id, t)) drawPet(f.orb || (f.orb = {}), p, f.pet.c, f.feel, t, seedOf(id) % 60); }); return; }
+  friends.forEach((f, id) => { const q = moonTask(f, id, t); if (q) { const o = f.orb || (f.orb = {}); o.goal = moonMove(q, t); return drawPet(o, f, f.pet.c, null, t, seedOf(id) % 60); } if (f.orb) f.orb.goal = null; if (f.pet && !f.inn && !f.abed && Math.abs(f.x - cam.x) < 40 && Math.abs(f.y - cam.y) < 40) drawPet(f.orb || (f.orb = {}), f, f.pet.c, f.feel, t, seedOf(id) % 60); });
 }
 let shopWas = false; setInterval(() => { const on = shopOpen(); if (on !== shopWas) { shopWas = on; if (on) refreshLots(); } }, 5000); // 天亮，店開了
 
@@ -2935,7 +3042,8 @@ const HELP = [ // 玩法：[分類, [[小標題, 說明], …]]。只寫怎麼�
     [L('故事'), L('村民頭上有驚嘆號，就是有故事想跟你說。每聽完一章都有謝禮。')],
     [L('每天的任務'), L('村民頭上有放大鏡，就是今天的任務還沒完成。每個人一天一個。')],
     [L('第三部故事'), L('第二部說完、天亮以後，石爺爺會在金字塔旁邊開店。跟他學會合成古遺跡印記，就能走進金字塔。塔裡不用趕時間，也不會答錯。')],
-    [L('光球'), L('走完金字塔，光球會變成一種顏色，跟著你走。顏色和你在塔裡怎麼做、怎麼回答有關，只是好玩，不是正式的心理測驗。每種顏色有自己的習慣和一種能力，點光球可以看，也可以摸摸牠、改名字。')],
+    [L('光球'), L('走完金字塔，光球會變成一種顏色，跟著你走。顏色和你在塔裡怎麼做、怎麼回答有關，只是好玩，不是正式的心理測驗。每種顏色有自己的習慣和能力，點光球可以看，也可以摸摸牠、改名字。')],
+    [L('光球的能量'), L('點光球，畫面下面會出現三個圓瓶。點一個圓瓶，就能餵牠那一種突變作物，補充能量。你不在線上的時候，牠會用能量去工作，一次做一件，每小時換一種。在「狀態」裡可以更換能量。')],
     [L('光球的表情'), L`光球不會說話，只會冒出圓圓的表情：${TOWER.MOODS.map(q => q[1]).join(L('、'))}。摸牠的時候也會有不同的表情。`],
     [L('第二部故事'), L('點亮燈塔後開始。每聽完一章，要等島上天亮，才會有新的故事。')],
     [L('任務清單'), L('點左邊的卷軸圖示，可以看現在要做什麼、要找誰，也能重看聽過的故事。')],
@@ -3720,7 +3828,7 @@ function openButler() {
 
 function tap(cx, cy) {
   const x = (cx - vw / 2) / scale + cam.x, y = (cy - vh / 2) / scale + cam.y;
-  if (yard) return;
+  if (yard) return; if (mooning) return moonTap(x, y);
   if (inside) return roomTap(x, y);
   if (me.fish) return reel();
   const animal = SEA.find(x, y), nocturnal = !animal && NIGHT.find(x, y, felled);
@@ -3766,14 +3874,14 @@ function nearest() { // 身邊最近、最好是面對著的東西
 }
 const ahead = () => { const [a, b] = { left: [-3, 0], right: [3, 0], up: [0, -3], down: [0, 3] }[me.dir]; return castPoint(me.x + a, me.y + b) ? [me.x + a, me.y + b] : null; };
 function doAction() {
-  if (sheet.open || yard || fix) return; if (inside) return roomAct(); if (me.fish) return reel(); if (me.work) return;
+  if (sheet.open || yard || fix || mooning) return; if (inside) return roomAct(); if (me.fish) return reel(); if (me.work) return;
   const t = nearest(); if (t) { me.path = []; me.then = null; face(t.x - me.x, t.y - me.y); t.act(); } else { const p = ahead(); if (p) cast(...p); }
 }
 const actBtn = $('act');
 let aim = null, hold = false; // aim：現在對到的東西；hold：按住動作可以一路採收
 function showAction() { // 按鈕上的字跟著身邊的東西變
   if (inside) { aim = null; if (!document.body.classList.contains('touch') || sheet.open || fix) return; const t = ro.sit ? null : roomNear(), text = ro.sit ? L('站起來') : t ? t.verb : exitNear() ? L('出門') : ''; actBtn.textContent = text || L('動作'); actBtn.disabled = !text; return actBtn.classList.remove('bite'); }
-  aim = sheet.open || yard || me.fish || me.work || me.sit ? null : nearest();
+  aim = sheet.open || yard || mooning || me.fish || me.work || me.sit ? null : nearest();
   if (hold && aim && aim.plot && aim.plot[2] && !me.then) { const [f, i] = aim.plot, p = f.plots[i]; if (p && ripe(p, f.wet) && S.special.length + oddOnes(p).length <= MAX_SPECIAL) { harvest(f, i); aim = null; } }
   if (!document.body.classList.contains('touch') || sheet.open || yard) return;
   const bite = me.fish && performance.now() > me.fish.bite, t = aim, text = me.fish ? (bite ? L('拉！') : me.fish.felt ? L('魚在拉了') : L('等魚上鉤')) : me.work ? (me.work.done ? L('澆水中') : L('採集中')) : t && !t.rest ? t.verb : !t && !me.sit && bestRod() && ahead() ? L('釣魚') : '';
@@ -3824,6 +3932,7 @@ addEventListener('keydown', e => {
     if (d) { e.preventDefault(); if (build) { moveBuild(build.x + d[0], build.y + d[1]); seeBuild(); } else yard.cam = { x: cam.x + d[0] * 3, y: cam.y + d[1] * 3 }; } else if (e.code === 'Enter' && build) endBuild(true); else if (e.code === 'Escape') { if (build) endBuild(false); else closeYard(); }
     return;
   }
+  if (mooning) { if (e.code === 'Escape') return moonShow(false); if (/^(Arrow|Key[WASD]$)/.test(e.code)) moonShow(false); else return; }
   if (e.code === 'KeyT') { e.preventDefault(); return chatOpen(true); }
   if (/^(Arrow|Key[WASD]$)/.test(e.code)) { keys.add(e.code); e.preventDefault(); }
   if ((e.code === 'Space' || e.code === 'Enter') && !e.repeat) {
@@ -3901,6 +4010,7 @@ function draw(t) {
   const putThings = (list, things, walls = wallsOf(list)) => list.forEach(q => { const w = GOODS[q.item].w || 1; if (GOODS[q.item].flat) stamp(PICS[q.item], q.x + w / 2, q.y + 1); else things.push([q.y + .95, () => { if (q.m) shadow(q.x + .5, q.y + .85, Math.round(MUT.pic(q.m).width / 2.6), 2); stamp(look(q, walls), q.x + w / 2, q.y + 1); if (q.f) drawSwim(q.item, q, q.x + w / 2, q.y + 1, t); if (q.on) { const y = q.y + 1 - (ROOM.ITEMS[q.item].on + 2) / 16; stamp(cropPic(q.on), q.x + .5, y); if (q.on.t) drawSwim(q.on.t, q.on, q.x + .5, y, t); if (q.on.m) aura(q.on.m, q.x + .5, y - .4, 1); } if (q.pot) q.pot.plots.forEach((p, i) => { if (p) drawCrop(p, q.pot.wet, q.x + i, q.y - .62); }); if (q.m) aura(q.m, q.x + .5, q.y + .4, 1.2); if (q.item === 'campfire') flames(q.x + .5, q.y + 1, t); if (q.item === 'smelter') hearth(q.x + 1, q.y + 1, t, FORGE); if (q.item === 'brazier') flames(q.x + .5, q.y + .52, t); if (q.item === 'boltrod' || q.item === 'moonmirror' || q.item === 'prism') twinkle(q.x + .5, q.y - .4, .7); if (q.item === 'stall') forSale(q.own).slice(0, 3).forEach(([, l], i) => stamp(lotPic(l), q.x + .55 + i * .95, q.y + 1, 17)); }]); });
   putThings(placed, things);
   friends.forEach(f => f.inn || things.push([f.y + (f.sit ? -.45 : .35), () => { if (f.sit) return stamp(ART.sitting(f), f.x, f.y - .35); if (f.fish && Math.hypot(f.fish.x - f.x, f.fish.y - f.y) < 5) drawRod(f, f.fish, t); shadow(f.x, f.y + .3, 6, 2); stamp(ART.person(f, f.dir, f.phase ? Math.floor(f.phase) % 4 : 0), f.x, f.y + .4); if (f.work) stamp(CRAFT.ACTS[f.work] || LIFE.ACTS[f.work], f.x + .85, f.y + .4, calm || Math.floor(t / 500) % 2 ? 2 : 0); if (f.heart > t) stamp(P.heart, f.x, f.y - 1.9); }]));
+  friends.forEach((f, id) => { if (f.task && f.task.fish && !f.on) things.push([f.task.at[1] + .3, () => drawMoonRod(f, id, t)]); });
   things.push([me.y + (sitting(me) ? -.45 : .35), () => { drawPerson(); if (me.fish) drawRod(me, me.fish, t); if (me.splash) drawSplash(me.splash, t); if (me.heart > t) stamp(P.heart, me.x, me.y - 1.9); }]);
   SEA.list.forEach(e => things.push([e.y + .3, () => SEA.draw(e, stamp, stampPart, setAlpha)]));
   NIGHT.draw(things, [x1, y1, x2, y2], t, me, { stamp, part: stampPart, alpha: setAlpha, shadow, calm, gone: felled });
@@ -3990,13 +4100,14 @@ function tick(t) {
   update(dt);
   const k = calm ? 1 : Math.min(1, dt * .005), hw = vw / scale / 2, hh = vh / scale / 2;
   const keep = (v, half, from, size) => half * 2 > size ? from + size / 2 : Math.max(from + half, Math.min(from + size - half, v)); // 鏡頭不超出地圖
-  if (inside) { roomCam(k, hw, hh, keep); updateFriends(dt, t); if (inside.sea && !sheet.open) sealCall(dt); return draw(t); }
+  if (mooning || sheet.open) moonFlasks(t, dt); const up = moonLow() / 2 / scale; // 狀態列擋住下面，鏡頭往下移
+  if (inside) { roomCam(k, hw, hh, keep); cam.y += up * k; updateFriends(dt, t); if (inside.sea && !sheet.open) sealCall(dt); return draw(t); }
   // 靠近海邊時，鏡頭往海的方向移一些，才看得到海裡的動物
   if (yard) { edgeRoll(dt); const f = yard.drag ? 1 : Math.min(1, k * 2), low2 = yardLow() / scale; yard.cam = { x: keep(yard.cam.x, hw, X0, W), y: keep(yard.cam.y, hh, Y0, H + low2) }; cam.x += (yard.cam.x - cam.x) * f; cam.y += (yard.cam.y - cam.y) * f; updateFriends(dt, t); return draw(t); }
   const at = me; // 釣魚時鏡頭不動
   const shore = Math.max(0, Math.min(1, (6 - coast(me.x, me.y)) / 4)), gx = coast(me.x + 3, me.y) - coast(me.x - 3, me.y), gy = coast(me.x, me.y + 3) - coast(me.x, me.y - 3), g = Math.max(4, Math.hypot(gx, gy)), soft = Math.min(1, dt * .0015); // 碼頭和小島兩邊都是海，方向不明顯時就少偏一點，而且慢慢移，畫面才不會晃
   lean.x += (gx / g * shore - lean.x) * soft; lean.y += (gy / g * shore - lean.y) * soft;
-  cam.x += (keep(at.x - lean.x * hw * .55, hw, X0, W) - cam.x) * k; cam.y += (keep(at.y - lean.y * hh * .45, hh, Y0, H) - cam.y) * k;
+  cam.x += (keep(at.x - lean.x * hw * .55, hw, X0, W) - cam.x) * k; cam.y += (keep(at.y - lean.y * hh * .45, hh, Y0, H) + up - cam.y) * k;
   updateFriends(dt, t); if (!sheet.open) ambient(dt);
   if (!sheet.open) { SEA.update(dt, me, cam, hw, hh); NIGHT.update(dt, me, cam, hw, hh, sky.v > .3); }
   draw(t);
@@ -4024,7 +4135,7 @@ async function lookNewer() {
   if (newer || document.hidden || Date.now() - lookedAt < 20e3) return; lookedAt = Date.now();
   try { const r = await fetch(`${location.pathname}?t=${Date.now()}`, { cache: 'no-store' }); if (!r.ok) return; const v = +(/island\.js\?v=(\d+)/.exec(await r.text()) || [])[1]; if (v > +BUILD && !newer) { newer = v; newerAt = Date.now(); } } catch (e) { /* 沒有網路，下次再看 */ }
 }
-const busy = () => sheet.open || lackBox.open || !!yard || !!fix || !!me.fish || !!me.work || !!me.then || !!ro.then || !chatBar.hidden;
+const busy = () => !!mooning || sheet.open || lackBox.open || !!yard || !!fix || !!me.fish || !!me.work || !!me.then || !!ro.then || !chatBar.hidden;
 function tickNewer() {
   const ready = newer && !leaving && !NET.gone && !held && !saveWarned && Date.now() >= retryAt && (!USER || NET.state === 'on');
   if (renewing) return; if (!ready) { counting = -1; renewBox.hidden = true; document.body.classList.remove('renewing'); return; }
