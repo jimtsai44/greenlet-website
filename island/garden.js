@@ -210,7 +210,7 @@ const FACTORS = {
   moonmirror: { name: L('月光鏡'), tip: L('放在作物旁邊 1 格'), odds: { silver: .2, gold: .07 } },
   starlamp:   { name: L('星光燈'), tip: L('放在作物旁邊 1 格'), odds: { holy: .08 } },
   boltrod:    { name: L('避雷針'), tip: L('放在作物旁邊 1 格，打雷時會打中旁邊的作物'), odds: {} },
-  hive:       { name: L('蜜蜂箱'), tip: L('放在作物旁邊 1 格，配種成功的機率變成 2 倍'), odds: {} },
+  hive:       { name: L('蜜蜂箱'), tip: L('放在作物周圍 3 格內，配種成功的機率變成 4 倍'), odds: {} },
   long:  { name: L('長滿 24 小時'), tip: L('只有成長時間超過 24 小時的作物才有。長滿 24 小時的時候，有三成機會多一種突變'), odds: Object.fromEntries(Object.entries(LUCK).map(([t, q]) => [t, q.odds / 100])) },
   grow:  { name: L('快長肥料'), odds: { shape: .1 }, size: 'giant' },
   dye:   { name: L('彩色肥料'), odds: { color: .5, rainbow: .012 } },
@@ -244,7 +244,7 @@ function nature(k, id, list, part, boost = 1) { // 過了一小段生長時間�
 }
 const weigh = id => { const { s } = parse(id), [a, b] = s ? SIZE[s].w : [.85, 1.2]; return Math.round((a + Math.random() * (b - a)) * 100) / 100; };
 /* ---------- 隔壁配種：兩株相鄰的同一種突變作物都成熟時，採收其中一株，有機率掉「混合種子」 ---------- */
-const CROSS = .15, HIVE = 2, TWIN = 3; // 配種成功的機率；旁邊有蜜蜂箱時變幾倍；種在同一個配種盆栽裡變幾倍
+const CROSS = .15, COMMON = [5, .5], HIVE = 4, TWIN = 3; // 配種成功的機率；田和盆栽裡，稀有度（rare）比 COMMON 第一個數字低的（神聖以下，不含神聖），再乘上第二個數字；旁邊有蜜蜂箱時變幾倍；種在同一個配種盆栽裡變幾倍
 function mix(a, b) { // 把兩邊的突變合在一起。沒有比兩邊都多，就回傳空白
   const p = parse(a), q = parse(b); if (!p || !q || p.k !== q.k) return ''; const both = (u, v) => u && v ? one([u, v]) : u || v, rank = Object.keys(METAL);
   const id = join({ k: p.k, s: both(p.s, q.s), c: both(p.c, q.c), f: both(p.f, q.f), m: rank.indexOf(p.m) > rank.indexOf(q.m) ? p.m : q.m, g: Object.keys(MAGIC).filter(t => p.g.includes(t) || q.g.includes(t)) });
@@ -346,5 +346,5 @@ const pic = id => keep('p' + id, () => { const { k, s, c, f, m, g } = parse(id);
 const icon = id => keep('i' + id, () => { const { k, c, f, m, g } = parse(id); return crown(magic(tint(shaped(k, f), c, m), g), id).toDataURL(); });
 const plant = (id, stage) => keep('c' + id + stage, () => { const { k, s, c, m, g } = parse(id); return magic(zoom(tint(ART.crop(k, Math.min(3, stage)), c, m), stage < 2 ? 1 : s === 'mini' ? .75 : s ? 1.25 : 1), stage < 4 ? g : []); });
 const fruit = id => keep('f' + id, () => { const im = pic(id), { s } = parse(id); return zoom(im, Math.min(1, ({ mini: 10, giant: 21, titan: 25 }[s] || 16) / Math.max(im.width, im.height))); }); // 掛在樹上或植株上的突變果實
-return { STD, fruit, LONG, extra, FEW, CROSS, HIVE, TWIN, mix, COMBOS, combo, comboOf, sample, RARITY, RESTOCK, CROPS, TREES, block, stock, DROP, INHERIT, FACTORS, RATE, TONIC, ELDER, LUCKY, FAST, SWIFT, NEAR, SIZE, COLOR, SHAPE, METAL, MAGIC, TRAITS, TYPES, LIST, has, parse, fix, traits, types, typeOf, only, add, nature, roll, weigh, name, value, times, kilos, pic, icon, plant, PAL };
+return { STD, fruit, LONG, extra, FEW, CROSS, COMMON, HIVE, TWIN, mix, COMBOS, combo, comboOf, sample, RARITY, RESTOCK, CROPS, TREES, block, stock, DROP, INHERIT, FACTORS, RATE, TONIC, ELDER, LUCKY, FAST, SWIFT, NEAR, SIZE, COLOR, SHAPE, METAL, MAGIC, TRAITS, TYPES, LIST, has, parse, fix, traits, types, typeOf, only, add, nature, roll, weigh, name, value, times, kilos, pic, icon, plant, PAL };
 })();

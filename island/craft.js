@@ -13,6 +13,9 @@ const RES = {
   icecrystal: { name: L('冰晶'), from: L('雪地高原上的冰晶'), hand: 1, tool: 3, with: 'pick', secs: 5, back: 90 * MIN },
   sapphire: { name: L('藍寶石'), from: L('沙漠裡的藍寶石礦，數量稀少，要先做十字鎬'), hand: 0, tool: 1, with: 'pick', secs: 8, back: 12 * 60 * MIN },
 };
+/* 比較好的工具，只能在店裡買。at 哪間店（light 燈塔、stone 石爺爺），base 代替哪一種基本工具，speed 採集快幾倍，more 每次多拿幾個 */
+const better = (base, name, from, more) => ({ name, base, ...more, note: L`採集速度是${from}的 ${more.speed} 倍，可以用的次數是 ${more.uses / 40} 倍` + (more.more ? L`，每次多拿 ${more.more} 個` : '') });
+const IRON = { at: 'light', shop: 2000, cost: { metal: 12 }, odd: ['silver'], uses: 80, speed: 1.8 }, ALLOY = { at: 'stone', shop: 6000, cost: { metal: 20, sapphire: 1 }, odd: ['ice', 'gold'], uses: 80, speed: 2.5, more: 1 };
 /* ---------- 配方。uses 工具可以用幾次，用完就壞掉。odd 要交出的突變作物（garden.js 的 TRAITS）。max 每人最多幾個。place 是可以擺在島上的東西：w 寬幾格, flat 可以踩過去, light 晚上會亮 ---------- */
 const RECIPES = {
   tool: { label: L('工具'), items: {
@@ -22,12 +25,14 @@ const RECIPES = {
     rod:    { name: L('釣竿'), cost: { wood: 10, rope: 2 }, uses: 30, note: L('點河、湖或海就能釣魚') },
     rod2:   { name: L('高級釣竿'), cost: { wood: 20, rope: 4, ingot: 2 }, uses: 60, note: L('可以用的次數是釣竿的 2 倍') },
     rod3:   { name: L('超級釣竿'), cost: { plank: 8, rope: 6, ingot: 6, icecrystal: 4, sapphire: 1 }, odd: ['gold'], uses: 120, rare: 3, note: L('可以用的次數是釣竿的 4 倍，釣到稀有魚的機率變 3 倍') },
+    ironpick: better('pick', L('鐵鎬'), L('十字鎬'), IRON), ironaxe: better('axe', L('鐵斧'), L('石斧'), IRON), ironshovel: better('shovel', L('鐵鏟'), L('鏟子'), IRON),
+    alloypick: better('pick', L('合金鎬'), L('十字鎬'), { ...ALLOY, shop: 60000, cost: { ingot: 10, sapphire: 4 }, uses: 120 }), alloyaxe: better('axe', L('合金斧'), L('石斧'), ALLOY), alloyshovel: better('shovel', L('合金鏟'), L('鏟子'), ALLOY),
   } },
   part: { label: L('加工材料'), items: {
     plank: { name: L('木板'), cost: { wood: 6 } }, glass: { name: L('玻璃'), cost: { sand: 6, wood: 2 } }, ingot: { name: L('金屬錠'), cost: { metal: 4, wood: 2 } },
     rope: { name: L('繩子'), cost: { wool: 2 }, note: L('做釣竿一定要有') },
   } },
-  charm: { label: L('花盆和突變道具'), items: { // 突變道具只影響周圍 1 格，效果在 garden.js 的 FACTORS。coins 是製作時另外要付的島幣
+  charm: { label: L('花盆和突變道具'), items: { // 突變道具只影響周圍 1 格（charm: true），蜜蜂箱是 3 格，效果在 garden.js 的 FACTORS。coins 是製作時另外要付的島幣
     pot:       { name: L('培育花盆'), cost: { sand: 12, stone: 8, wood: 6 }, max: 20, note: L('可以種 1 株作物，草地、沙灘、沙漠和雪地都能放。也能把田裡的作物挖進來，帶到別的地形') },
     twinpot:   { name: L('配種盆栽'), cost: {}, w: 2, max: 5, shop: 30000, note: L('可以種 2 株。兩株是一樣的突變作物時，突變種子機率 3 倍。每人最多 5 組') },
     smelter:   { name: L('肥料熔煉爐'), cost: { ingot: 5, sapphire: 2, sunflower: 1 }, odd: Array(5).fill('fire'), w: 2, max: 1, shop: 30000, light: 1.8, safe: true, note: L('可以用中型魚做高級肥料。只有自己能用，每人限 1 座') },
@@ -39,7 +44,7 @@ const RECIPES = {
     moonmirror: { name: L('月光鏡'), coins: 8000, cost: { ingot: 10, glass: 5, eleceel: 2, bluefin: 1, mushroom: 1, sapphire: 2 }, charm: true, note: L('周圍 1 格的作物容易變成銀或金') },
     starlamp:  { name: L('星光燈'), coins: 20000, cost: { glass: 10, ingot: 8, angler: 3, giantsquid: 1, sunflower: 3, sapphire: 4 }, charm: true, light: 2.2, note: L('周圍 1 格的作物可能變成聖光') },
     boltrod:   { name: L('避雷針'), coins: 6000, cost: { ingot: 10, rope: 4, eleceel: 3, sturgeon: 1, bamboo: 2, sapphire: 1 }, charm: true, note: L('打雷時，雷會打中周圍 1 格的作物，變成轟雷') },
-    hive:      { name: L('蜜蜂箱'), coins: 10000, cost: { plank: 14, rope: 4, redrose: 3, kiwifruit: 3 }, charm: true, note: L('周圍 1 格的作物，配種成功的機率變成 2 倍') },
+    hive:      { name: L('蜜蜂箱'), coins: 10000, cost: { plank: 14, rope: 4, redrose: 3, kiwifruit: 3 }, charm: 3, note: L('周圍 3 格的作物，配種成功的機率變成 4 倍') },
   } },
   place: { label: L('擺設'), items: {
     stall:    { name: L('攤位'), cost: { plank: 6, rope: 2, ingot: 1 }, w: 3, note: L('擺在島上賣自己的東西，家人會來買。每人限 1 攤'), max: 1 },
@@ -167,6 +172,11 @@ const flowerbed = (seed, flower) => sprite(32, 24, () => { // 花圃：石頭圍
   for (let y = 0; y < 3; y++) for (let i = 0; i < 6; i++) flower(3 + i * 5 + (y % 2 ? 2 : 0) - (i === 5 && y % 2 ? 1 : 0), 4 + y * 5 + Math.floor(ART.hash(i, y, seed) * 2), i + y);
   for (let x = 1; x < 30; x += 5) { R(x, 19, 4, 4, ROCK[2]); R(x, 19, 4, 1, ROCK[3]); R(x, 22, 4, 1, ROCK[0]); R(x + 4, 20, 1, 3, ROCK[0]); }
 }, INK);
+const toolPics = (id, wood, head, shine, trim) => ({ // 斧、鎬、鏟：木柄、金屬、亮面，trim 是比較好的工具才有的滾邊
+  [id + 'axe']: sprite(16, 16, () => { line(4, 13, 11, 4, wood, 2); R(8, 2, 5, 6, head); R(12, 3, 2, 4, shine); if (trim) { R(7, 3, 2, 4, trim); R(13, 2, 1, 6, shine); } }, INK),
+  [id + 'pick']: sprite(16, 16, () => { line(4, 13, 11, 4, wood, 2); line(5, 3, 13, 9, head, 2); R(4, 4, 2, 2, shine); R(13, 10, 1, 2, shine); if (trim) { R(9, 5, 3, 3, trim); R(6, 3, 2, 1, shine); } }, INK),
+  [id + 'shovel']: sprite(16, 16, () => { line(11, 3, 7, 8, wood, 2); R(3, 8, 6, 5, head); R(3, 8, 2, 5, shine); if (trim) { R(5, 7, 4, 2, trim); R(10, 2, 3, 2, trim); } }, INK),
+});
 const PICS = {
   ...MANOR.PICS, ...BALI.PICS,
   ...Object.fromEntries(['romestand', 'totemstand', 'eaststand', 'tankS', 'tankM', 'tankL'].map(k => [k, ROOM.pic({ k, r: 0 })])),
@@ -187,9 +197,7 @@ const PICS = {
   plank: sprite(18, 16, () => { planks(2, 2, 14, 12, PLANK); }, INK),
   glass: sprite(16, 16, () => { R(2, 2, 12, 12, '#8fd6ea'); R(2, 2, 12, 2, '#e4fbff'); line(4, 10, 10, 4, '#e4fbff', 2); R(12, 4, 2, 10, '#5aa9c8'); }, '#2b5a78'),
   ingot: sprite(18, 14, () => { R(3, 4, 12, 8, STEEL[1]); R(4, 3, 10, 3, STEEL[3]); R(3, 10, 12, 2, STEEL[0]); }, INK),
-  axe: sprite(16, 16, () => { handle(); R(8, 2, 5, 6, ROCK[2]); R(12, 3, 2, 4, ROCK[3]); }, INK),
-  pick: sprite(16, 16, () => { handle(); line(5, 3, 13, 9, ROCK[2], 2); R(4, 4, 2, 2, ROCK[3]); R(13, 10, 1, 2, ROCK[3]); }, INK),
-  shovel: sprite(16, 16, () => { line(11, 3, 7, 8, BARK[2], 2); R(3, 8, 6, 5, ROCK[2]); R(3, 8, 2, 5, ROCK[3]); }, INK),
+  ...toolPics('', BARK[2], ROCK[2], ROCK[3]), ...toolPics('iron', BARK[1], STEEL[2], STEEL[3], STEEL[0]), ...toolPics('alloy', '#4a3a78', '#3f9fd8', '#c8f4ff', '#f0b92e'),
   sprinkler: sprite(18, 20, () => { R(8, 9, 2, 9, STEEL[1]); R(4, 17, 10, 2, STEEL[0]); R(4, 7, 10, 3, STEEL[2]); R(7, 5, 4, 2, STEEL[3]); for (const [x, y] of [[2, 4], [5, 2], [12, 2], [15, 4]]) R(x, y, 1, 2, '#7fd0f0'); }, INK),
   path: sprite(16, 16, () => { for (const [x, y, w, h] of [[0, 0, 9, 7], [10, 0, 6, 9], [0, 8, 6, 8], [7, 8, 2, 8], [7, 10, 9, 6]]) { R(x, y, w, h, '#a89a8c'); R(x, y, w, 1, '#cfc3b2'); R(x, y + h - 1, w, 1, '#75685f'); } }),
   sign: sprite(26, 26, () => { R(12, 14, 3, 11, BARK[1]); R(12, 14, 1, 11, BARK[3]); planks(2, 3, 22, 12, PLANK); R(2, 3, 22, 1, PLANK[3]); for (const [y, w] of [[6, 14], [9, 16], [12, 9]]) R(5, y, w, 1, '#5a2f1a'); }, INK),
